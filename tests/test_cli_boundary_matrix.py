@@ -5,7 +5,9 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import sys
 import unittest
+import warnings
 from unittest.mock import patch
 import zipfile
 
@@ -16,12 +18,26 @@ import test_speed_booster_export as speed_fixture
 
 def invoke(main, args):
     out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+    with warnings.catch_warnings(), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        # GC may finalize unrelated SQLite connections while stderr is redirected.
+        warnings.simplefilter("ignore", ResourceWarning)
         try:
             code = main(args)
         except SystemExit as exc:
             code = exc.code
     return code, out.getvalue(), err.getvalue()
+
+
+class InvokeIsolationTest(unittest.TestCase):
+    def test_resource_warning_is_not_cli_stderr(self):
+        def main(args):
+            warnings.warn("synthetic unrelated finalizer", ResourceWarning)
+            print("actual CLI error", file=sys.stderr)
+            return 1
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("always", ResourceWarning)
+            self.assertEqual(invoke(main, []), (1, "", "actual CLI error\n"))
 
 
 class IsolatedCliTest(unittest.TestCase):
