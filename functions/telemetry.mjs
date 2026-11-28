@@ -206,6 +206,141 @@ export function createNoopTelemetry({ semanticEvents = NOOP_SEMANTIC_EVENTS } = 
   };
 }
 
+async function flushProviders(tracerProvider, meterProvider, flushTimeoutMs) {
+  const pending = Promise.allSettled([
+    tracerProvider.forceFlush({ timeoutMillis: flushTimeoutMs }),
+    meterProvider.forceFlush(),
+  ]);
+  let timeoutId;
+  const timeout = new Promise((resolve) => {
+    timeoutId = setTimeout(() => resolve(null), flushTimeoutMs);
+  });
+  const results = await Promise.race([pending, timeout]);
+  clearTimeout(timeoutId);
+  if (results === null) {
+    console.error(JSON.stringify({ event: 'session_search_telemetry_flush_timeout' }));
+    return;
+  }
+  if (results.some((item) => item.status === 'rejected')) {
+    console.error(JSON.stringify({ event: 'session_search_telemetry_flush_failed' }));
+  }
+}
+
+async function observeRequest({ tracer, requestCount, requestDuration, forceFlush, semanticEvents }, request, route, fn) {
+  const routeName = safeRoute(route);
+  const parentContext = extractSanitizedParentContext(request);
+  const requestRef = newRequestRef();
+  const span = tracer.startSpan(`session_search.${routeName}`, {
+    kind: SpanKind.SERVER,
+    attributes: {
+      'session_search.route': routeName,
+      'session_search.request_ref': requestRef,
+    },
+  }, parentContext);
+  const requestContext = trace.setSpan(parentContext, span);
+  const started = performance.now();
+  const state = { errorClass: 'none' };
+  const scope = {
+    context: requestContext,
+    requestRef,
+    setErrorClass(value) {
+      state.errorClass = safeErrorClass(value);
+    },
+    setFeedbackCorrelation(value) {
+      span.setAttributes(feedbackSpanAttributes(value));
+    },
+    emitSemantic(event, properties) {
+      safeSemanticCapture(semanticEvents, event, properties);
+    },
+    setResult(value = {}) {
+      Object.assign(state, value);
+      span.setAttributes(spanResultAttributes(value));
+    },
+  };
+  let response;
+  try {
+    response = await fn(scope);
+    if (response.status >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
+    else span.setStatus({ code: SpanStatusCode.OK });
+    return response;
+  } catch (error) {
+    state.errorClass = 'internal';
+    span.setStatus({ code: SpanStatusCode.ERROR });
+    throw error;
+  } finally {
+    const status = response?.status ?? 500;
+    const attrs = metricAttributes({
+      route: routeName,
+      status,
+      errorClass: state.errorClass,
+      resultStatus: state.resultStatus,
+      provider: state.provider,
+      shardId: state.shardId,
+    });
+    requestCount.add(1, attrs);
+    requestDuration.record(Math.max(0, performance.now() - started), attrs);
+    span.setAttributes(spanOutcomeAttributes({ status, errorClass: state.errorClass }));
+    span.end();
+    await Promise.all([forceFlush(), safeSemanticFlush(semanticEvents)]);
+  }
+}
+
+async function observeDispatch({ tracer, dispatchCount, dispatchDuration }, parentContext, shard, baseHeaders, fn) {
+  const provider = safeId(shard?.provider);
+  const shardId = safeId(shard?.shard_id);
+  const generationId = safeGeneration(shard?.generation_id);
+  const attributes = {};
+  if (provider) attributes['session_search.provider'] = provider;
+  if (shardId) attributes['session_search.shard_id'] = shardId;
+  if (generationId) attributes['session_search.generation_id'] = generationId;
+  const span = tracer.startSpan('session_search.shard_dispatch', {
+    kind: SpanKind.CLIENT,
+    attributes,
+  }, parentContext ?? ROOT_CONTEXT);
+  const dispatchContext = trace.setSpan(parentContext ?? ROOT_CONTEXT, span);
+  const headers = new Headers(baseHeaders);
+  propagator.inject(dispatchContext, headers, headerSetter);
+  const started = performance.now();
+  let outcome;
+  try {
+    outcome = await fn(headers);
+    const errorClass = outcome?.ok ? 'none'
+      : outcome?.reason === 'TIMEOUT' ? 'timeout'
+        : outcome?.reason === 'NOT_READY' ? 'not_ready'
+          : 'upstream';
+    span.setStatus({ code: outcome?.ok ? SpanStatusCode.OK : SpanStatusCode.ERROR });
+    span.setAttributes(spanResultAttributes({
+      resultStatus: outcome?.body?.status,
+      provider,
+      shardId,
+      generationId: outcome?.body?.generation_id ?? generationId,
+    }));
+    const status = outcome?.ok ? 200 : errorClass === 'timeout' ? 504 : 503;
+    const attrs = metricAttributes({
+      route: 'search',
+      status,
+      errorClass,
+      resultStatus: outcome?.body?.status,
+      provider,
+      shardId,
+    });
+    dispatchCount.add(1, attrs);
+    dispatchDuration.record(Math.max(0, performance.now() - started), attrs);
+    span.setAttributes(spanOutcomeAttributes({ status, errorClass }));
+    return outcome;
+  } catch (error) {
+    span.setStatus({ code: SpanStatusCode.ERROR });
+    const attrs = metricAttributes({ route: 'search', status: 503, errorClass: 'upstream', provider, shardId });
+    dispatchCount.add(1, attrs);
+    dispatchDuration.record(Math.max(0, performance.now() - started), attrs);
+    span.setAttributes(spanOutcomeAttributes({ status: 503, errorClass: 'upstream' }));
+    throw error;
+  } finally {
+    span.end();
+  }
+}
+
+
 export function createTelemetryRuntime({
   serviceName,
   serviceVersion = 'unknown',
@@ -247,139 +382,13 @@ export function createTelemetryRuntime({
   const dispatchCount = meter.createCounter('session_search_shard_dispatches', { description: 'Router shard dispatch count' });
   const dispatchDuration = meter.createHistogram('session_search_shard_dispatch_duration_ms', { unit: 'ms' });
 
-  async function forceFlush() {
-    const pending = Promise.allSettled([
-      tracerProvider.forceFlush({ timeoutMillis: flushTimeoutMs }),
-      meterProvider.forceFlush(),
-    ]);
-    let timeoutId;
-    const timeout = new Promise((resolve) => {
-      timeoutId = setTimeout(() => resolve(null), flushTimeoutMs);
-    });
-    const results = await Promise.race([pending, timeout]);
-    clearTimeout(timeoutId);
-    if (results === null) {
-      console.error(JSON.stringify({ event: 'session_search_telemetry_flush_timeout' }));
-      return;
-    }
-    if (results.some((item) => item.status === 'rejected')) {
-      console.error(JSON.stringify({ event: 'session_search_telemetry_flush_failed' }));
-    }
-  }
-
-  async function withRequest(request, route, fn) {
-    const routeName = safeRoute(route);
-    const parentContext = extractSanitizedParentContext(request);
-    const requestRef = newRequestRef();
-    const span = tracer.startSpan(`session_search.${routeName}`, {
-      kind: SpanKind.SERVER,
-      attributes: {
-        'session_search.route': routeName,
-        'session_search.request_ref': requestRef,
-      },
-    }, parentContext);
-    const requestContext = trace.setSpan(parentContext, span);
-    const started = performance.now();
-    const state = { errorClass: 'none' };
-    const scope = {
-      context: requestContext,
-      requestRef,
-      setErrorClass(value) {
-        state.errorClass = safeErrorClass(value);
-      },
-      setFeedbackCorrelation(value) {
-        span.setAttributes(feedbackSpanAttributes(value));
-      },
-      emitSemantic(event, properties) {
-        safeSemanticCapture(semanticEvents, event, properties);
-      },
-      setResult(value = {}) {
-        Object.assign(state, value);
-        span.setAttributes(spanResultAttributes(value));
-      },
-    };
-    let response;
-    try {
-      response = await fn(scope);
-      if (response.status >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
-      else span.setStatus({ code: SpanStatusCode.OK });
-      return response;
-    } catch (error) {
-      state.errorClass = 'internal';
-      span.setStatus({ code: SpanStatusCode.ERROR });
-      throw error;
-    } finally {
-      const status = response?.status ?? 500;
-      const attrs = metricAttributes({
-        route: routeName,
-        status,
-        errorClass: state.errorClass,
-        resultStatus: state.resultStatus,
-        provider: state.provider,
-        shardId: state.shardId,
-      });
-      requestCount.add(1, attrs);
-      requestDuration.record(Math.max(0, performance.now() - started), attrs);
-      span.setAttributes(spanOutcomeAttributes({ status, errorClass: state.errorClass }));
-      span.end();
-      await Promise.all([forceFlush(), safeSemanticFlush(semanticEvents)]);
-    }
-  }
-
-  async function withDispatch(parentContext, shard, baseHeaders, fn) {
-    const provider = safeId(shard?.provider);
-    const shardId = safeId(shard?.shard_id);
-    const generationId = safeGeneration(shard?.generation_id);
-    const attributes = {};
-    if (provider) attributes['session_search.provider'] = provider;
-    if (shardId) attributes['session_search.shard_id'] = shardId;
-    if (generationId) attributes['session_search.generation_id'] = generationId;
-    const span = tracer.startSpan('session_search.shard_dispatch', {
-      kind: SpanKind.CLIENT,
-      attributes,
-    }, parentContext ?? ROOT_CONTEXT);
-    const dispatchContext = trace.setSpan(parentContext ?? ROOT_CONTEXT, span);
-    const headers = new Headers(baseHeaders);
-    propagator.inject(dispatchContext, headers, headerSetter);
-    const started = performance.now();
-    let outcome;
-    try {
-      outcome = await fn(headers);
-      const errorClass = outcome?.ok ? 'none'
-        : outcome?.reason === 'TIMEOUT' ? 'timeout'
-          : outcome?.reason === 'NOT_READY' ? 'not_ready'
-            : 'upstream';
-      span.setStatus({ code: outcome?.ok ? SpanStatusCode.OK : SpanStatusCode.ERROR });
-      span.setAttributes(spanResultAttributes({
-        resultStatus: outcome?.body?.status,
-        provider,
-        shardId,
-        generationId: outcome?.body?.generation_id ?? generationId,
-      }));
-      const status = outcome?.ok ? 200 : errorClass === 'timeout' ? 504 : 503;
-      const attrs = metricAttributes({
-        route: 'search',
-        status,
-        errorClass,
-        resultStatus: outcome?.body?.status,
-        provider,
-        shardId,
-      });
-      dispatchCount.add(1, attrs);
-      dispatchDuration.record(Math.max(0, performance.now() - started), attrs);
-      span.setAttributes(spanOutcomeAttributes({ status, errorClass }));
-      return outcome;
-    } catch (error) {
-      span.setStatus({ code: SpanStatusCode.ERROR });
-      const attrs = metricAttributes({ route: 'search', status: 503, errorClass: 'upstream', provider, shardId });
-      dispatchCount.add(1, attrs);
-      dispatchDuration.record(Math.max(0, performance.now() - started), attrs);
-      span.setAttributes(spanOutcomeAttributes({ status: 503, errorClass: 'upstream' }));
-      throw error;
-    } finally {
-      span.end();
-    }
-  }
+  const forceFlush = flushProviders.bind(null, tracerProvider, meterProvider, flushTimeoutMs);
+  const withRequest = observeRequest.bind(null, {
+    tracer, requestCount, requestDuration, forceFlush, semanticEvents,
+  });
+  const withDispatch = observeDispatch.bind(null, {
+    tracer, dispatchCount, dispatchDuration,
+  });
 
   return {
     enabled: true,
