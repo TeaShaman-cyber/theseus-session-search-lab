@@ -21,7 +21,7 @@ jobs:
       - run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
       - run: python -m pip install -r requirements-dev.txt -r qa/crap/requirements.txt
       - run: qa/crap/run.sh "$RUNNER_TEMP/session-crap"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae556a7a40e8e0b5a5461e7c
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: crap-advisory-${{ github.sha }}
@@ -40,7 +40,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt -r qa/crap/requirements.txt
       - run: python -m unittest discover -s qa/crap -p 'test_sql_report.py'
       - run: qa/crap/postgres.sh "$RUNNER_TEMP/session-crap-pg"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae556a7a40e8e0b5a5461e7c
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: crap-postgres-${{ github.sha }}
