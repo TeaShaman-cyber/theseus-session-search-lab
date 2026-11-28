@@ -16,14 +16,18 @@ generation lifecycle, grouped search, bounded pagination and reader denial.
 The resulting **procedural** CRAP uses pglast control-flow constructs, not embedded SQL
 expression complexity or query plans. It is not directly comparable to Python/JS CRAP.
 Unprofiled routines and SQL-language routines are UNKNOWN, not 0% or 100%.
-Current smoke is narrow, not a full integration suite; it does not add coverage to the
-JS client report. Profiling coverage is a fraction, not measured basis-path coverage.
+Current SQL profiling is narrow and separate from the JS integration session.
+The PostgreSQL job additionally runs native JS tests alone and combined with a real
+router/shard integration using a locked QA-only pg driver and a private Unix socket.
+It compares same-source units, suppressing score deltas when the measured denominator
+or coverage kind changes. This is not a test of the hosted Neon HTTP transport. Profiling coverage is a fraction, not measured basis-path coverage.
 
 Reproduce with Python 3.11, Node 22, Docker:
 ```sh
 python -m pip install -r requirements-dev.txt -r qa/crap/requirements.txt
 npm ci --prefix functions --ignore-scripts --no-audit --no-fund
 qa/crap/run.sh /tmp/session-crap-report
+npm ci --prefix qa/crap --ignore-scripts --no-audit --no-fund
 qa/crap/postgres.sh /tmp/session-crap-pg-report
 ```
 
