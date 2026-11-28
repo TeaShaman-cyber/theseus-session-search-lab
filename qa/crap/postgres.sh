@@ -3,8 +3,12 @@ set -eu
 cd "$(git rev-parse --show-toplevel)"
 OUT=$(realpath -m "${1:?output directory required}")
 mkdir -p "$OUT"
-name="session-crap-pg-$$"
+test ! -e "$OUT/postgres-crap.json"
+test -z "$(git status --porcelain --untracked-files=no)" || {
+    echo "Tracked source is dirty; commit before measuring" >&2; exit 2;
+}
 socket_root=$(mktemp -d /tmp/sspg.XXXXXX)
+name="session-crap-pg-${socket_root##*.}"
 mkdir "$socket_root/socket"
 chmod 777 "$socket_root/socket"
 cleanup() {
@@ -13,7 +17,7 @@ cleanup() {
 }
 trap cleanup EXIT
 # No published ports or credentials; only a socket under a private temporary directory.
-docker run -d --name "$name" --mount "type=bind,source=$socket_root/socket,target=/qa-socket" -e POSTGRES_HOST_AUTH_METHOD=trust postgres@sha256:07abc3f43c9395b0bdbbab36bc25ddb0e8d83cd4fcafb5fb7d6abe14ff156dd8 -c unix_socket_directories=/var/run/postgresql,/qa-socket >/dev/null
+docker run -d --name "$name" --mount "type=bind,source=$socket_root/socket,target=/qa-socket" -e POSTGRES_HOST_AUTH_METHOD=trust postgres@sha256:07abc3f43c9395b0bdbbab36bc25ddb0e8d83cd4fcafb5fb7d6abe14ff156dd8 -c listen_addresses='' -c unix_socket_directories=/var/run/postgresql,/qa-socket >/dev/null
 docker exec "$name" sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends postgresql-16-plpgsql-check=2.11.1-1.pgdg13+1' > "$OUT/pg-install.log" 2>&1
 docker network disconnect bridge "$name"
 for i in $(seq 1 30); do
