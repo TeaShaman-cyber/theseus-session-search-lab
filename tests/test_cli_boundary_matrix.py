@@ -24,7 +24,21 @@ def invoke(main, args):
     return code, out.getvalue(), err.getvalue()
 
 
-class CorpusCliMatrix(unittest.TestCase):
+class IsolatedCliTest(unittest.TestCase):
+    def setUp(self):
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        for module, names in [
+            (corpus, ("ingest_many", "verify_corpus", "verify_projection_consistency", "rebuild_corpus", "corpus_status", "read_lock_status", "resolve_corpus_root")),
+            (search, ("search", "search_corpus", "resolve_corpus_root")),
+            (reconciliation, ("load_concept_registry", "reconcile_search")),
+            (gemini, ("inspect_takeout", "reconcile_notebooklm_rescue", "ingest_takeout", "materialize_takeout")),
+        ]:
+            for name in names:
+                stack.enter_context(patch.object(module, name, side_effect=AssertionError(f"unexpected CLI dispatch: {module.__name__}.{name}")))
+
+
+class CorpusCliMatrix(IsolatedCliTest):
     def test_dispatch_exit_and_output(self):
         root = Path("synthetic")
         cases = [
@@ -63,7 +77,7 @@ class CorpusCliMatrix(unittest.TestCase):
         self.assertIn("invalid choice", err)
 
 
-class SearchCliMatrix(unittest.TestCase):
+class SearchCliMatrix(IsolatedCliTest):
     def test_db_rejects_corpus_only_options_before_search(self):
         for option, error in [
             (["--session", "s"], "--session requires corpus search"),
@@ -110,7 +124,7 @@ class SearchCliMatrix(unittest.TestCase):
             self.assertIn("bad registry", err)
 
 
-class GeminiCliMatrix(unittest.TestCase):
+class GeminiCliMatrix(IsolatedCliTest):
     def test_inspect_materialize_and_ingest(self):
         source = Path("source.tgz")
         with patch.object(gemini, "inspect_takeout", return_value={"status": "OBSERVED"}) as inspect, patch.object(gemini, "reconcile_notebooklm_rescue", return_value={"count": 1}) as reconcile:
