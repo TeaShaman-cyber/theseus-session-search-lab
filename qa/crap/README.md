@@ -1,0 +1,33 @@
+# Advisory change-risk measurement (#351)
+
+The workflow reports CRAP without enforcing a score threshold or changing canonical QA.
+Python and JavaScript use the existing native test suites. Python subprocess coverage is
+enabled; Node uses native V8 LCOV. Exact relative paths bind coverage to tracked sources.
+The report records per-unit line span, coverage kind, measured numerator/denominator,
+complexity, score and missing-evidence reason. Branch coverage is preferred; line coverage
+is an explicit fallback, not branch or basis-path coverage. Crapper includes nested
+functions in some enclosing units; this is not an independent inner-function score.
+
+PostgreSQL runs separately using a pinned disposable PostgreSQL 16 image and pinned
+plpgsql_check package. Package installation needs network; no ports are published, and
+the container is disconnected before migrations and synthetic tests. No Neon connection
+or corpus is used. The SQL smoke checks a known branch calibration, migration replay,
+generation lifecycle, grouped search, bounded pagination and reader denial.
+The resulting **procedural** CRAP uses pglast control-flow constructs, not embedded SQL
+expression complexity or query plans. It is not directly comparable to Python/JS CRAP.
+Unprofiled routines and SQL-language routines are UNKNOWN, not 0% or 100%.
+Current smoke is narrow, not a full integration suite; it does not add coverage to the
+JS client report. Profiling coverage is a fraction, not measured basis-path coverage.
+
+Reproduce with Python 3.11, Node 22, Docker:
+```sh
+python -m pip install -r requirements-dev.txt -r qa/crap/requirements.txt
+npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+qa/crap/run.sh /tmp/session-crap-report
+qa/crap/postgres.sh /tmp/session-crap-pg-report
+```
+
+Use a new output directory. Compare exact source revisions and identical methodology;
+changed denominators and tool versions must not be interpreted as like-for-like changes.
+The report is a prioritization signal, not a substitute for mutation or contract testing.
+No score-based merge gate is introduced.
