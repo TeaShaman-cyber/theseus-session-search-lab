@@ -557,6 +557,147 @@ export function mergeGroupedShardOutcomes(selected, outcomes, limit) {
   };
 }
 
+function listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn) {
+  const tools = [{
+    name: 'session_search',
+    description: 'Search federated Session Search shards. Exact duplicate text is returned once with every historical occurrence/provenance attached; PARTIAL remains explicit. If results are insufficient and a language mismatch is plausible, optionally try a separate translated-query search; keep original results and ranks. After comparing outcomes, optionally record honest session_feedback when available (use unknown if unresolved).',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['query'],
+      properties: {
+        query: { type: 'string', minLength: 1, maxLength: 512 },
+        scopes: { type: 'array', items: { enum: ['dialogue', 'evidence', 'trace'] }, minItems: 1 },
+        limit: { type: 'integer', minimum: 1, maximum: 100, default: 8 },
+        search_mode: { type: 'string', enum: ['strict', 'recall', 'auto'], default: 'strict' },
+        provider: { type: 'string' },
+        session_id: { type: 'string' },
+        from_time: { type: 'number' },
+        to_time: { type: 'number' },
+      },
+    },
+  }];
+  if (typeof coverageFn === 'function') {
+    tools.push({
+      name: 'session_coverage',
+      description: 'Preflight observed indexed time range BEFORE searching for recent conversations. For a requested provider and from_time/to_time, report whether the observed shard catalog intersects the window; never treat indexed bounds as proof that original conversation history is complete or current. No transcript or model query is performed.',
+      inputSchema: {
+        type: 'object', additionalProperties: false, required: [],
+        anyOf: [{ required: ['from_time'] }, { required: ['to_time'] }],
+        properties: {
+          provider: { type: 'string', minLength: 1, maxLength: 64 },
+          session_id: { type: 'string', minLength: 1, maxLength: 512 },
+          from_time: { type: 'number' },
+          to_time: { type: 'number' },
+        },
+      },
+    });
+  }
+  if (typeof browseFn === 'function') {
+    tools.push({
+      name: 'session_browse',
+      description: 'Read a selected session/branch in bounded ordered pages, pinned to the exact shard and generation. Does not imply the original exported history is complete.',
+      inputSchema: {
+        type: 'object', additionalProperties: false,
+        required: ['session_id', 'shard_id', 'generation_id'],
+        properties: {
+          session_id: { type: 'string', minLength: 1, maxLength: 512 },
+          shard_id: { type: 'string', minLength: 1 },
+          generation_id: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+          limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+          max_chars: { type: 'integer', minimum: 1, maximum: 100000, default: 16000 },
+          start_ordinal: { type: 'integer', minimum: 0 },
+          cursor: { type: 'string' },
+        },
+      },
+    });
+  }
+  if (typeof feedbackFn === 'function') {
+    tools.push({
+      name: 'session_feedback',
+      description: 'Record explicit retrieval feedback for a prior Session Search request without changing serving policy.',
+      inputSchema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['baseline_request_ref', 'failure_class', 'operator', 'outcome'],
+        properties: {
+          baseline_request_ref: { type: 'string', pattern: '^[0-9a-f]{32}$' },
+          result_request_ref: { type: 'string', pattern: '^[0-9a-f]{32}$' },
+          failure_class: { type: 'string', pattern: '^[a-z0-9][a-z0-9_.-]{0,127}$' },
+          operator: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['name', 'version'],
+            properties: {
+              name: { type: 'string', pattern: '^[a-z0-9][a-z0-9_.-]{0,127}$' },
+              version: { type: 'string', pattern: '^[a-z0-9][a-z0-9_.-]{0,127}$' },
+            },
+          },
+          outcome: {
+            type: 'string',
+            enum: ['improved', 'same', 'regressed', 'mixed', 'unknown'],
+          },
+          notes: { type: 'string', minLength: 1, maxLength: 4000 },
+        },
+      },
+    });
+  }
+  if (typeof feedbackReadFn === 'function') {
+    tools.push({
+      name: 'session_feedback_get',
+      description: 'Read verified feedback by exact feedback_ref in the existing private authenticated Session Search App, including bounded notes (max 4000 characters). No listing or search policy changes.',
+      inputSchema: {
+        type: 'object', additionalProperties: false,
+        required: ['feedback_ref'],
+        properties: { feedback_ref: { type: 'string', pattern: '^[0-9a-f]{32}$' } },
+      },
+    });
+  }
+  return tools;
+}
+
+async function invokeMcpTool(id, execute) {
+  try {
+    const result = await execute();
+    return {
+      jsonrpc: '2.0', id,
+      result: {
+        content: [{ type: 'text', text: JSON.stringify(result) }],
+        structuredContent: result,
+        isError: false,
+      },
+    };
+  } catch (error) {
+    return {
+      jsonrpc: '2.0', id,
+      result: {
+        content: [{ type: 'text', text: String(error?.message ?? error) }],
+        isError: true,
+      },
+    };
+  }
+}
+
+function callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn) {
+  const toolName = request?.params?.name;
+  if (toolName === 'session_coverage' && typeof coverageFn === 'function') {
+    return invokeMcpTool(id, () => coverageFn(validateCoverageInput(request.params.arguments ?? {})));
+  }
+  if (toolName === 'session_browse' && typeof browseFn === 'function') {
+    return invokeMcpTool(id, () => browseFn(request.params.arguments ?? {}));
+  }
+  if (toolName === 'session_feedback' && typeof feedbackFn === 'function') {
+    return invokeMcpTool(id, () => feedbackFn(validateFeedbackInput(request.params.arguments ?? {})));
+  }
+  if (toolName === 'session_feedback_get' && typeof feedbackReadFn === 'function') {
+    return invokeMcpTool(id, () => feedbackReadFn(validateFeedbackReadInput(request.params.arguments ?? {})));
+  }
+  if (toolName === 'session_search') {
+    return invokeMcpTool(id, () => searchFn(validateSearchInput(request.params.arguments ?? {})));
+  }
+  return { jsonrpc: '2.0', id, error: { code: -32602, message: 'unknown tool' } };
+}
+
 export async function handleMcpRequest(request, searchFn, feedbackFn = null, browseFn = null, feedbackReadFn = null, coverageFn = null) {
   const id = request?.id ?? null;
   const method = request?.method;
@@ -575,210 +716,10 @@ export async function handleMcpRequest(request, searchFn, feedbackFn = null, bro
   if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };
   if (method === 'notifications/initialized') return null;
   if (method === 'tools/list') {
-    const tools = [{
-      name: 'session_search',
-      description: 'Search federated Session Search shards. Exact duplicate text is returned once with every historical occurrence/provenance attached; PARTIAL remains explicit. If results are insufficient and a language mismatch is plausible, optionally try a separate translated-query search; keep original results and ranks. After comparing outcomes, optionally record honest session_feedback when available (use unknown if unresolved).',
-      inputSchema: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['query'],
-        properties: {
-          query: { type: 'string', minLength: 1, maxLength: 512 },
-          scopes: { type: 'array', items: { enum: ['dialogue', 'evidence', 'trace'] }, minItems: 1 },
-          limit: { type: 'integer', minimum: 1, maximum: 100, default: 8 },
-          search_mode: { type: 'string', enum: ['strict', 'recall', 'auto'], default: 'strict' },
-          provider: { type: 'string' },
-          session_id: { type: 'string' },
-          from_time: { type: 'number' },
-          to_time: { type: 'number' },
-        },
-      },
-    }];
-    if (typeof coverageFn === 'function') {
-      tools.push({
-        name: 'session_coverage',
-        description: 'Preflight observed indexed time range BEFORE searching for recent conversations. For a requested provider and from_time/to_time, report whether the observed shard catalog intersects the window; never treat indexed bounds as proof that original conversation history is complete or current. No transcript or model query is performed.',
-        inputSchema: {
-          type: 'object', additionalProperties: false, required: [],
-          anyOf: [{ required: ['from_time'] }, { required: ['to_time'] }],
-          properties: {
-            provider: { type: 'string', minLength: 1, maxLength: 64 },
-            session_id: { type: 'string', minLength: 1, maxLength: 512 },
-            from_time: { type: 'number' },
-            to_time: { type: 'number' },
-          },
-        },
-      });
-    }
-    if (typeof browseFn === 'function') {
-      tools.push({
-        name: 'session_browse',
-        description: 'Read a selected session/branch in bounded ordered pages, pinned to the exact shard and generation. Does not imply the original exported history is complete.',
-        inputSchema: {
-          type: 'object', additionalProperties: false,
-          required: ['session_id', 'shard_id', 'generation_id'],
-          properties: {
-            session_id: { type: 'string', minLength: 1, maxLength: 512 },
-            shard_id: { type: 'string', minLength: 1 },
-            generation_id: { type: 'string', pattern: '^[0-9a-f]{64}$' },
-            limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
-            max_chars: { type: 'integer', minimum: 1, maximum: 100000, default: 16000 },
-            start_ordinal: { type: 'integer', minimum: 0 },
-            cursor: { type: 'string' },
-          },
-        },
-      });
-    }
-    if (typeof feedbackFn === 'function') {
-      tools.push({
-        name: 'session_feedback',
-        description: 'Record explicit retrieval feedback for a prior Session Search request without changing serving policy.',
-        inputSchema: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['baseline_request_ref', 'failure_class', 'operator', 'outcome'],
-          properties: {
-            baseline_request_ref: { type: 'string', pattern: '^[0-9a-f]{32}$' },
-            result_request_ref: { type: 'string', pattern: '^[0-9a-f]{32}$' },
-            failure_class: { type: 'string', pattern: '^[a-z0-9][a-z0-9_.-]{0,127}$' },
-            operator: {
-              type: 'object',
-              additionalProperties: false,
-              required: ['name', 'version'],
-              properties: {
-                name: { type: 'string', pattern: '^[a-z0-9][a-z0-9_.-]{0,127}$' },
-                version: { type: 'string', pattern: '^[a-z0-9][a-z0-9_.-]{0,127}$' },
-              },
-            },
-            outcome: {
-              type: 'string',
-              enum: ['improved', 'same', 'regressed', 'mixed', 'unknown'],
-            },
-            notes: { type: 'string', minLength: 1, maxLength: 4000 },
-          },
-        },
-      });
-    }
-    if (typeof feedbackReadFn === 'function') {
-      tools.push({
-        name: 'session_feedback_get',
-        description: 'Read verified feedback by exact feedback_ref in the existing private authenticated Session Search App, including bounded notes (max 4000 characters). No listing or search policy changes.',
-        inputSchema: {
-          type: 'object', additionalProperties: false,
-          required: ['feedback_ref'],
-          properties: { feedback_ref: { type: 'string', pattern: '^[0-9a-f]{32}$' } },
-        },
-      });
-    }
-    return {
-      jsonrpc: '2.0',
-      id,
-      result: { tools },
-    };
+    return { jsonrpc: '2.0', id, result: { tools: listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn) } };
   }
   if (method === 'tools/call') {
-    const toolName = request?.params?.name;
-    if (toolName === 'session_coverage' && typeof coverageFn === 'function') {
-      try {
-        const input = validateCoverageInput(request.params.arguments ?? {});
-        const result = await coverageFn(input);
-        return { jsonrpc: '2.0', id, result: {
-          content: [{ type: 'text', text: JSON.stringify(result) }],
-          structuredContent: result,
-          isError: false,
-        } };
-      } catch (error) {
-        return { jsonrpc: '2.0', id, result: {
-          content: [{ type: 'text', text: String(error?.message ?? error) }],
-          isError: true,
-        } };
-      }
-    }
-    if (toolName === 'session_browse' && typeof browseFn === 'function') {
-      try {
-        const result = await browseFn(request.params.arguments ?? {});
-        return {
-          jsonrpc: '2.0', id,
-          result: {
-            content: [{ type: 'text', text: JSON.stringify(result) }],
-            structuredContent: result,
-            isError: false,
-          },
-        };
-      } catch (error) {
-        return { jsonrpc: '2.0', id, result: {
-          content: [{ type: 'text', text: String(error?.message ?? error) }],
-          isError: true,
-        } };
-      }
-    }
-    if (toolName === 'session_feedback') {
-      if (typeof feedbackFn !== 'function') {
-        return { jsonrpc: '2.0', id, error: { code: -32602, message: 'unknown tool' } };
-      }
-      try {
-        const input = validateFeedbackInput(request.params.arguments ?? {});
-        const result = await feedbackFn(input);
-        return {
-          jsonrpc: '2.0',
-          id,
-          result: {
-            content: [{ type: 'text', text: JSON.stringify(result) }],
-            structuredContent: result,
-            isError: false,
-          },
-        };
-      } catch (error) {
-        return {
-          jsonrpc: '2.0',
-          id,
-          result: {
-            content: [{ type: 'text', text: String(error?.message ?? error) }],
-            isError: true,
-          },
-        };
-      }
-    }
-    if (toolName === 'session_feedback_get' && typeof feedbackReadFn === 'function') {
-      try {
-        const input = validateFeedbackReadInput(request.params.arguments ?? {});
-        const result = await feedbackReadFn(input);
-        return { jsonrpc: '2.0', id, result: {
-          content: [{ type: 'text', text: JSON.stringify(result) }],
-          structuredContent: result, isError: false,
-        } };
-      } catch (error) {
-        return { jsonrpc: '2.0', id, result: {
-          content: [{ type: 'text', text: String(error?.message ?? error) }],
-          isError: true,
-        } };
-      }
-    }
-    if (toolName !== 'session_search') {
-      return { jsonrpc: '2.0', id, error: { code: -32602, message: 'unknown tool' } };
-    }
-    try {
-      const input = validateSearchInput(request.params.arguments ?? {});
-      const result = await searchFn(input);
-      return {
-        jsonrpc: '2.0',
-        id,
-        result: {
-          content: [{ type: 'text', text: JSON.stringify(result) }],
-          structuredContent: result,
-          isError: false,
-        },
-      };
-    } catch (error) {
-      return {
-        jsonrpc: '2.0',
-        id,
-        result: {
-          content: [{ type: 'text', text: String(error?.message ?? error) }],
-          isError: true,
-        },
-      };
-    }
+    return callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn);
   }
   return { jsonrpc: '2.0', id, error: { code: -32601, message: 'method not found' } };
 }
