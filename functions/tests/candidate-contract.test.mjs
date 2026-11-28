@@ -24,3 +24,17 @@ test('candidate v1 rejects ambiguous score orientation', () => {
     /CANDIDATE_SCORE_ORDER_INVALID/,
   );
 });
+
+test('JavaScript matches shared candidate boundary matrix', async () => {
+  const fixture = JSON.parse(await fs.readFile(
+    new URL('../../tests/fixtures/candidate_v1_boundaries.json', import.meta.url), 'utf8',
+  ));
+  for (const [name, item] of Object.entries(fixture)) {
+    const project = () => projectCandidateV1(item.input, { scoreOrder: item.score_order });
+    if ('error' in item) {
+      assert.throws(project, { message: item.error }, name);
+    } else {
+      assert.deepEqual(project(), item.expected, name);
+    }
+  }
+});
