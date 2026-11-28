@@ -30,7 +30,7 @@ test('OTLP environment headers are parsed and sent only to the configured local 
   for (const [raw, expected] of [
     [undefined, {}],
     ['', {}],
-    ['broken,=skip,  =blank', {}],
+    ['x-testZ,=skip,  =blank', {}],
     ['x-test=one,x-test=two,x-encoded=hello%20world%2Ctest%3D1,x-eq=a=b', { 'x-test': 'two', 'x-encoded': 'hello world,test=1', 'x-eq': 'a=b' }],
   ]) {
     if (raw === undefined) delete process.env.OTEL_EXPORTER_OTLP_HEADERS;

@@ -69,6 +69,7 @@ class ReviewReceiptBoundaryMatrix(unittest.TestCase):
             ({"head_sha": "A"*40}, "head-sha-invalid"),
             ({"head_sha": None, "status": "bad"}, "head-sha-invalid"),
             ({"status": "pending"}, "receipt-status-invalid"),
+            ({"status": "FINDINGS"}, "receipt-status-reviewer-mismatch"),
             ({"status": None, "reviewed_at": None}, "receipt-status-invalid"),
             ({"reviewed_at": "2026-11-22T04:00:00"}, "reviewed-at-invalid"),
             ({"reviewed_at": ""}, "reviewed-at-invalid"),
