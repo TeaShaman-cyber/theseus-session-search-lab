@@ -437,16 +437,15 @@ def normalize_artifact(source: pathlib.Path) -> NormalizedArtifact:
             source_digest = _sha256_json(message)
             if raw_id:
                 key = f"id:{raw_id}"
-                if key in canonical:
-                    duplicate_occurrences += 1
-                    if canonical_digests[key] != canonical_digest:
-                        raise ValueError(f"conflicting duplicate message_id: {raw_id}")
-                else:
-                    canonical[key] = message
-                    canonical_digests[key] = canonical_digest
             else:
                 key = f"anon:{anonymous_counter}"
                 anonymous_counter += 1
+
+            if key in canonical:
+                duplicate_occurrences += 1
+                if canonical_digests[key] != canonical_digest:
+                    raise ValueError(f"conflicting duplicate message_id: {raw_id}")
+            else:
                 canonical[key] = message
                 canonical_digests[key] = canonical_digest
             sources.setdefault(key, []).append(
