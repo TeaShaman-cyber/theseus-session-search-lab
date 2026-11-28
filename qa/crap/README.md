@@ -20,7 +20,9 @@ Current SQL profiling is narrow and separate from the JS integration session.
 The PostgreSQL job additionally runs native JS tests alone and combined with a real
 router/shard integration using a locked QA-only pg driver and a private Unix socket.
 It compares same-source units, suppressing score deltas when the measured denominator
-or coverage kind changes. This is not a test of the hosted Neon HTTP transport. Profiling coverage is a fraction, not measured basis-path coverage.
+or coverage kind or per-line point population changes. V8 branch identities are not
+stable across runs; even matched counts do not prove identical branch identities or
+that the integration alone caused a score delta. This is not a test of the hosted Neon HTTP transport. Profiling coverage is a fraction, not measured basis-path coverage.
 
 Reproduce with Python 3.11, Node 22, Docker:
 ```sh
