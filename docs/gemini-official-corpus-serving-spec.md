@@ -234,7 +234,8 @@ For each allocator-produced Gemini shard:
 2. require VERIFIED;
 3. if verifier reports unsupported route semantics, extend the verifier contract
    with tests; do not bypass it;
-4. build the shard bundle twice and require byte-identical SHA-256;
+4. build the shard bundle twice and require byte-identical SHA-256 (the locked
+   build-pair command performs both builds after one full corpus audit);
 5. stage the exact private bundle in Drive and independently read back SHA-256;
 6. materialize a fresh Neon DATA project through the canonical Arcade BUILDING
    workflow;

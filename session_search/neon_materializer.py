@@ -159,49 +159,65 @@ def _capture_source_snapshot(
     corpus_root = Path(corpus_root)
     paths = CorpusPaths.from_root(corpus_root)
     with CorpusMutationLock(paths, "neon-materialize-snapshot"):
-        verification = None
-        if require_verified:
-            verification = verify_corpus(corpus_root)
-            if verification.get("status") != "VERIFIED":
-                raise ValueError("SOURCE_CORPUS_NOT_VERIFIED")
-
-        accepted = load_accepted_ledger(corpus_root)
-        con = _source_connection(corpus_root)
-        try:
-            database_artifacts = {str(r[0]) for r in con.execute("SELECT sha256 FROM artifacts ORDER BY sha256")}
-            shard, session_ids, adapters = _select_shard_assignment(con, provider=provider, shard_id=shard_id)
-            sessions, messages = _load_rows_for_sessions(con, session_ids)
-            provenance = None
-            if expected_membership is not None:
-                actual = _membership_receipt(read_accepted_ledger(paths), expected_membership["scope"])
-                if actual != expected_membership:
-                    raise ValueError("EVIDENCE_MEMBERSHIP_MISMATCH")
-                if not set(provenance_selection).issubset(session_ids):
-                    raise ValueError("EVIDENCE_SELECTION_MISMATCH")
-                provenance = _selected_provenance(con, sessions, messages, provenance_selection)
-        finally:
-            con.close()
-
-        if database_artifacts != accepted:
-            raise ValueError("ACCEPTED_ARTIFACT_SET_MISMATCH")
-        if len(sessions) != int(shard["sessions"]):
-            raise ValueError("SOURCE_SHARD_SESSION_COUNT_MISMATCH")
-        if len(messages) != int(shard["searchable_messages"]):
-            raise ValueError("SOURCE_SHARD_MESSAGE_COUNT_MISMATCH")
-        if sum(len(r[6].encode("utf-8")) for r in messages) != int(shard["searchable_text_bytes"]):
-            raise ValueError("SOURCE_SHARD_TEXT_BYTES_MISMATCH")
-        if verification is not None:
-            verified_sessions = verification.get("sessions")
-            if not isinstance(verified_sessions, int) or verified_sessions < len(sessions):
-                raise ValueError("SOURCE_VERIFICATION_SESSION_COUNT_MISMATCH")
-            verified_messages = verification.get("messages")
-            if not isinstance(verified_messages, int) or verified_messages < len(messages):
-                raise ValueError("SOURCE_VERIFICATION_MESSAGE_COUNT_MISMATCH")
-
-        manifest = _manifest_from_snapshot(
-            accepted, sessions, messages, adapters, provider=provider, shard_id=shard_id
+        verification = _verify_source_corpus(corpus_root) if require_verified else None
+        return _capture_locked_snapshot(
+            corpus_root, provider=provider, shard_id=shard_id,
+            verification=verification, provenance_selection=provenance_selection,
+            expected_membership=expected_membership,
         )
-        return manifest, sessions, messages, provenance
+
+
+def _verify_source_corpus(corpus_root: Path) -> dict:
+    verification = verify_corpus(corpus_root)
+    if verification.get("status") != "VERIFIED":
+        raise ValueError("SOURCE_CORPUS_NOT_VERIFIED")
+    return verification
+
+
+def _capture_locked_snapshot(
+    corpus_root: Path, *, provider: str, shard_id: str,
+    verification: dict | None, provenance_selection: tuple[str, ...] = (),
+    expected_membership: dict | None = None,
+):
+    """Internal only: caller holds CorpusMutationLock for verification and capture."""
+    paths = CorpusPaths.from_root(corpus_root)
+    accepted = load_accepted_ledger(corpus_root)
+    con = _source_connection(corpus_root)
+    try:
+        database_artifacts = {str(r[0]) for r in con.execute("SELECT sha256 FROM artifacts ORDER BY sha256")}
+        shard, session_ids, adapters = _select_shard_assignment(con, provider=provider, shard_id=shard_id)
+        sessions, messages = _load_rows_for_sessions(con, session_ids)
+        provenance = None
+        if expected_membership is not None:
+            actual = _membership_receipt(read_accepted_ledger(paths), expected_membership["scope"])
+            if actual != expected_membership:
+                raise ValueError("EVIDENCE_MEMBERSHIP_MISMATCH")
+            if not set(provenance_selection).issubset(session_ids):
+                raise ValueError("EVIDENCE_SELECTION_MISMATCH")
+            provenance = _selected_provenance(con, sessions, messages, provenance_selection)
+    finally:
+        con.close()
+
+    if database_artifacts != accepted:
+        raise ValueError("ACCEPTED_ARTIFACT_SET_MISMATCH")
+    if len(sessions) != int(shard["sessions"]):
+        raise ValueError("SOURCE_SHARD_SESSION_COUNT_MISMATCH")
+    if len(messages) != int(shard["searchable_messages"]):
+        raise ValueError("SOURCE_SHARD_MESSAGE_COUNT_MISMATCH")
+    if sum(len(r[6].encode("utf-8")) for r in messages) != int(shard["searchable_text_bytes"]):
+        raise ValueError("SOURCE_SHARD_TEXT_BYTES_MISMATCH")
+    if verification is not None:
+        verified_sessions = verification.get("sessions")
+        if not isinstance(verified_sessions, int) or verified_sessions < len(sessions):
+            raise ValueError("SOURCE_VERIFICATION_SESSION_COUNT_MISMATCH")
+        verified_messages = verification.get("messages")
+        if not isinstance(verified_messages, int) or verified_messages < len(messages):
+            raise ValueError("SOURCE_VERIFICATION_MESSAGE_COUNT_MISMATCH")
+
+    manifest = _manifest_from_snapshot(
+        accepted, sessions, messages, adapters, provider=provider, shard_id=shard_id
+    )
+    return manifest, sessions, messages, provenance
 
 
 def _selected_provenance(con, sessions, messages, selection):

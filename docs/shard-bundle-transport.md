@@ -63,6 +63,29 @@ For provider-aware shards extracted from a mixed accepted corpus, `scripts/verif
 
 This shard-scoped gate is not a replacement for full-corpus verification. It is a narrower promotion proof for the selected bundle projection when full reconstruction of the entire corpus is operationally unavailable or unnecessarily expensive.
 
+### Deterministic pair from one full audit
+
+For a frozen or cooperatively locked corpus, use one command instead of two
+separate full-audit builds:
+
+    python scripts/shard_bundle.py build-pair --corpus CORPUS --provider PROVIDER --shard-id SHARD --output-dir NEW_DIRECTORY
+
+The pair operation holds the existing corpus mutation lock across one full
+derivation audit, two independent source captures, two independent ZIP builds
+and verification of both resulting bundles. The complete summaries, including
+bundle SHA-256, must match. The output directory appears only after both checks
+pass; it contains a.zip and b.zip. Use a fresh destination in operator-controlled
+storage, not a directory concurrently modified by an external process. Failure
+does not authorize either output. Interrupted processes may leave private
+staging files or a stale corpus lock; follow existing lock-owner recovery
+procedures rather than blindly retrying or deleting them.
+
+The receipt labels this operation FULL_CORPUS_ONCE_LOCKED_PAIR_V1. It does not
+accept a prior receipt as a substitute for auditing current bytes, claim
+independence of two full audits, or protect against writers ignoring the
+mutation lock. Separate invocations of build still perform their own full
+audit. The bundle schema and promotion/Drive readback gates are unchanged.
+
 ## Drive staging
 
 The first real bundle acceptance used the verified frozen xAI corpus and produced:
