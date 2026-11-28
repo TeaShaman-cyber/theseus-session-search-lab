@@ -122,10 +122,11 @@ def _response_graph(conversation: dict, wrappers: object) -> tuple[dict[str, dic
         parent = response.get("parent_response_id")
         if isinstance(parent, str) and parent in by_id:
             children[parent].append(rid)
-        elif parent is None or isinstance(parent, str):
+            continue
+        if parent is None or isinstance(parent, str):
             roots.append(rid)
-        else:
-            raise ValueError("BLOCKED_UNSUPPORTED_XAI_EXPORT: parent_response_id malformed")
+            continue
+        raise ValueError("BLOCKED_UNSUPPORTED_XAI_EXPORT: parent_response_id malformed")
 
     if len(roots) != 1:
         raise ValueError("BLOCKED_UNSUPPORTED_XAI_EXPORT: expected one graph root")
