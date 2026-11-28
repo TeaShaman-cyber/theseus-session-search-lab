@@ -14,8 +14,8 @@ import { SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 
 const propagator = new W3CTraceContextPropagator();
 const ERROR_CLASSES = new Set(['none', 'validation', 'not_found', 'upstream', 'timeout', 'internal', 'not_ready']);
-const ROUTES = new Set(['health', 'search', 'mcp', 'grouped_search_canary', 'not_found']);
-const RESULT_STATUSES = new Set(['OK', 'FOUND', 'NO_SIGNAL', 'PARTIAL', 'READY', 'BUILDING', 'ACTIVATED', 'ERROR', 'UNKNOWN']);
+const ROUTES = new Set(['health', 'search', 'mcp', 'grouped_search_canary', 'browse', 'not_found']);
+const RESULT_STATUSES = new Set(['OK', 'FOUND', 'NO_SIGNAL', 'PARTIAL', 'READY', 'BUILDING', 'ACTIVATED', 'BLOCKED', 'ERROR', 'UNKNOWN']);
 const SAFE_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const GENERATION_ID = /^[0-9a-f]{64}$/;
 const CORRELATION_REF = /^[0-9a-f]{32}$/;
@@ -285,7 +285,7 @@ async function observeRequest({ tracer, requestCount, requestDuration, forceFlus
   }
 }
 
-async function observeDispatch({ tracer, dispatchCount, dispatchDuration }, parentContext, shard, baseHeaders, fn) {
+async function observeDispatch({ tracer, dispatchCount, dispatchDuration }, parentContext, shard, baseHeaders, fn, route = 'search') {
   const provider = safeId(shard?.provider);
   const shardId = safeId(shard?.shard_id);
   const generationId = safeGeneration(shard?.generation_id);
@@ -317,7 +317,7 @@ async function observeDispatch({ tracer, dispatchCount, dispatchDuration }, pare
     }));
     const status = outcome?.ok ? 200 : errorClass === 'timeout' ? 504 : 503;
     const attrs = metricAttributes({
-      route: 'search',
+      route,
       status,
       errorClass,
       resultStatus: outcome?.body?.status,
@@ -330,7 +330,7 @@ async function observeDispatch({ tracer, dispatchCount, dispatchDuration }, pare
     return outcome;
   } catch (error) {
     span.setStatus({ code: SpanStatusCode.ERROR });
-    const attrs = metricAttributes({ route: 'search', status: 503, errorClass: 'upstream', provider, shardId });
+    const attrs = metricAttributes({ route, status: 503, errorClass: 'upstream', provider, shardId });
     dispatchCount.add(1, attrs);
     dispatchDuration.record(Math.max(0, performance.now() - started), attrs);
     span.setAttributes(spanOutcomeAttributes({ status: 503, errorClass: 'upstream' }));

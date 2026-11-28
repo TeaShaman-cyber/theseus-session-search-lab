@@ -367,7 +367,10 @@ export function makeRouterHandler({
             message,
             (input) => searchFederated(input, observation.context, observation.requestRef),
             feedbackWriter,
-            (input) => browseSession(input, observation.context),
+            async (input) => ({
+              ...await browseSession(input, observation.context),
+              request_ref: observation.requestRef,
+            }),
             feedbackReader,
             (input) => observedCoverage(input, observation.requestRef),
           );
