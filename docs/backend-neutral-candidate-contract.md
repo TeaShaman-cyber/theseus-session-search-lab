@@ -17,7 +17,7 @@ Schema identifier: `theseus.session-search-candidate.v1`.
 
 Required canonical fields:
 - `session_id`: non-empty string;
-- `ordinal`: non-negative integer;
+- `ordinal`: non-negative interoperable integer (0 through 2^53 - 1);
 - `search_class`: `dialogue`, `evidence`, or `trace`;
 - `text`: exact candidate body;
 - `backend_score`: finite number copied from the backend result;
@@ -26,6 +26,12 @@ Required canonical fields:
 Optional provenance/context fields are retained when available:
 `session_title`, `session_coverage`, `message_id`, `role`, `content_type`,
 `create_time`, `provider`, `shard_id`, `generation_id`, `shard_rank`.
+
+Integer-valued JSON numbers such as 1.0 are accepted for ordinal and shard_rank.
+A non-null shard_rank is a positive integer at most 2^53 - 1. This bound prevents
+silent identity/rank rounding across Python and JavaScript. Non-finite or
+overflowing score/create_time values fail closed with their contract error.
+This does not establish arbitrary-precision equivalence for JSON real numbers.
 
 Unknown backend-private fields are not projected into v1.
 

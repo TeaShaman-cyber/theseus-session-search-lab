@@ -598,5 +598,164 @@
       "value": "lower_better"
     },
     "error": "CANDIDATE_SCORE_ORDER_INVALID"
+  },
+  "score_overflow": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SCORE_INVALID"
+  },
+  "create_time_overflow": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "create_time": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_CREATE_TIME_INVALID"
+  },
+  "ordinal_overflow": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "ordinal_unsafe": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 9007199254740992,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "shard_rank_overflow": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "shard_rank": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SHARD_RANK_INVALID"
+  },
+  "shard_rank_unsafe": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "shard_rank": 9007199254740992
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SHARD_RANK_INVALID"
+  },
+  "ordinal_integral_decimal": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 1.0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 1.0,
+      "text": "",
+      "search_class": "dialogue",
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better"
+    }
+  },
+  "ordinal_safe_max": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 9007199254740991,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 9007199254740991,
+      "text": "",
+      "search_class": "dialogue",
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better"
+    }
+  },
+  "shard_rank_integral_decimal": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "shard_rank": 1.0
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better",
+      "shard_rank": 1.0
+    }
+  },
+  "shard_rank_safe_max": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "shard_rank": 9007199254740991
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better",
+      "shard_rank": 9007199254740991
+    }
   }
 }
