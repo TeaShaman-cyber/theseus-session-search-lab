@@ -1,0 +1,761 @@
+{
+  "session_id_0": {
+    "input": {
+      "session_id": "",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SESSION_INVALID"
+  },
+  "session_id_1": {
+    "input": {
+      "session_id": null,
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SESSION_INVALID"
+  },
+  "session_id_2": {
+    "input": {
+      "session_id": 1,
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SESSION_INVALID"
+  },
+  "ordinal_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": -1,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "ordinal_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": true,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "ordinal_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 1.5,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "ordinal_3": {
+    "input": {
+      "session_id": "s",
+      "ordinal": "1",
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "ordinal_4": {
+    "input": {
+      "session_id": "s",
+      "ordinal": null,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "text_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": null,
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_TEXT_INVALID"
+  },
+  "text_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": 1,
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_TEXT_INVALID"
+  },
+  "text_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": [],
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_TEXT_INVALID"
+  },
+  "search_class_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "hidden",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "search_class_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "search_class_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": null,
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "score_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": null
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SCORE_INVALID"
+  },
+  "score_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": true
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SCORE_INVALID"
+  },
+  "score_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": "1"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SCORE_INVALID"
+  },
+  "message_id_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "message_id": 1
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_MESSAGE_ID_INVALID"
+  },
+  "message_id_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "message_id": false
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_MESSAGE_ID_INVALID"
+  },
+  "message_id_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "message_id": []
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_MESSAGE_ID_INVALID"
+  },
+  "create_time_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "create_time": true
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_CREATE_TIME_INVALID"
+  },
+  "create_time_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "create_time": "1"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_CREATE_TIME_INVALID"
+  },
+  "create_time_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "create_time": []
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_CREATE_TIME_INVALID"
+  },
+  "shard_rank_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "shard_rank": 0
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SHARD_RANK_INVALID"
+  },
+  "shard_rank_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "shard_rank": -1
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SHARD_RANK_INVALID"
+  },
+  "shard_rank_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "shard_rank": true
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SHARD_RANK_INVALID"
+  },
+  "shard_rank_3": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "shard_rank": 1.5
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SHARD_RANK_INVALID"
+  },
+  "shard_rank_4": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "shard_rank": "1"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SHARD_RANK_INVALID"
+  },
+  "missing_session_id": {
+    "input": {
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SESSION_INVALID"
+  },
+  "missing_ordinal": {
+    "input": {
+      "session_id": "s",
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "missing_text": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "search_class": "dialogue",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_TEXT_INVALID"
+  },
+  "missing_search_class": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "score": -1.25
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "missing_score": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SCORE_INVALID"
+  },
+  "row_0": {
+    "input": null,
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ROW_INVALID"
+  },
+  "row_1": {
+    "input": [],
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ROW_INVALID"
+  },
+  "row_2": {
+    "input": 1,
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ROW_INVALID"
+  },
+  "row_3": {
+    "input": "x",
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ROW_INVALID"
+  },
+  "orientation_precedes_shape": {
+    "input": null,
+    "score_order": "unknown",
+    "error": "CANDIDATE_SCORE_ORDER_INVALID"
+  },
+  "identity_precedes_score": {
+    "input": {
+      "session_id": "",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": null
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SESSION_INVALID"
+  },
+  "optional_precedence": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "message_id": 3,
+      "shard_rank": 0
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_MESSAGE_ID_INVALID"
+  },
+  "minimal": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better"
+    }
+  },
+  "evidence": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "evidence",
+      "score": -1.25,
+      "message_id": null,
+      "create_time": null,
+      "shard_rank": null,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "evidence",
+      "message_id": null,
+      "create_time": null,
+      "shard_rank": null,
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better"
+    }
+  },
+  "trace": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "trace",
+      "score": -1.25,
+      "message_id": "m",
+      "create_time": 0,
+      "shard_rank": 1,
+      "provider": "x",
+      "shard_id": "x-1",
+      "generation_id": "g",
+      "backend_private": "not projected"
+    },
+    "score_order": "higher_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "trace",
+      "message_id": "m",
+      "create_time": 0,
+      "shard_rank": 1,
+      "provider": "x",
+      "shard_id": "x-1",
+      "generation_id": "g",
+      "backend_score": -1.25,
+      "backend_score_order": "higher_better"
+    }
+  },
+  "non_scalar_search_class_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": [],
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "non_scalar_search_class_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": {},
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "non_scalar_search_class_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": [
+        "dialogue"
+      ],
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "non_scalar_search_class_3": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": {
+        "value": "dialogue"
+      },
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "non_scalar_score_order_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": [],
+    "error": "CANDIDATE_SCORE_ORDER_INVALID"
+  },
+  "non_scalar_score_order_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": {},
+    "error": "CANDIDATE_SCORE_ORDER_INVALID"
+  },
+  "non_scalar_score_order_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": [
+      "lower_better"
+    ],
+    "error": "CANDIDATE_SCORE_ORDER_INVALID"
+  },
+  "non_scalar_score_order_3": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": {
+      "value": "lower_better"
+    },
+    "error": "CANDIDATE_SCORE_ORDER_INVALID"
+  },
+  "score_overflow": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SCORE_INVALID"
+  },
+  "create_time_overflow": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "create_time": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_CREATE_TIME_INVALID"
+  },
+  "ordinal_overflow": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "ordinal_unsafe": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 9007199254740992,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_ORDINAL_INVALID"
+  },
+  "shard_rank_overflow": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "shard_rank": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SHARD_RANK_INVALID"
+  },
+  "shard_rank_unsafe": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "shard_rank": 9007199254740992
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SHARD_RANK_INVALID"
+  },
+  "ordinal_integral_decimal": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 1.0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 1.0,
+      "text": "",
+      "search_class": "dialogue",
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better"
+    }
+  },
+  "ordinal_safe_max": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 9007199254740991,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 9007199254740991,
+      "text": "",
+      "search_class": "dialogue",
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better"
+    }
+  },
+  "shard_rank_integral_decimal": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "shard_rank": 1.0
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better",
+      "shard_rank": 1.0
+    }
+  },
+  "shard_rank_safe_max": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected",
+      "shard_rank": 9007199254740991
+    },
+    "score_order": "lower_better",
+    "expected": {
+      "schema": "theseus.session-search-candidate.v1",
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "backend_score": -1.25,
+      "backend_score_order": "lower_better",
+      "shard_rank": 9007199254740991
+    }
+  }
+}

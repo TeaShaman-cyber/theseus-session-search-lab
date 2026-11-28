@@ -20,11 +20,20 @@ _OPTIONAL_FIELDS = (
 
 
 def _is_number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _is_safe_integer(value: object) -> bool:
+    return _is_number(value) and abs(value) <= 2**53 - 1 and value == int(value)
 
 
 def project_candidate_v1(row: dict, *, score_order: str) -> dict:
-    if score_order not in _VALID_SCORE_ORDERS:
+    if not isinstance(score_order, str) or score_order not in _VALID_SCORE_ORDERS:
         raise ValueError('CANDIDATE_SCORE_ORDER_INVALID')
     if not isinstance(row, dict):
         raise ValueError('CANDIDATE_ROW_INVALID')
@@ -37,11 +46,11 @@ def project_candidate_v1(row: dict, *, score_order: str) -> dict:
 
     if not isinstance(session_id, str) or not session_id:
         raise ValueError('CANDIDATE_SESSION_INVALID')
-    if not isinstance(ordinal, int) or isinstance(ordinal, bool) or ordinal < 0:
+    if not _is_safe_integer(ordinal) or ordinal < 0:
         raise ValueError('CANDIDATE_ORDINAL_INVALID')
     if not isinstance(text, str):
         raise ValueError('CANDIDATE_TEXT_INVALID')
-    if search_class not in _VALID_SEARCH_CLASSES:
+    if not isinstance(search_class, str) or search_class not in _VALID_SEARCH_CLASSES:
         raise ValueError('CANDIDATE_SEARCH_CLASS_INVALID')
     if not _is_number(score):
         raise ValueError('CANDIDATE_SCORE_INVALID')
@@ -49,7 +58,7 @@ def project_candidate_v1(row: dict, *, score_order: str) -> dict:
     result = {
         'schema': CANDIDATE_SCHEMA_V1,
         'session_id': session_id,
-        'ordinal': ordinal,
+        'ordinal': int(ordinal),
         'search_class': search_class,
         'text': text,
     }
@@ -65,9 +74,12 @@ def project_candidate_v1(row: dict, *, score_order: str) -> dict:
         raise ValueError('CANDIDATE_CREATE_TIME_INVALID')
     shard_rank = result.get('shard_rank')
     if shard_rank is not None and (
-        not isinstance(shard_rank, int) or isinstance(shard_rank, bool) or shard_rank < 1
+        not _is_safe_integer(shard_rank) or shard_rank < 1
     ):
         raise ValueError('CANDIDATE_SHARD_RANK_INVALID')
+
+    if shard_rank is not None:
+        result['shard_rank'] = int(shard_rank)
 
     result['backend_score'] = score
     result['backend_score_order'] = score_order
