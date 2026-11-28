@@ -42,7 +42,7 @@ def main():
     js = parse_lcov(args.js_lcov.read_text())
     rows = []
     for path in files:
-        if path.startswith("session_search/") and path.endswith(".py"):
+        if path.startswith(("session_search/", "scripts/")) and path.endswith(".py"):
             language, record = "python", py.get(path)
         elif (path.startswith("functions/") and path.endswith(".mjs")
               and not path.startswith("functions/tests/")

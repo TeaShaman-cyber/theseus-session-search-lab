@@ -1,7 +1,8 @@
 # Advisory change-risk measurement (#351)
 
 The workflow reports CRAP without enforcing a score threshold or changing canonical QA.
-Python and JavaScript use the existing native test suites. Python subprocess coverage is
+Python and JavaScript use the existing native test suites. The Python report covers tracked
+Python files under both session_search/ and scripts/. Python subprocess coverage is
 enabled; Node uses native V8 LCOV. Exact relative paths bind coverage to tracked sources.
 The report records per-unit line span, coverage kind, measured numerator/denominator,
 complexity, score and missing-evidence reason. Branch coverage is preferred; line coverage
