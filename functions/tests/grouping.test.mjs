@@ -139,3 +139,18 @@ test('router-level exact group merge fails closed on inconsistent occurrence cou
     /GROUP_OCCURRENCE_COUNT_MISMATCH/,
   );
 });
+
+test('group merge rejects malformed structural boundaries even after the result limit', () => {
+  const good = { text: 'x', representative: {}, occurrences: [{}], occurrence_count: 1 };
+  for (const [bad, code] of [
+    [null, 'GROUP_INVALID'], [[], 'GROUP_INVALID'], [1, 'GROUP_INVALID'],
+    [{ ...good, text: 1 }, 'GROUP_TEXT_INVALID'],
+    [{ ...good, representative: null }, 'GROUP_REPRESENTATIVE_INVALID'],
+    [{ ...good, representative: 1 }, 'GROUP_REPRESENTATIVE_INVALID'],
+    [{ ...good, representative: [] }, 'GROUP_REPRESENTATIVE_INVALID'],
+    [{ ...good, occurrences: {} }, 'GROUP_OCCURRENCES_INVALID'],
+    [{ ...good, occurrence_count: 0 }, 'GROUP_OCCURRENCE_COUNT_MISMATCH'],
+  ]) {
+    assert.throws(() => mergeExactTextGroups([good, bad], 1), { message: code });
+  }
+});
