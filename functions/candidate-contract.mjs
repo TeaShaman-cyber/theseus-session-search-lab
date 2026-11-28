@@ -15,7 +15,7 @@ export function projectCandidateV1(row, { scoreOrder } = {}) {
   if (!VALID_SCORE_ORDERS.has(scoreOrder)) throw new Error('CANDIDATE_SCORE_ORDER_INVALID');
   if (row == null || typeof row !== 'object' || Array.isArray(row)) throw new Error('CANDIDATE_ROW_INVALID');
   if (typeof row.session_id !== 'string' || row.session_id.length === 0) throw new Error('CANDIDATE_SESSION_INVALID');
-  if (!Number.isInteger(row.ordinal) || row.ordinal < 0) throw new Error('CANDIDATE_ORDINAL_INVALID');
+  if (!Number.isSafeInteger(row.ordinal) || row.ordinal < 0) throw new Error('CANDIDATE_ORDINAL_INVALID');
   if (typeof row.text !== 'string') throw new Error('CANDIDATE_TEXT_INVALID');
   if (!VALID_SEARCH_CLASSES.has(row.search_class)) throw new Error('CANDIDATE_SEARCH_CLASS_INVALID');
   if (!finiteNumber(row.score)) throw new Error('CANDIDATE_SCORE_INVALID');
@@ -33,7 +33,7 @@ export function projectCandidateV1(row, { scoreOrder } = {}) {
 
   if (result.message_id != null && typeof result.message_id !== 'string') throw new Error('CANDIDATE_MESSAGE_ID_INVALID');
   if (result.create_time != null && !finiteNumber(result.create_time)) throw new Error('CANDIDATE_CREATE_TIME_INVALID');
-  if (result.shard_rank != null && (!Number.isInteger(result.shard_rank) || result.shard_rank < 1)) {
+  if (result.shard_rank != null && (!Number.isSafeInteger(result.shard_rank) || result.shard_rank < 1)) {
     throw new Error('CANDIDATE_SHARD_RANK_INVALID');
   }
 
