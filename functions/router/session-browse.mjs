@@ -50,7 +50,7 @@ function comparePosition(a, b) {
   return Math.sign(a.offset - b.offset);
 }
 
-export function validateSessionBrowseInput(input = {}) {
+function validateBrowseIdentity(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('BROWSE_INPUT_INVALID');
   }
@@ -68,6 +68,9 @@ export function validateSessionBrowseInput(input = {}) {
   if (typeof input.generation_id !== 'string' || !GENERATION.test(input.generation_id)) {
     throw new Error('GENERATION_OUT_OF_BOUNDS');
   }
+}
+
+function validateBrowseBounds(input) {
   const limit = input.limit ?? 20;
   const maxChars = input.max_chars ?? 16000;
   const startOrdinal = input.start_ordinal ?? 0;
@@ -78,6 +81,10 @@ export function validateSessionBrowseInput(input = {}) {
   if (!Number.isInteger(startOrdinal) || startOrdinal < 0 || startOrdinal > MAX_SQL_ORDINAL) {
     throw new Error('ORDINAL_OUT_OF_BOUNDS');
   }
+  return { limit, maxChars, startOrdinal };
+}
+
+function validateBrowseCursor(input) {
   if (input.cursor != null && input.start_ordinal != null) {
     throw new Error('CURSOR_AND_START_CONFLICT');
   }
@@ -85,6 +92,13 @@ export function validateSessionBrowseInput(input = {}) {
   if (cursor && cursor.s !== input.session_id) throw new Error('CURSOR_SESSION_MISMATCH');
   if (cursor && cursor.shard !== input.shard_id) throw new Error('CURSOR_SHARD_MISMATCH');
   if (cursor && cursor.g !== input.generation_id) throw new Error('STALE_GENERATION');
+  return cursor;
+}
+
+export function validateSessionBrowseInput(input = {}) {
+  validateBrowseIdentity(input);
+  const { limit, maxChars, startOrdinal } = validateBrowseBounds(input);
+  const cursor = validateBrowseCursor(input);
   return {
     session_id: input.session_id,
     shard_id: input.shard_id,
