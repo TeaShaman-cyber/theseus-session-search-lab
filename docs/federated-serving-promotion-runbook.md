@@ -149,6 +149,12 @@ Before any production mutation:
 8. Confirm DeepSeek/xAI or any other unchanged catalog members from current
    runtime evidence rather than a dated document.
 
+9. Confirm all Session Search-owned Neon projects are in the dedicated
+   Theseus Session Search organization. Use the existing organization-scoped
+   exe.dev Neon integration; do not create a second persistent route for
+   historical Function hosts. Transfer an outlying project with its original
+   IDs and URIs under explicit maintainer authority before continuing.
+
 A dated deployment number, resource name, or housekeeping inventory is evidence,
 not the procedure.
 
@@ -202,7 +208,18 @@ For each replacement shard serving endpoint:
 5. require unauthenticated POST /search -> 401;
 6. require an authenticated, generation-pinned positive control;
 7. require an authenticated negative control;
-8. verify returned shard/generation provenance exactly.
+8. verify returned shard/generation provenance exactly;
+9. independently verify the pinned SQL reader from migration 013 exists,
+   is owned by session_search_owner, is STABLE and SECURITY DEFINER,
+   has no PUBLIC EXECUTE, and is executable by the existing serving role
+   without granting direct messages SELECT;
+10. require unauthenticated POST /session-read -> 401 and authenticated
+    generation-pinned browse -> OK, with a bounded first page, continuation
+    and identical replay of the same continuation position.
+
+READY describes the data generation, not the supported operations of its
+serving Function. A replacement or unchanged shard cannot pass runtime
+acceptance on health and search alone (incident #365/#367).
 
 Prefer an operator surface that can inject the existing bearer without exposing
 it. If no such surface is available, a disposable issue-tracked sanitized probe
@@ -234,7 +251,11 @@ Candidate acceptance requires:
 - exact expected generation provenance;
 - all intended shards queried;
 - unavailable_shards=[];
-- both provider-scoped and broad fan-out where relevant.
+- both provider-scoped and broad fan-out where relevant;
+- a browse capability matrix for **every** catalog shard, including unchanged
+  ones: independent existing-session witness, exact generation, first page,
+  continuation and replay all verified; any missing or failed row blocks
+  production promotion. Use a witness known to have a continuation.
 
 Do not add a version-suffixed sibling Session Search tool to the production
 gateway for this test.
@@ -282,6 +303,8 @@ Regardless, after a backend runtime/config refresh call the supported worker too
 refresh:
 
     POST /v1/workers/theseus-session-search/tools/refresh
+    Content-Type: application/json
+    {}
 
 Use the existing authenticated Arcade operator surface. Do not delete/re-add the
 server, create a replacement production worker, or create a second production
@@ -316,6 +339,21 @@ Then verify the source-currentness contract appropriate to the scoped provider:
    - NO_SIGNAL;
    - unavailable_shards=[].
 
+For each exact current catalog shard, require a fresh authenticated App
+browse of a known existing session with a continuation, using a bounded
+page (for example limit=1, max_chars=1). Verify OK, no unavailable shards,
+exact shard/generation/session binding, successful next page, and identical
+page data and cursor when replaying the continuation. Request references
+must be distinct across invocations; compare the page payload without
+request_ref. Verify one stale-generation BLOCKED control with zero dispatch.
+Every OK/BLOCKED result must carry its own router request_ref. Read back
+at least one successful browse and the BLOCKED control in Tempo by exact
+reference and verify the deployed source version and result status; for
+success require a correctly classified child dispatch. Allow a bounded
+telemetry indexing retry, never treat missing evidence as PASS. Read back an
+existing feedback receipt without creating a synthetic production record.
+Missing evidence or a failed per-shard row blocks terminal acceptance.
+
 The provider watermark is the source snapshot boundary, not the current wall
 clock. A deployment can be fully current for the latest accepted export and
 still correctly report newer conversations as stale/outside observed range.
@@ -346,6 +384,7 @@ Use the smallest failing boundary:
 | BUILDING never becomes READY | READY workflow / fixed-role Neon lifecycle |
 | shard health works but authenticated query fails | Function auth / DB serving binding |
 | candidate router reports unavailable shard | exact endpoint/generation/auth for that shard |
+| search works but browse is QUERY_FAILED | per-shard /session-read capability, migration 013 and serving EXECUTE |
 | search works but coverage is UNKNOWN_COVERAGE | missing/invalid catalog time_min/time_max |
 | Neon env deploy says completed but old catalog is served | Function runtime/module-scope cache; force runtime redeploy |
 | direct production HTTP is correct but App is stale | Arcade worker tool refresh / host discovery |
@@ -379,6 +418,8 @@ The covering Issue should record only public-safe evidence:
 - runtime redeploy/readback;
 - Arcade worker identity/refresh readback;
 - App-backed coverage/currentness/search acceptance;
+- per-shard browse capability matrix and bounded exact-ref Tempo acceptance;
+- dedicated Neon organization membership and unchanged canonical URI;
 - rollback assets retained;
 - disposable probe cleanup.
 

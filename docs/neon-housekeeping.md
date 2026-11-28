@@ -8,6 +8,45 @@ before any destructive action. Coordination: issue #235. Feedback-specific
 adapter: issue #232. Source authority is the versioned accepted corpus, not
 Neon and not this inventory.
 
+## Current consolidation receipt — 2026-11-28 (#367)
+
+The historical inventory below is retained as dated evidence, not the current
+ownership map. The maintainer transferred royal-cake-29698192 (router) and
+misty-darkness-46441019 (legacy Function host) into the dedicated Theseus
+Session Search organization org-cool-star-49419371. Independent readback
+through the existing exe.dev Neon integration confirmed 13 projects in that
+organization and unchanged project IDs and serving URIs. No second API route
+or key was created. Keep unrelated personal-org projects outside this scope.
+
+Current serving acceptance:
+
+| Component | Project / branch | Active Function version | Disposition |
+| --- | --- | --- | --- |
+| Router | royal-cake-29698192 / br-patient-union-b5xe6jip | ssrouter2 #27 | LIVE |
+| DeepSeek | misty-darkness-46441019 / br-morning-surf-b4au9u4j | ssshard #5 | LIVE |
+| xAI | misty-darkness-46441019 / br-young-art-b47cvyjd | ssshard #5 | LIVE |
+| ChatGPT 0001 | old-smoke-74649402 / br-young-band-bdmtryy0 | ssshard #1 | LIVE |
+| ChatGPT 0002 | purple-cell-65542575 / br-blue-sound-bdpmwnw1 | ssshard #1 | LIVE |
+| Gemini | old-smoke-74649402 / br-rapid-frog-bdnycmks | ssshard #1 | LIVE |
+
+All five pinned generations passed real App browse, continuation and replay;
+search and feedback readback passed. Reader migration 013 was additive on
+the two missing data branches; no corpus rebuild or credential change.
+
+Retained rollback: br-quiet-wildflower-b4vt855r (DeepSeek #4),
+br-icy-dawn-b4lrq258 (xAI #4), and existing br-dawn-pine-b5djbtum
+(five-shard router #3) in their respective Function-host projects.
+These are rollback assets, not disposable test leaves. New router rollback
+branch creation returned 422; no branch was created. Retain the existing
+assets until explicit verified rollback disposition. The telemetry
+environment label remains issue137-candidate; it is historical metadata,
+not another organization or runtime identity. Exact source version is
+108652884b06e4dac8df0ecf1cdf9e7b9a792132.
+
+Future provisioning must stay in the dedicated organization. The live
+inventory and current bindings remain authoritative; this dated receipt
+does not authorize deletion.
+
 ## Resource naming and test cleanup (effective 2026-11-08)
 
 For every NEW Neon project, database and Function, include the canonical
