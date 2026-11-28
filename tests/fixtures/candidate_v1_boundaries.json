@@ -494,5 +494,109 @@
       "backend_score": -1.25,
       "backend_score_order": "higher_better"
     }
+  },
+  "non_scalar_search_class_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": [],
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "non_scalar_search_class_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": {},
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "non_scalar_search_class_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": [
+        "dialogue"
+      ],
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "non_scalar_search_class_3": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": {
+        "value": "dialogue"
+      },
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": "lower_better",
+    "error": "CANDIDATE_SEARCH_CLASS_INVALID"
+  },
+  "non_scalar_score_order_0": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": [],
+    "error": "CANDIDATE_SCORE_ORDER_INVALID"
+  },
+  "non_scalar_score_order_1": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": {},
+    "error": "CANDIDATE_SCORE_ORDER_INVALID"
+  },
+  "non_scalar_score_order_2": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": [
+      "lower_better"
+    ],
+    "error": "CANDIDATE_SCORE_ORDER_INVALID"
+  },
+  "non_scalar_score_order_3": {
+    "input": {
+      "session_id": "s",
+      "ordinal": 0,
+      "text": "",
+      "search_class": "dialogue",
+      "score": -1.25,
+      "backend_private": "not projected"
+    },
+    "score_order": {
+      "value": "lower_better"
+    },
+    "error": "CANDIDATE_SCORE_ORDER_INVALID"
   }
 }

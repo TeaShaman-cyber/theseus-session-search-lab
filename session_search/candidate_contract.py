@@ -24,7 +24,7 @@ def _is_number(value: object) -> bool:
 
 
 def project_candidate_v1(row: dict, *, score_order: str) -> dict:
-    if score_order not in _VALID_SCORE_ORDERS:
+    if not isinstance(score_order, str) or score_order not in _VALID_SCORE_ORDERS:
         raise ValueError('CANDIDATE_SCORE_ORDER_INVALID')
     if not isinstance(row, dict):
         raise ValueError('CANDIDATE_ROW_INVALID')
@@ -41,7 +41,7 @@ def project_candidate_v1(row: dict, *, score_order: str) -> dict:
         raise ValueError('CANDIDATE_ORDINAL_INVALID')
     if not isinstance(text, str):
         raise ValueError('CANDIDATE_TEXT_INVALID')
-    if search_class not in _VALID_SEARCH_CLASSES:
+    if not isinstance(search_class, str) or search_class not in _VALID_SEARCH_CLASSES:
         raise ValueError('CANDIDATE_SEARCH_CLASS_INVALID')
     if not _is_number(score):
         raise ValueError('CANDIDATE_SCORE_INVALID')
