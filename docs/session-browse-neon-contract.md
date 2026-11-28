@@ -29,6 +29,22 @@ authoritative. This branch is not a deployed host or Arcade acceptance.
    only when this is the final page AND the stored coverage state is exactly
    COMPLETE_EXPOSED_CONVERSATION. Partial source slices remain explicit.
 
+## Browse observability (#365)
+
+An authenticated MCP browse result (`OK` or `BLOCKED`) includes the
+router-generated `request_ref` of that invocation, including failures before
+dispatch. The reference is not taken from the shard, is distinct for each
+attempt, and does not alter cursor or generation binding. When tracing is
+enabled, it matches the router span's `session_search.request_ref` attribute.
+With tracing disabled, the reference alone does not prove a stored trace exists.
+Malformed input still uses the existing MCP validation-error envelope.
+
+Browse dispatches report bounded `browse` metric route and `OK`/`BLOCKED`
+result status; a timeout retains the timeout classification. The dispatch
+outcome is normalized internally without changing the public page payload.
+Request references and transcript content are not metric labels.
+These changes do not establish the cause of a past QUERY_FAILED.
+
 ## Verified scope and rollout boundary
 
 - Deterministic local router/shard MCP tests cover exact pinning, UTF-8,

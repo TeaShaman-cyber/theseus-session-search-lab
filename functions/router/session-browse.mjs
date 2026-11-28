@@ -200,7 +200,7 @@ export function makeSessionBrowser({ catalog, fetchImpl, shardAuthToken, shardTi
     } catch {
       return blocked(input, 'BROWSE_ROUTE_UNAVAILABLE');
     }
-    return telemetry.withDispatch(
+    const outcome = await telemetry.withDispatch(
       requestContext,
       shard,
       { 'content-type': 'application/json', authorization: 'Bearer ' + shardAuthToken },
@@ -244,11 +244,14 @@ export function makeSessionBrowser({ catalog, fetchImpl, shardAuthToken, shardTi
           }, shardTimeoutMs);
         });
         try {
-          return await Promise.race([network, timeout]);
+          const body = await Promise.race([network, timeout]);
+          return { ok: body.status === 'OK', reason: body.unavailable_shards[0]?.reason, body };
         } finally {
           clearTimeout(timer);
         }
       },
+      'browse',
     );
+    return outcome.body;
   };
 }
