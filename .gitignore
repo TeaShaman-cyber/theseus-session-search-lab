@@ -8,3 +8,5 @@ __pycache__/
 functions/node_modules/
 functions/dist/
 specd.local.yaml
+
+qa/crap/node_modules/

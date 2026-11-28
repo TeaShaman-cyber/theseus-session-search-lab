@@ -1,0 +1,4 @@
+coverage==7.13.5
+tree-sitter==0.27.0
+tree-sitter-language-pack==1.28.0
+crapper @ git+https://github.com/unclebob/crapper.git@fdd0c01387e4211c74b23c2cdd11c06d90883838
