@@ -58,8 +58,21 @@ def verify_revision(actual, expected, measured_tree, scan_tree):
         raise ValueError("coverage source identity mismatch")
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args], text=True).strip()
+def validate_sha(value):
+    if re.fullmatch(r"[0-9a-f]{40}", value) is None:
+        raise ValueError("expected full Git SHA")
+    return value
+
+
+def current_sha():
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+
+
+def measured_tree(sha):
+    return subprocess.check_output(
+        ["git", "rev-parse", "--verify", "--end-of-options", validate_sha(sha) + "^{tree}"],
+        text=True,
+    ).strip()
 
 
 def main():
@@ -70,11 +83,11 @@ def main():
     args = parser.parse_args()
     out = args.evidence
     report = json.loads((out / "crap.json").read_text())
-    tracked = set(git("ls-files", "-z").rstrip("\0").split("\0"))
+    tracked = set(subprocess.check_output(["git", "ls-files", "-z"], text=True).rstrip("\0").split("\0"))
     py = lcov_paths((out / "python.lcov").read_text())
     normalized, js = normalize_js((out / "js.lcov").read_text(), tracked)
     if args.export:
-        sha = git("rev-parse", "HEAD")
+        sha = current_sha()
         verify_revision(report["source_sha"], sha, sha, args.expected_sha)
         coverage_scope(tracked, py, py, js)
         config = configparser.ConfigParser(interpolation=None)
@@ -88,7 +101,7 @@ def main():
         (out / "sonar-js.lcov").write_text(normalized)
     else:
         verify_revision(report["source_sha"], args.expected_sha,
-                        git("rev-parse", args.expected_sha + "^{tree}"), git("rev-parse", "HEAD^{tree}"))
+                        measured_tree(args.expected_sha), measured_tree(current_sha()))
         if (out / "sonar-js.lcov").read_text() != normalized:
             raise ValueError("normalized JS coverage mismatch")
     xml = [row.attrib["filename"] for row in ET.parse(out / "python.xml").findall(".//class")]

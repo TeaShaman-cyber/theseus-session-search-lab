@@ -1,5 +1,5 @@
 import unittest
-from sonar_scope import coverage_scope, normalize_js, verify_revision
+from sonar_scope import coverage_scope, normalize_js, verify_revision, validate_sha
 
 
 class SonarScopeTest(unittest.TestCase):
@@ -28,3 +28,9 @@ class SonarScopeTest(unittest.TestCase):
         for args in (("other","merge","tree","tree"),("merge","merge","a","b")):
             with self.assertRaises(ValueError):
                 verify_revision(*args)
+
+    def test_git_revision_argument_cannot_be_an_option(self):
+        self.assertEqual(validate_sha("a"*40), "a"*40)
+        for value in ("--help", "HEAD", "a"*39, "a"*40+"^{tree}", "A"*40):
+            with self.assertRaises(ValueError):
+                validate_sha(value)
