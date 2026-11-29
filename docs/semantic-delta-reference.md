@@ -231,3 +231,37 @@ existing writer. Retain both positive and negative results. Next isolate
 the dominant costs under larger message-rich fixtures and measure the
 entire refresh, including the existing final full audit. No new
 persistent index, API, checkpoint, source authority or deployment.
+
+## Plan-local official artifact reuse
+
+Full audit profiling of 160 synthetic accepted artifacts (4,000 messages,
+8,000 source links) identified two distinct costs: exact comparison of the
+SQLite/FTS streams and repeated normalization during route planning. Batching
+exact SQL comparison reduced comparator overhead but did not establish a full
+audit speedup; that candidate is deferred (#60).
+
+The route planner already materializes official artifacts to build the family
+evidence. It now retains those objects until their own route is computed,
+releasing each in canonical SHA order. Nonofficial entries are still read
+individually. This changes no route predicate or schema. The independent
+projection replay reopens and validates every accepted artifact, and both
+projection integrity checks and the exact semantic comparison are retained.
+No persistent cache, external receipt, or new permission is involved.
+
+The focused tests check exact route equality, one normalization per plan
+entry, two normalizations per simple official entry in a full audit instead
+of three, rejection of incomplete official families, and corruption after
+planning rejected during independent replay. Linked multimodal reconciliation
+can still require additional source reads; this is not a global two-read bound.
+
+On the synthetic fixture, five alternating pairs per text shape reduced the
+median route planning time from 401.0 to 238.6 ms (short) and 704.8 to 334.4 ms
+(long). Complete audit times were noisy; a separate long-text repeat measured
+median process CPU time 4128.2 to 3714.2 ms with three negative paired CPU
+differences. Three alternating tracemalloc pairs on the long-text plan observed
+peak Python allocations 17,897,024 vs 17,898,552 bytes; this is not a whole
+process RSS measurement or proof for arbitrary corpora. Adoption is motivated
+by removal of duplicate normalization work with negligible measured plan
+allocation overhead, not a claimed reproducible whole-audit speedup. All
+full-audit receipts matched. Synthetic measurements and reproduction in #60.
+Dreaming intake and checkpoint semantics are unchanged.
