@@ -29,6 +29,60 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+  sonar-advisory:
+    # Keep the existing merge-tree CRAP receipt; scan the PR head only
+    # when its source tree is exactly the measured tree.
+    if: >-
+      vars.SONAR_CI_ENABLED == 'true' &&
+      (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: crap-advisory-${{ github.sha }}
+          path: ${{ runner.temp }}/sonar-evidence
+      - name: Verify measured source and coverage inventory
+        id: scope
+        env:
+          MEASURED_SHA: ${{ github.sha }}
+          SCAN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVIDENCE: ${{ runner.temp }}/sonar-evidence
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SCAN_SHA"
+          git fetch --no-tags origin "$MEASURED_SHA"
+          exclusions="$(python3 qa/crap/sonar_scope.py --evidence "$EVIDENCE" --expected-sha "$MEASURED_SHA")"
+          printf 'exclusions=%s\n' "$exclusions" >> "$GITHUB_OUTPUT"
+      - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad
+        id: auth
+        with:
+          project-key: TeaShaman-cyber_theseus-session-search-lab
+          export-env: false
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16
+        env:
+          SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
+        with:
+          args: >-
+            -Dsonar.organization=teashaman-cyber
+            -Dsonar.projectKey=TeaShaman-cyber_theseus-session-search-lab
+            -Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}
+            -Dsonar.python.coverage.reportPaths=${{ runner.temp }}/sonar-evidence/python.xml
+            -Dsonar.javascript.lcov.reportPaths=${{ runner.temp }}/sonar-evidence/sonar-js.lcov
+            -Dsonar.coverage.exclusions=${{ steps.scope.outputs.exclusions }}
+            -Dsonar.qualitygate.wait=false
+
   postgres:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
