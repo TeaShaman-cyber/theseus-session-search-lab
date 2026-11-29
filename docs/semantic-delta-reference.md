@@ -354,3 +354,47 @@ no-op imports, not full refresh benchmarks. Five focused tests cover
 scan counts, empty inputs, first integrity failure, later membership
 failure and post-connect schema migration. No new persisted verification
 state or change of verification level.
+
+## Multimodal lineage lookup: index the already-read source
+
+The linked-projection writer previously normalized an earlier official source
+ZIP again for each message whose lineage needed checking. On a fixed source
+artifact, the lookup is a filter by (message_id, canonical_message_sha256),
+followed by collection of non-null source digests. A per-writer-call bounded
+LRU (eight source artifacts) indexes exactly these pairs and sets. It retains
+only identities and digests, not normalized message text. Source membership
+is still read from the current projection for each row, and the source
+artifact is normalized and its content address checked when indexed. A
+read failure or conflicting lineage remains a rejection. Neither the
+existing per-row lineage cache nor the promotion, time/order merge,
+provenance insertion, routing and full audit contract is replaced. There is
+no cross-call cache or persistent index. The existing immutable-accepted-blob
+and cooperative mutation boundary applies.
+
+The independent Lean 4.28 specialization in the #59 research receipt proves
+pointwise list-index/filter equality and concatenation of source results
+(standard propext axiom; no sorryAx). This is an abstract lookup lemma,
+not a proof of SQLite transactions or the complete writer.
+
+Measurements use actual retained source artifacts from accepted corpus
+#327, not invented performance fixtures. A selected complete family of
+three artifacts (76 messages, 228 source links) was canonically replanned,
+then reconstructed in alternating pairs: one warmup, five measured pairs,
+old vs experimental index, with route plan outside the measured interval.
+The median construction time was 684.354 -> 46.193 ms; source normalization
+calls were 102 -> 6 in every pair. Each candidate passed structural
+verification and exact semantic stream/FTS equality with the old
+reconstruction. The production-source candidate independently reproduced
+the six calls and exact equality. This is a targeted lineage-rich family,
+not a representative estimate of full-corpus or end-to-end ingest speed.
+For a larger selected two-family group of 36 artifacts, the old replay did
+not finish within the bounded experiment; the indexed prototype completed
+in 4.563 s and the implementation in 4.215 s, both with 90 normalizations
+and matching each other. No old-oracle parity or speedup ratio is claimed
+for that larger group. The source archive itself was not changed.
+
+Five focused synthetic fault/edge tests complement the real benchmark:
+per-call normalization count with independent replay, conflicting lineage,
+source read failure, wrong content address, and equal projected text with
+different message IDs/source digests. The existing complete audit remains
+required; no Dreaming checkpoint, source authority, or deployment change.
