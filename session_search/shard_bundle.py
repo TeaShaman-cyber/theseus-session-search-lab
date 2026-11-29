@@ -11,8 +11,13 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 from .neon_materializer import (
     _capture_source_snapshot,
+    _capture_locked_snapshot,
+    _verify_source_corpus,
     _projection_source_digest,
 )
+
+
+from .corpus_store import CorpusMutationLock, CorpusPaths
 
 
 BUNDLE_SCHEMA = "theseus.session-search-shard-bundle.v1"
@@ -123,6 +128,10 @@ def build_bundle(
         require_verified=require_verified,
     )
 
+    return _write_snapshot_bundle(output_path, source_manifest, sessions, messages)
+
+
+def _write_snapshot_bundle(output_path, source_manifest, sessions, messages):
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="session-search-bundle-") as temp_dir:
         temp = Path(temp_dir)
@@ -163,6 +172,50 @@ def build_bundle(
                 tmp_output.unlink()
 
     return _public_summary(output_path, manifest)
+
+
+def build_bundle_pair(
+    corpus_root: Path, *, provider: str, shard_id: str, output_dir: Path,
+) -> dict[str, Any]:
+    """Two independent captures and ZIP checks after one full, lock-scoped audit.
+
+    Destination is a new directory in operator-controlled storage. No reusable
+    verification token is accepted. Cooperating corpus writers are excluded
+    until both builds finish; this is not protection from out-of-band writes.
+    """
+    corpus_root = Path(corpus_root)
+    output_dir = Path(output_dir)
+    if os.path.lexists(output_dir):
+        raise ValueError("BUNDLE_PAIR_DESTINATION_EXISTS")
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with CorpusMutationLock(CorpusPaths.from_root(corpus_root), "bundle-pair"):
+        verification = _verify_source_corpus(corpus_root)
+        with tempfile.TemporaryDirectory(prefix=".bundle-pair-", dir=output_dir.parent) as td:
+            staged = Path(td) / "pair"
+            staged.mkdir(mode=0o700)
+            receipts = []
+            for name in ("a.zip", "b.zip"):
+                manifest, sessions, messages, _ = _capture_locked_snapshot(
+                    corpus_root, provider=provider, shard_id=shard_id,
+                    verification=verification,
+                )
+                path = staged / name
+                built = _write_snapshot_bundle(path, manifest, sessions, messages)
+                del manifest, sessions, messages
+                observed = verify_bundle(path)
+                if observed != built:
+                    raise ValueError("BUNDLE_PAIR_READBACK_MISMATCH")
+                receipts.append(observed)
+            if receipts[0] != receipts[1]:
+                raise ValueError("BUNDLE_PAIR_NONDETERMINISTIC")
+            if os.path.lexists(output_dir):
+                raise ValueError("BUNDLE_PAIR_DESTINATION_EXISTS")
+            os.rename(staged, output_dir)
+    return {
+        "verification_mode": "FULL_CORPUS_ONCE_LOCKED_PAIR_V1",
+        "bundle": receipts[0],
+        "files": ["a.zip", "b.zip"],
+    }
 
 
 def _read_manifest(zf: ZipFile) -> dict[str, Any]:
