@@ -12,6 +12,7 @@ import tempfile
 import uuid
 import zipfile
 from collections.abc import Mapping, Sequence
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from .artifact import NormalizedArtifact, file_sha256, normalize_artifact
@@ -2247,33 +2248,47 @@ def verify_projection_consistency(corpus_root: pathlib.Path) -> dict:
         conn.close()
 
 
-def verify_corpus(corpus_root: pathlib.Path) -> dict:
+@contextmanager
+def _verified_corpus_derivation(corpus_root: pathlib.Path):
+    """Yield the full audit result and its temporary derivation on success.
+
+    Internal lifetime only: callers reusing the candidate must hold the
+    corpus mutation lock. Never persist the path or treat it as a receipt.
+    """
     paths = CorpusPaths.from_root(pathlib.Path(corpus_root))
     paths.ensure_layout()
     current = _verify_projection(paths, paths.db)
     if current.get("status") != "VERIFIED":
-        return current
+        yield current, None
+        return
 
     verify_root = pathlib.Path(tempfile.mkdtemp(prefix="session-search-verify-"))
     candidate = verify_root / "derived.sqlite3"
     try:
         derived = _build_projection_from_accepted_artifacts(paths, candidate)
         if derived.get("status") != "VERIFIED":
-            return {
+            yield {
                 "status": "RECONCILIATION_REQUIRED",
                 "reason": "artifact-derived verification projection failed",
                 "derived": derived,
-            }
+            }, None
+            return
         equivalent, component = _semantic_projection_equal(paths.db, candidate)
         if not equivalent:
-            return {
+            yield {
                 "status": "RECONCILIATION_REQUIRED",
                 "reason": "current projection does not derive from accepted artifacts",
                 "component": component,
-            }
-        return current
+            }, None
+            return
+        yield current, candidate
     finally:
         shutil.rmtree(verify_root, ignore_errors=True)
+
+
+def verify_corpus(corpus_root: pathlib.Path) -> dict:
+    with _verified_corpus_derivation(corpus_root) as (result, _):
+        return result
 
 
 def semantic_snapshot(corpus_root: pathlib.Path, db_path: pathlib.Path | None = None) -> dict:

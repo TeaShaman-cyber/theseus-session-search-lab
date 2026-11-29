@@ -5,6 +5,8 @@ import pathlib
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
+from session_search import corpus_store, accepted_membership
 
 from session_search.accepted_membership import capture_accepted_membership, rederive_session_delta
 from session_search.chatgpt_export import ingest_export
@@ -83,4 +85,89 @@ class RederiveSessionDeltaTest(unittest.TestCase):
             conn.execute("UPDATE messages SET text='not derived from accepted source'")
         with self.assertRaisesRegex(ValueError, "CURRENT_DERIVATION_UNVERIFIED"):
             rederive_session_delta(self.corpus, self.previous, scope="fixture")
+        self.assertFalse(paths.mutation_lock.exists())
+
+    def test_same_membership_reuses_verified_derivation(self):
+        paths = CorpusPaths.from_root(self.corpus)
+        current = capture_accepted_membership(self.corpus, scope="fixture")
+        before = semantic_snapshot(self.corpus)
+        real_populate = corpus_store._populate_projection_from_entries
+        rebuilt = []
+        def observe(*args, **kwargs):
+            rebuilt.append(args[1])
+            self.assertTrue(paths.mutation_lock.exists())
+            return real_populate(*args, **kwargs)
+        real_fingerprints = corpus_store._session_content_fingerprints
+        compared = []
+        def fingerprints(path):
+            self.assertTrue(paths.mutation_lock.exists())
+            self.assertTrue(path.is_file())
+            compared.append(path)
+            return real_fingerprints(path)
+        with patch.object(corpus_store, "_populate_projection_from_entries", side_effect=observe), patch.object(accepted_membership, "_populate_projection_from_entries", side_effect=observe), patch.object(accepted_membership, "_session_content_fingerprints", side_effect=fingerprints):
+            result = rederive_session_delta(self.corpus, current, scope="fixture")
+        self.assertEqual(result, {
+            "schema": "theseus.session-search-rederived-session-delta.v1",
+            "status": "REDERIVED", "scope": "fixture",
+            "baseline_verification": "rederived_under_current_contract",
+            "current_verification": "full_derivation",
+            "currentness": "UNKNOWN_WITHOUT_SOURCE_WATERMARK",
+            "previous_accepted_set_sha256": current["accepted_set_sha256"],
+            "current_accepted_set_sha256": current["accepted_set_sha256"],
+            "previous_snapshot_sha256": current["snapshot_sha256"],
+            "current_membership": current, "added": [], "changed": [], "removed": [],
+        })
+        self.assertEqual(len(rebuilt), 1)
+        self.assertEqual(compared, [rebuilt[0], paths.db])
+        self.assertFalse(rebuilt[0].exists())
+        self.assertFalse(paths.mutation_lock.exists())
+        self.assertEqual(semantic_snapshot(self.corpus), before)
+
+    def test_equal_membership_does_not_bypass_full_audit(self):
+        paths = CorpusPaths.from_root(self.corpus)
+        current = capture_accepted_membership(self.corpus, scope="fixture")
+        with sqlite3.connect(paths.db) as conn:
+            conn.execute("UPDATE messages SET text='not derived from accepted source'")
+        with self.assertRaisesRegex(ValueError, "CURRENT_DERIVATION_UNVERIFIED"):
+            rederive_session_delta(self.corpus, current, scope="fixture")
+        self.assertFalse(paths.mutation_lock.exists())
+
+    def test_equal_membership_does_not_bypass_blob_audit(self):
+        paths = CorpusPaths.from_root(self.corpus)
+        current = capture_accepted_membership(self.corpus, scope="fixture")
+        sha = current["members"][0]["artifact_sha256"]
+        (paths.artifacts_sha256 / (sha + ".zip")).write_bytes(b"corrupt synthetic artifact")
+        with self.assertRaisesRegex(ValueError, "CURRENT_DERIVATION_UNVERIFIED"):
+            rederive_session_delta(self.corpus, current, scope="fixture")
+        self.assertFalse(paths.mutation_lock.exists())
+
+    def test_changed_membership_still_rederives_prior_subset(self):
+        real_populate = corpus_store._populate_projection_from_entries
+        rebuilt = []
+        def observe(paths, target, entries, *args, **kwargs):
+            rebuilt.append(set(entries))
+            return real_populate(paths, target, entries, *args, **kwargs)
+        current = capture_accepted_membership(self.corpus, scope="fixture")
+        with patch.object(corpus_store, "_populate_projection_from_entries", side_effect=observe), patch.object(accepted_membership, "_populate_projection_from_entries", side_effect=observe):
+            result = rederive_session_delta(self.corpus, self.previous, scope="fixture")
+        self.assertEqual(rebuilt, [
+            {row["artifact_sha256"] for row in current["members"]},
+            {row["artifact_sha256"] for row in self.previous["members"]},
+        ])
+        for key in ("added", "changed", "removed"):
+            self.assertEqual(result[key], self.expected[key])
+
+    def test_equal_membership_fingerprint_failure_cleans_temporary_projection(self):
+        paths = CorpusPaths.from_root(self.corpus)
+        current = capture_accepted_membership(self.corpus, scope="fixture")
+        observed = []
+        def fail(path):
+            observed.append(path)
+            self.assertTrue(path.is_file())
+            raise OSError("synthetic fingerprint failure")
+        with patch.object(accepted_membership, "_session_content_fingerprints", side_effect=fail):
+            with self.assertRaisesRegex(OSError, "synthetic fingerprint failure"):
+                rederive_session_delta(self.corpus, current, scope="fixture")
+        self.assertEqual(len(observed), 1)
+        self.assertFalse(observed[0].exists())
         self.assertFalse(paths.mutation_lock.exists())
