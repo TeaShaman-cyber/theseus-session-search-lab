@@ -127,3 +127,50 @@ compare it with the original import report and ensure that the corpus is
 unchanged. Negative cases exercise wrong scope, tampered receipts, a busy
 corpus and a projection with text not derived from accepted evidence.
 No private corpus access or new storage service.
+
+
+## Scoped replay experiment: closure over old and new route identities
+
+A research-only SQLite copy/replay prototype in
+tests/scoped_projection_reference.py computes the connected closure in the union
+of old and new artifact routes. Vertices are exact accepted and projected session
+identities, not string prefixes. Artifacts are edges (with both old and new
+endpoints retained). New artifacts and changed routes seed the closure; incident
+artifacts and their endpoints are included to a fixed point. This conservatively
+includes accepted-only session stubs and collisions across nominal families.
+6,561 small graph inputs agree with an independent repeated-set-expansion oracle.
+
+On a disposable backup of a fully verified synthetic baseline, the prototype
+removes the closure's FTS entries using their original text, deletes dependent
+rows in foreign-key order, and replays all affected artifacts in canonical SHA
+order with the existing writer. It recomputes metadata and ordinals only inside
+the closure. Exact parity with full reconstruction is checked using all canonical
+semantic streams, FTS statistics, source links and row counts. An injected replay
+failure removes the disposable candidate and leaves the baseline unchanged.
+Outside-closure message row IDs are retained in the sparse reroute fixture.
+No production API, writer, receipt, checkpoint or schema is changed.
+
+Paired local measurements on a synthetic approximation of the #59 family
+distribution (148 unchanged / 4 changed / 26 new; initial 300 branch artifacts,
+not the real export's 303) compare candidate construction after the full route
+plan is known, including the SQLite backup in the scoped case. One warmup and
+five alternating pairs; full verification and semantic comparison are performed
+after each timed construction and excluded from timings.
+
+| Input shape | Combined artifacts | Full / scoped replay count | Full / scoped median ms |
+|---|---:|---:|---:|
+| Only 4 changed + 26 new families supplied | 360 | 360 / 64 | 118.681 / 47.979 |
+| All 178 families supplied in repeated export | 656 | 656 / 656 | 293.197 / 318.277 |
+
+All candidates match the full semantic oracle. The sparse case has one negative
+elapsed-time pair; the repeated-export case has three. These are construction-only
+synthetic samples, not production or end-to-end refresh speedups. Route planning
+and full verification still scan the accepted set. A provider snapshot changes
+custody even if normalized conversation content is identical, so this closure
+alone degenerates to full replay for the common complete-export case. Do not
+adopt it as a universal incremental writer. Next research must distinguish
+custody-only additions from changed canonical messages/FTS, while preserving
+canonical SHA-order merge behavior (including anonymous identities, title/time,
+multimodal promotion and lineage conflict checks), full oracle parity and
+recovery/transaction boundaries. Dreaming intake and checkpoint authority remain
+independent.
