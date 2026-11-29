@@ -590,10 +590,12 @@ def _existing_projection_source_digests(
         """,
         (row["row_id"], "chatgpt-export"),
     ).fetchall()
+    # sqlite3.Row supports named columns; materialize the lookup key as
+    # a mapping rather than relying on sequence-style indexing.
+    columns = dict(row)
+    lookup_key = (columns["message_id"], columns["canonical_message_sha256"])
     for source_row in source_rows:
-        digests.update(source_index(str(source_row["sha256"])).get(
-            (row["message_id"], row["canonical_message_sha256"]), ()
-        ))
+        digests.update(source_index(str(source_row["sha256"])).get(lookup_key, ()))
     cache[key] = digests
     return digests
 
