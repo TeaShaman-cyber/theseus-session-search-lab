@@ -80,24 +80,66 @@ def _object_without_duplicate_keys(pairs):
     return obj
 
 
-def _iter_ijson_array_objects(fh, ijson_module) -> Iterator[dict]:
-    stack: list[dict] = []
+def _json_frame(event: str) -> dict:
+    if event == "start_map":
+        return {"kind": "map", "value": {}, "seen_keys": set(), "pending_key": None}
+    return {"kind": "array", "value": []}
 
-    def attach(value):
-        if not stack:
-            return
+
+def _attach_json_value(frame: dict, value) -> None:
+    if frame["kind"] == "array":
+        frame["value"].append(value)
+        return
+    key = frame.get("pending_key")
+    if key is None:
+        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object")
+    frame["value"][key] = value
+    frame["pending_key"] = None
+
+
+def _set_json_key(frame: dict, key) -> None:
+    if frame["kind"] != "map" or frame.get("pending_key") is not None:
+        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object")
+    if key in frame["seen_keys"]:
+        raise ValueError(f"BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: duplicate JSON object key: {key}")
+    frame["seen_keys"].add(key)
+    frame["pending_key"] = key
+
+
+def _close_json_frame(frame: dict, event: str):
+    expected = "map" if event == "end_map" else "array"
+    if frame["kind"] != expected:
+        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed conversations JSON")
+    if frame["kind"] == "map" and frame.get("pending_key") is not None:
+        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object")
+    return frame["value"]
+
+
+def _read_json_object(events) -> dict:
+    # Explicit stack keeps arbitrarily nested input independent of Python's
+    # recursion limit. Only the current conversation is retained.
+    stack = [_json_frame("start_map")]
+    for event, value in events:
         frame = stack[-1]
-        if frame["kind"] == "array":
-            frame["value"].append(value)
-            return
-        key = frame.get("pending_key")
-        if key is None:
-            raise ValueError(
-                "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object"
-            )
-        frame["value"][key] = value
-        frame["pending_key"] = None
+        if event == "map_key":
+            _set_json_key(frame, value)
+        elif event in {"start_map", "start_array"}:
+            child = _json_frame(event)
+            _attach_json_value(frame, child["value"])
+            stack.append(child)
+        elif event in {"end_map", "end_array"}:
+            completed = _close_json_frame(frame, event)
+            stack.pop()
+            if not stack:
+                return completed
+        elif event in {"null", "boolean", "integer", "double", "number", "string"}:
+            _attach_json_value(frame, value)
+        else:
+            raise ValueError(f"BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: unsupported JSON event: {event}")
+    raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed conversations JSON")
 
+
+def _iter_ijson_array_objects(fh, ijson_module) -> Iterator[dict]:
     events = iter(ijson_module.basic_parse(fh, use_float=True))
     try:
         first_event, _ = next(events)
@@ -106,97 +148,22 @@ def _iter_ijson_array_objects(fh, ijson_module) -> Iterator[dict]:
             "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conversations member must be array"
         ) from exc
     if first_event != "start_array":
-        raise ValueError(
-            "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conversations member must be array"
-        )
+        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conversations member must be array")
 
-    complete = False
-    for event, value in events:
-        if not stack:
-            if event == "end_array":
-                complete = True
-                break
-            if event != "start_map":
-                raise ValueError(
-                    "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conversation must be object"
-                )
-            stack.append(
-                {
-                    "kind": "map",
-                    "value": {},
-                    "seen_keys": set(),
-                    "pending_key": None,
-                }
-            )
-            continue
+    for event, _ in events:
+        if event == "end_array":
+            break
+        if event != "start_map":
+            raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conversation must be object")
+        yield _read_json_object(events)
+    else:
+        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed conversations JSON")
 
-        frame = stack[-1]
-        if event == "map_key":
-            if frame["kind"] != "map" or frame.get("pending_key") is not None:
-                raise ValueError(
-                    "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object"
-                )
-            if value in frame["seen_keys"]:
-                raise ValueError(
-                    f"BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: duplicate JSON object key: {value}"
-                )
-            frame["seen_keys"].add(value)
-            frame["pending_key"] = value
-            continue
-
-        if event in {"start_map", "start_array"}:
-            child = (
-                {
-                    "kind": "map",
-                    "value": {},
-                    "seen_keys": set(),
-                    "pending_key": None,
-                }
-                if event == "start_map"
-                else {"kind": "array", "value": []}
-            )
-            attach(child["value"])
-            stack.append(child)
-            continue
-
-        if event in {"end_map", "end_array"}:
-            expected = "map" if event == "end_map" else "array"
-            if frame["kind"] != expected:
-                raise ValueError(
-                    "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed conversations JSON"
-                )
-            if frame["kind"] == "map" and frame.get("pending_key") is not None:
-                raise ValueError(
-                    "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object"
-                )
-            completed = stack.pop()["value"]
-            if not stack:
-                if not isinstance(completed, dict):
-                    raise ValueError(
-                        "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conversation must be object"
-                    )
-                yield completed
-            continue
-
-        if event in {"null", "boolean", "integer", "double", "number", "string"}:
-            attach(value)
-            continue
-
-        raise ValueError(
-            f"BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: unsupported JSON event: {event}"
-        )
-
-    if not complete or stack:
-        raise ValueError(
-            "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed conversations JSON"
-        )
     try:
         next(events)
     except StopIteration:
         return
-    raise ValueError(
-        "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: trailing JSON content"
-    )
+    raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: trailing JSON content")
 
 
 def _iter_member_conversations(zf: zipfile.ZipFile, member: str) -> tuple[str, Iterator[dict]]:
