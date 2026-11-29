@@ -265,3 +265,55 @@ by removal of duplicate normalization work with negligible measured plan
 allocation overhead, not a claimed reproducible whole-audit speedup. All
 full-audit receipts matched. Synthetic measurements and reproduction in #60.
 Dreaming intake and checkpoint semantics are unchanged.
+
+## Independent component replay: local equivalence is not a full audit
+
+A research-only reference in tests/partition_audit_reference.py computes the
+canonical global route plan from accepted blobs, then partitions the graph
+of exact accepted and projected session identities into disjoint connected
+components. Components may be packed together, but never split to meet a
+soft artifact-count cap. Each partition is reconstructed using the global
+route plan, not route claims taken from the current projection. The test
+oracle compares the exact multiset union of relational streams, FTS token
+positions and document sizes against the current projection, checks config
+and definition per partition, total FTS row count, and disjoint/exhaustive
+artifact and session identities. Each replay also passes structural checks.
+
+The reference deliberately materializes the canonical streams in memory,
+unlike the production streaming full verifier. Its success is named
+LOCAL_STREAMS_EQUAL_GLOBAL_STATS_UNCHECKED, not VERIFIED. It does not
+provide independently planned routes, bounded-memory production checks,
+or permission to omit validation of other accepted artifacts.
+
+A counterexample demonstrates why local stream equality is insufficient:
+alter the global FTS statistics blob while leaving all local streams
+unchanged. The partition oracle still reports local equality, but the
+canonical full verifier rejects fts_global_stats. On the tested SQLite
+3.53.1 fixture the native FTS5 integrity-check also did not detect this
+particular global-statistics mutation. This is not a claim that native
+integrity-check is generally ineffective. Full audit remains necessary.
+
+Ten focused tests cover shared accepted/projected identities, soft cap,
+empty projection/config, rerouted raw evidence, corrupted message text,
+FTS tokens, global statistics, source object identity, current route
+reason, and corruption in an artifact outside the first partition.
+
+Synthetic paired comparison on 160 accepted artifacts, 80 sessions,
+4,000 messages, 8,000 source links and four partitions of 40 artifacts:
+one warmup and five alternating pairs per text shape. Both operations
+include all source normalization, reconstruction and their respective
+comparison checks. Their claims differ.
+
+| Repeated text units per message | Full audit median wall ms | Partition oracle median wall ms | Full / partition CPU ms |
+|---:|---:|---:|---:|
+| 10 | 995.232 | 1199.859 | 994.616 / 1193.629 |
+| 40 | 1884.925 | 3030.699 | 1879.229 / 3020.579 |
+
+Nine of ten paired wall-time differences favor the existing full audit.
+The experiment does not establish that every possible streaming or parallel
+partition algorithm is slower; this particular sequential reference has
+higher cost and weaker coverage. Do not adopt it as a replacement for the
+full verifier. The existing bounded shard gate has a different, explicitly
+limited claim and remains unchanged. Future affected-component verification
+requires an independently justified unchanged-state baseline and retained
+global invariants, not simply concatenating local success reports.
