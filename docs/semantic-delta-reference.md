@@ -174,3 +174,60 @@ canonical SHA-order merge behavior (including anonymous identities, title/time,
 multimodal promotion and lineage conflict checks), full oracle parity and
 recovery/transaction boundaries. Dreaming intake and checkpoint authority remain
 independent.
+
+## Custody-only additions: hybrid reference
+
+The follow-up test-only candidate in tests/custody_only_reference.py reuses
+the existing artifact/page/source writer on a verified synthetic copy. A new
+artifact is eligible only when its projected identified text messages match
+the existing rows exactly (including role, class, canonical hash, time and
+provider order), the relevant old artifacts also contain only identified,
+unlinked official-export text messages, and the old routes are unchanged.
+New or unsupported evidence and route changes seed the existing union-graph
+closure. Those components are reconstructed canonically; remaining new
+artifacts add custody to existing rows. Metadata is recomputed, including
+title choice and coverage. Temporary SQL triggers prohibit message mutation
+during custody-only insertion. The unchanged-only fixture checks physical
+message and FTS shadow-table rows, not only content fingerprints. This
+classification does not mean title or coverage is unchanged, or imply a
+Dreaming acknowledgement.
+
+Ten focused cases cover repeated export, new branches, edited messages,
+timestamp correction, title recomputation, raw and linked multimodal
+fallback, same-ID conflict, unaffected unsupported evidence, write failure
+and pre-existing destination. Full semantic/FTS parity is the oracle.
+The initial candidate performs eligibility reads after route planning.
+A second candidate collects the same eligibility while computing the
+canonical route plan, avoiding redundant normalization reads. Neither
+variant changes production code or stores reusable validation flags.
+
+Synthetic 148/4/26 family distribution, one or three prior snapshots,
+one warmup and five alternating pairs per variant and shape:
+
+| Prior snapshots | Total artifacts | Full replay / hybrid replay | Custody-only additions | Full / hybrid median ms (construction only) |
+|---:|---:|---:|---:|---:|
+| 1 | 656 | 656 / 64 | 296 | 269.386 / 420.948 |
+| 3 | 1256 | 1256 / 72 | 296 | 536.923 / 544.949 |
+
+The initial variant is not adopted: fewer replayed artifacts did not
+establish a time saving. Integrated planning plus construction (both
+sides include route planning) gave these separate measurements:
+
+| Prior snapshots | Full / integrated hybrid median ms |
+|---:|---:|
+| 1 | 689.235 / 668.773 |
+| 3 | 1235.825 / 1018.419 |
+
+All measured and warmup candidates passed the independent full semantic
+oracle; each hybrid added 592 source links. Individual paired savings
+for integrated planning range from -376.76 to 133.92 ms and -54.87 to
+543.94 ms respectively. Timings include copying the baseline and
+eligibility checks but exclude the final full audit, independent parity
+check, ingestion and publication. Prior membership is an independently
+verified frozen synthetic input. The result establishes feasibility of
+avoiding message/FTS rewrites for a conservative class; it does not
+establish end-to-end production acceleration or warrant replacing the
+existing writer. Retain both positive and negative results. Next isolate
+the dominant costs under larger message-rich fixtures and measure the
+entire refresh, including the existing final full audit. No new
+persistent index, API, checkpoint, source authority or deployment.
