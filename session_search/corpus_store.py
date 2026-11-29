@@ -1252,7 +1252,7 @@ def ingest_reconciled_many(
             results = []
             conn = _connect_corpus(paths)
             try:
-                for sha in input_shas:
+                for index, sha in enumerate(input_shas):
                     entry = combined_entries[sha]
                     artifact = _normalize_accepted_entry(paths, sha, entry)
                     db_row = conn.execute(
@@ -1264,7 +1264,11 @@ def ingest_reconciled_many(
                         )
                     results.append(
                         _verify_existing_membership(
-                            conn, paths, artifact, entry, db_row
+                            conn, paths, artifact, entry, db_row,
+                            # The same locked connection is read-only after open.
+                            # Retain the first post-connect scan, including any
+                            # schema migration performed by _connect_corpus.
+                            check_sqlite_integrity=index == 0,
                         )
                     )
             finally:
