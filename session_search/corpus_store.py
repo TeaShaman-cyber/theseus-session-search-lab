@@ -11,9 +11,10 @@ import sqlite3
 import tempfile
 import uuid
 import zipfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from functools import lru_cache
 
 from .artifact import NormalizedArtifact, file_sha256, normalize_artifact
 from .artifact_overlap import set_digest
@@ -570,9 +571,9 @@ def _deterministic_local_identity(artifact: NormalizedArtifact, message) -> str:
 
 def _existing_projection_source_digests(
     conn: sqlite3.Connection,
-    paths: CorpusPaths,
     row: sqlite3.Row,
     cache: dict[tuple[int, str], set[str]],
+    source_index: Callable[[str], dict[tuple[str | None, str], set[str]]],
 ) -> set[str]:
     key = (int(row["row_id"]), str(row["canonical_message_sha256"]))
     if key in cache:
@@ -589,26 +590,23 @@ def _existing_projection_source_digests(
         """,
         (row["row_id"], "chatgpt-export"),
     ).fetchall()
+    # sqlite3.Row supports named columns; materialize the lookup key as
+    # a mapping rather than relying on sequence-style indexing.
+    columns = dict(row)
+    lookup_key = (columns["message_id"], columns["canonical_message_sha256"])
     for source_row in source_rows:
-        source_artifact = normalize_artifact(_artifact_blob_path(paths, str(source_row["sha256"])))
-        for candidate in source_artifact.messages:
-            if (
-                candidate.message_id == row["message_id"]
-                and candidate.canonical_message_sha256 == row["canonical_message_sha256"]
-                and candidate.projection_source_canonical_sha256 is not None
-            ):
-                digests.add(candidate.projection_source_canonical_sha256)
+        digests.update(source_index(str(source_row["sha256"])).get(lookup_key, ()))
     cache[key] = digests
     return digests
 
 
 def _linked_projection_resolution(
     conn: sqlite3.Connection,
-    paths: CorpusPaths,
     artifact: NormalizedArtifact,
     message,
     row: sqlite3.Row,
     cache: dict[tuple[int, str], set[str]],
+    source_index: Callable[[str], dict[tuple[str | None, str], set[str]]],
 ) -> str | None:
     same_role = row["role"] == message.role
     incoming_projection = (
@@ -631,7 +629,7 @@ def _linked_projection_resolution(
         and message.search_class == "trace"
     )
     if incoming_raw:
-        source_digests = _existing_projection_source_digests(conn, paths, row, cache)
+        source_digests = _existing_projection_source_digests(conn, row, cache, source_index)
         if message.canonical_message_sha256 in source_digests:
             return "keep"
     return None
@@ -677,6 +675,22 @@ def _upsert_messages(
     reused = 0
     source_additions = 0
     projection_digest_cache: dict[tuple[int, str], set[str]] = {}
+
+    # Accepted blobs are immutable within this writer call under the existing
+    # mutation boundary. Retain only linked identities/digests, never text.
+    # Bound the number of indexed source artifacts; no cache survives the call.
+    @lru_cache(maxsize=8)
+    def source_index(sha: str) -> dict[tuple[str | None, str], set[str]]:
+        source = normalize_artifact(_artifact_blob_path(paths, sha))
+        if source.artifact_sha256 != sha:
+            raise RuntimeError("FAILED_INTEGRITY: linked source artifact hash mismatch")
+        index: dict[tuple[str | None, str], set[str]] = {}
+        for candidate in source.messages:
+            if candidate.projection_source_canonical_sha256 is not None:
+                key = (candidate.message_id, candidate.canonical_message_sha256)
+                index.setdefault(key, set()).add(candidate.projection_source_canonical_sha256)
+        return index
+
     for message in artifact.messages:
         row = None
         if message.message_id is not None:
@@ -734,17 +748,19 @@ def _upsert_messages(
             novel += 1
         else:
             if row["canonical_message_sha256"] == message.canonical_message_sha256 and message.projection_source_canonical_sha256 is not None:
-                existing_lineages = _existing_projection_source_digests(conn, paths, row, projection_digest_cache)
+                existing_lineages = _existing_projection_source_digests(
+                    conn, row, projection_digest_cache, source_index
+                )
                 if existing_lineages and existing_lineages != {message.projection_source_canonical_sha256}:
                     raise RuntimeError("FAILED_CONFLICTING_DUPLICATE")
             if row["canonical_message_sha256"] != message.canonical_message_sha256:
                 resolution = _linked_projection_resolution(
                     conn,
-                    paths,
                     artifact,
                     message,
                     row,
                     projection_digest_cache,
+                    source_index,
                 )
                 if resolution == "promote":
                     _promote_linked_projection(conn, row, message)
