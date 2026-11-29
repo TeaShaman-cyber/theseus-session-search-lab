@@ -38,3 +38,21 @@ Use a new output directory. Compare exact source revisions and identical methodo
 changed denominators and tool versions must not be interpreted as like-for-like changes.
 The report is a prioritization signal, not a substitute for mutation or contract testing.
 No score-based merge gate is introduced.
+
+### SonarQube Cloud advisory
+
+Reuse the exact Python and JavaScript coverage data produced by the existing
+measure job. Python Cobertura and normalized JS LCOV are exported alongside
+the original CRAP inputs, without running tests again. Validate the tracked
+file inventory and keep coverage exclusions explicit; static analysis is
+not disabled for unmeasured files. PR coverage is measured on the existing
+merge commit; scan the actual head only if the trees match. Otherwise fail
+the advisory step rather than attach mismatched coverage. No required QA
+or review gate is weakened.
+
+Follow Repo Search and TPFan: repository-scoped SONAR_CI_ENABLED=true,
+automatic Sonar analysis disabled for this project only, GitHub OIDC
+project-scoped ephemeral token via pinned SonarSource auth action. No
+stored SONAR_TOKEN. Same-repository PRs only; no pull_request_target.
+To roll back, disable the variable first, then re-enable automatic
+analysis on this project. Do not change organization defaults.
