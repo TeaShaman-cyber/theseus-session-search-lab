@@ -317,3 +317,40 @@ full verifier. The existing bounded shard gate has a different, explicitly
 limited claim and remains unchanged. Future affected-component verification
 requires an independently justified unchanged-state baseline and retained
 global invariants, not simply concatenating local success reports.
+
+## Exact import replay: avoid repeated whole-database integrity scans
+
+The existing exact replay path (no new artifact SHA) validates accepted
+blob bytes and projection structure with _verify_projection, then verifies
+each input artifact's membership on one connection under the mutation lock.
+Previously each membership check repeated PRAGMA integrity_check on that
+same database. Keep the first post-connect scan, including after the existing
+legacy schema migration in _connect_corpus, and defer only the subsequent
+redundant scans. Every input still gets its individual blob, ledger,
+projection and route checks. No input means no post-connect scan.
+
+This does not promote exact replay to a full semantic derivation audit.
+The existing batch_verification VERIFIED on this branch denotes projection
+integrity, as distinguished by session_delta.baseline_verification. In a
+synthetic counterexample, changing message text while retaining metadata
+and FTS row counts still allows COMPLETE / NO_NEW_ARTIFACTS on exact replay;
+verify_corpus independently detects the message mismatch. Do not interpret
+a successful no-op replay as proof of message derivation or a Dreaming
+checkpoint. Full audit and the newly published import path are unchanged.
+
+Synthetic 30-message single-branch conversations, one warmup and five
+alternating paired complete replay calls per fixture. Exact former behavior
+is reproduced by enabling the integrity check on every membership call.
+All receipts match, the projection is unchanged, and the independent final
+full audit succeeds.
+
+| Accepted input artifacts | Old / new post-connect scans | Old / new median wall ms |
+|---:|---:|---:|
+| 40 | 40 / 1 | 200.292 / 110.969 |
+| 160 | 160 / 1 | 2301.267 / 405.278 |
+
+All ten paired elapsed differences favor the candidate. These are synthetic
+no-op imports, not full refresh benchmarks. Five focused tests cover
+scan counts, empty inputs, first integrity failure, later membership
+failure and post-connect schema migration. No new persisted verification
+state or change of verification level.
