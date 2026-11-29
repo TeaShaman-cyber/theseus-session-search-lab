@@ -15,7 +15,7 @@ from .corpus_store import (
     accepted_entry_digest,
     read_accepted_ledger,
     verify_projection_consistency,
-    verify_corpus,
+    _verified_corpus_derivation,
     _populate_projection_from_entries,
     _verify_projection,
     _session_content_fingerprints,
@@ -157,19 +157,29 @@ def rederive_session_delta(corpus_root: Path, previous: dict, *, scope: str) -> 
     with CorpusMutationLock(paths, "session-delta-rederive"):
         ledger = read_accepted_ledger(paths)
         current = _membership_receipt(ledger, scope)
-        compare_accepted_membership(previous, current)
-        if verify_corpus(paths.root).get("status") != "VERIFIED":
-            raise ValueError("CURRENT_DERIVATION_UNVERIFIED")
-        prior = {sha: ledger[sha] for sha in prior_members}
-        with tempfile.TemporaryDirectory(prefix="session-delta-", dir=paths.staging) as temp:
-            baseline = Path(temp) / "baseline.sqlite3"
-            _populate_projection_from_entries(paths, baseline, prior)
-            if _verify_projection(paths, baseline, ledger_override=prior).get("status") != "VERIFIED":
-                raise ValueError("BASELINE_REDERIVATION_UNVERIFIED")
-            changes = _session_content_delta(
-                _session_content_fingerprints(baseline),
-                _session_content_fingerprints(paths.db),
-            )
+        membership_delta = compare_accepted_membership(previous, current)
+        unchanged = not membership_delta["added_artifacts"]
+        with _verified_corpus_derivation(paths.root) as (verification, derived):
+            if verification.get("status") != "VERIFIED" or derived is None:
+                raise ValueError("CURRENT_DERIVATION_UNVERIFIED")
+            if unchanged:
+                # The full audit already rebuilt and verified these exact
+                # accepted entries. Retain the actual fingerprint comparison.
+                changes = _session_content_delta(
+                    _session_content_fingerprints(derived),
+                    _session_content_fingerprints(paths.db),
+                )
+        if not unchanged:
+            prior = {sha: ledger[sha] for sha in prior_members}
+            with tempfile.TemporaryDirectory(prefix="session-delta-", dir=paths.staging) as temp:
+                baseline = Path(temp) / "baseline.sqlite3"
+                _populate_projection_from_entries(paths, baseline, prior)
+                if _verify_projection(paths, baseline, ledger_override=prior).get("status") != "VERIFIED":
+                    raise ValueError("BASELINE_REDERIVATION_UNVERIFIED")
+                changes = _session_content_delta(
+                    _session_content_fingerprints(baseline),
+                    _session_content_fingerprints(paths.db),
+                )
         return {
             "schema": "theseus.session-search-rederived-session-delta.v1",
             "status": "REDERIVED",

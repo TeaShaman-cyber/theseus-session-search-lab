@@ -110,10 +110,17 @@ must remain in trusted custody. A consumer must independently bind the
 analysis contract/version and exact previously processed evidence; it must
 not acknowledge its checkpoint merely because this comparison succeeds.
 The operation does not prove source currentness or the currently served
-Neon generation. It performs a full current verification/rebuild plus a
-historical subset rebuild, appropriate as a rare recovery/reference path,
-not a normal refresh optimization. A corrupt projection, invalid membership,
-wrong scope, or lock conflict fails without a successful delta report.
+Neon generation. It performs a full current verification/rebuild and, if
+accepted membership changed, a historical subset rebuild. When the exact
+validated artifact and ledger-entry membership is unchanged, the already
+verified temporary derivation is the historical baseline under the current
+contract. Reuse it within the same corpus mutation lock, before its cleanup;
+still compare both projections' actual content fingerprints. No audit,
+fingerprint comparison or receipt field is skipped, and no previous receipt
+alone proves the current projection. This remains a rare recovery/reference
+path, not an incremental writer or proof that the worker has no pending work.
+A corrupt projection, invalid membership, wrong scope, or lock conflict fails
+without a successful delta report.
 
 Tests reconstruct the lost report from actual synthetic accepted exports,
 compare it with the original import report and ensure that the corpus is
