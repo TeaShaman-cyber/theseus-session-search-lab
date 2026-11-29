@@ -1876,15 +1876,21 @@ def _plan_projection_routes_for_entries(
     paths: CorpusPaths,
     entries: dict[str, dict],
 ) -> dict[str, ProjectionRoute]:
-    families = build_official_families(
-        artifact
+    # Family construction already materializes the official artifacts.
+    # Retain them only for this plan, then release in canonical SHA order.
+    # Replay independently normalizes accepted blobs again.
+    official = {
+        artifact.artifact_sha256: artifact
         for _entry, artifact in _iter_normalized_entries(
             paths, entries, adapter="chatgpt-export"
         )
-    )
+    }
+    families = build_official_families(official.values())
     routes: dict[str, ProjectionRoute] = {}
     for sha, entry in sorted(entries.items()):
-        artifact = _normalize_accepted_entry(paths, sha, entry)
+        artifact = official.pop(sha, None)
+        if artifact is None:
+            artifact = _normalize_accepted_entry(paths, sha, entry)
         routes[sha] = route_artifact(artifact, families)
     return routes
 
