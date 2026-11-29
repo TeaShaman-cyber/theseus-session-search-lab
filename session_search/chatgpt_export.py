@@ -21,6 +21,8 @@ _FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 _SAFE_ID = re.compile(r"[^A-Za-z0-9._~-]+")
 _CONVERSATIONS_MEMBER = re.compile(r"^conversations-(\d+)\.json$")
 _SINGLE_CONVERSATIONS_MEMBER = "conversations.json"
+_MALFORMED_JSON_OBJECT = "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object"
+_MALFORMED_CONVERSATIONS_JSON = "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed conversations JSON"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -92,14 +94,14 @@ def _attach_json_value(frame: dict, value) -> None:
         return
     key = frame.get("pending_key")
     if key is None:
-        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object")
+        raise ValueError(_MALFORMED_JSON_OBJECT)
     frame["value"][key] = value
     frame["pending_key"] = None
 
 
 def _set_json_key(frame: dict, key) -> None:
     if frame["kind"] != "map" or frame.get("pending_key") is not None:
-        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object")
+        raise ValueError(_MALFORMED_JSON_OBJECT)
     if key in frame["seen_keys"]:
         raise ValueError(f"BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: duplicate JSON object key: {key}")
     frame["seen_keys"].add(key)
@@ -109,9 +111,9 @@ def _set_json_key(frame: dict, key) -> None:
 def _close_json_frame(frame: dict, event: str):
     expected = "map" if event == "end_map" else "array"
     if frame["kind"] != expected:
-        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed conversations JSON")
+        raise ValueError(_MALFORMED_CONVERSATIONS_JSON)
     if frame["kind"] == "map" and frame.get("pending_key") is not None:
-        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed JSON object")
+        raise ValueError(_MALFORMED_JSON_OBJECT)
     return frame["value"]
 
 
@@ -136,7 +138,7 @@ def _read_json_object(events) -> dict:
             _attach_json_value(frame, value)
         else:
             raise ValueError(f"BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: unsupported JSON event: {event}")
-    raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed conversations JSON")
+    raise ValueError(_MALFORMED_CONVERSATIONS_JSON)
 
 
 def _iter_ijson_array_objects(fh, ijson_module) -> Iterator[dict]:
@@ -157,7 +159,7 @@ def _iter_ijson_array_objects(fh, ijson_module) -> Iterator[dict]:
             raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conversation must be object")
         yield _read_json_object(events)
     else:
-        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed conversations JSON")
+        raise ValueError(_MALFORMED_CONVERSATIONS_JSON)
 
     try:
         next(events)
