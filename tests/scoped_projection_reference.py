@@ -6,7 +6,7 @@ import sqlite3
 from session_search import corpus_store as c
 
 
-def affected_scope(old, new):
+def affected_scope(old, new, *, seeds=None):
     """Least connected closure of changed/new edges in the union route graph."""
     if old.keys() - new.keys():
         raise ValueError("NON_APPEND_ONLY")
@@ -17,7 +17,8 @@ def affected_scope(old, new):
             for sid in (route.accepted_session_id, route.projected_session_id):
                 incident[sid].add(sha)
                 endpoints[sha].add(sid)
-    artifacts = {sha for sha, route in new.items() if old.get(sha) != route}
+    artifacts = ({sha for sha, route in new.items() if old.get(sha) != route}
+                 if seeds is None else set(seeds))
     sessions = set().union(*(endpoints[sha] for sha in artifacts))
     queue = deque(sessions)
     while queue:
