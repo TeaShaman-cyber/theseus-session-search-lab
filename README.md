@@ -516,3 +516,11 @@ python3 -m session_search.corpus rebuild --corpus <corpus-root>
 ```
 
 See [QA and verification](docs/qa.md) for the claim boundary of each check.
+
+## License
+
+The first-party code and project documentation in this repository are licensed
+under the [Apache License, Version 2.0](LICENSE). Third-party components and
+materials retain their respective licenses and rights. This license does not grant
+rights in imported conversation histories, user data, external source artifacts,
+or third-party material reproduced in evidence or research records.
