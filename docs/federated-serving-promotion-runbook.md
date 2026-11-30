@@ -374,6 +374,44 @@ Rollback is:
 Do not rebuild corpus data during emergency rollback unless the retained rollback
 assets themselves are unavailable.
 
+## Diagnostic readiness for shard serving
+
+Use the actual data-project and Function-host identities separately (see
+docs/neon-housekeeping.md). Under #386, on each newly accepted data database,
+verify that `pg_stat_statements` is available and preloaded. If authorized,
+install it idempotently as the existing database owner:
+
+    CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+
+Read back the extension version and observe the serving-role query statistics
+after a real bounded search. Do not reset counters or export statement text;
+compare counter deltas within the same statistics-reset epoch. This is
+operational evidence, not a dependency of the serving SQL contract. The
+database's aggregated execution timings do not include Function startup,
+network/client wait or result decoding, and cannot identify an individual
+failed HTTP request.
+
+The shard handler records native Neon log phases for the validated SQL client
+call: `session_search_db_client_start`, `session_search_db_client_end`, or
+`session_search_db_client_error`. Each has a local request reference and, when
+valid W3C context was received, trace and incoming dispatch span IDs. Terminal
+events include elapsed client-call milliseconds. No raw SQL, arguments, URLs,
+credentials, session IDs, message content or raw error is included in these
+phase records. Correlate with Neon invocation logs and the router dispatch in
+Tempo; absence of a terminal event alone does not establish a PostgreSQL fault.
+
+With the existing OTLP exporter enabled, `session_search.db_client` is a
+child of the shard's search/browse server span. A completed span measures
+client-side duration, not server-side SQL duration. A terminated invocation
+may never export its unfinished spans. Preserve the native phase-log witness.
+Use the existing stack-scoped ingest policy (#109) and secure credential
+projection. Do not extract runtime secrets or replace auth/database bindings.
+For each shard, verify the existing Function URI, active deployment, env key
+names, authenticated search/browse parity, and a real matching Tempo trace
+and Neon log receipt. A completed deployment or configured OTLP endpoint is
+not proof of ingestion. Do not make telemetry export a new unbounded wait
+on the retrieval path.
+
 ## Failure localization
 
 Use the smallest failing boundary:

@@ -40,7 +40,7 @@ function json(value, status = 200) {
 function routeFor(request, url) {
   if (request.method === 'GET' && url.pathname === '/health') return 'health';
   if (request.method === 'POST' && url.pathname === '/search') return 'search';
-  if (request.method === 'POST' && url.pathname === '/session-read') return 'session_browse';
+  if (request.method === 'POST' && url.pathname === '/session-read') return 'browse';
   return 'not_found';
 }
 
@@ -70,7 +70,7 @@ export function makeShardHandler(executeSearch, { telemetry = createNoopTelemetr
           const browse = url.pathname === '/session-read';
           const call = browse ? buildSessionBrowseCall(input) : buildDefaultSearchCall(input);
           const pinned = browse || Object.prototype.hasOwnProperty.call(input, 'generation_id');
-          const result = await executeSearch(call);
+          const result = await observation.withDatabaseCall(() => executeSearch(call));
           if (pinned && result?.generation_id !== input.generation_id) {
             throw new Error('PINNED_GENERATION_MISMATCH');
           }
