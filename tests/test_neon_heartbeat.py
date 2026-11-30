@@ -5,7 +5,8 @@ import unittest
 from contextlib import redirect_stdout
 from types import SimpleNamespace
 from unittest.mock import patch
-from scripts.neon_heartbeat import allowed_window, api_read, budget_allows, heartbeat, main, query_one
+from pathlib import Path
+from scripts.neon_heartbeat import TARGETS, allowed_window, api_read, budget_allows, heartbeat, main, query_one
 
 NOW = dt.datetime(2026, 12, 1, 8, tzinfo=dt.timezone.utc)
 TARGET = {'name': 'test', 'project': 'project', 'branch': 'branch', 'endpoint': 'endpoint'}
@@ -87,6 +88,13 @@ class HeartbeatTests(unittest.TestCase):
 
 
 class RuntimeBoundaryTests(unittest.TestCase):
+    def test_service_timeout_covers_all_sequential_attempts(self):
+        unit = (Path(__file__).resolve().parents[1] / 'ops/exe-dev/session-search-heartbeat.service').read_text()
+        seconds = int(next(line.split('=', 1)[1] for line in unit.splitlines()
+                           if line.startswith('TimeoutStartSec=')))
+        self.assertGreater(seconds, len(TARGETS) * (3 * 8 + 10))
+
+
     def test_api_proxy_request(self):
         with patch('scripts.neon_heartbeat.urllib.request.urlopen') as open_url:
             open_url.return_value.__enter__.return_value = io.BytesIO(b'{"project":{"id":"test"}}')

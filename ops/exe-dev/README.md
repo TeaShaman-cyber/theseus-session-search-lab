@@ -5,6 +5,9 @@ scale-to-zero, serving Functions, router timeout, or the database data plane.
 
 - 09:00–19:00 UTC+2 daily, every three minutes; no catch-up outside the window.
 - Only the five accepted data compute endpoints, fixed at 0.25 CU.
+- Sequential attempts have a nominal aggregate timeout of 170 seconds; the
+  service has a 210-second deadline. systemd does not overlap runs, so a
+  pathological slow cycle can miss a timer tick.
 - Before each query read the current monthly project usage and exact endpoint.
   Stop probing that project at 85 CU-hours, on unknown/invalid usage, or on
   endpoint identity/capacity mismatch. Other shards remain independent.
