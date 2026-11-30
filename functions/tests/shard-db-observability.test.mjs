@@ -5,6 +5,7 @@ import { InMemoryMetricExporter, AggregationTemporality } from '@opentelemetry/s
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import { createTelemetryRuntime } from '../telemetry.mjs';
 import { makeShardHandler } from '../shard/handler.mjs';
+import { makeRouterHandler } from '../router/handler.mjs';
 
 const traceId = '1'.repeat(32);
 const dispatchId = '2'.repeat(16);
@@ -47,7 +48,7 @@ test('native phase log precedes a pending DB call even with OTLP disabled', asyn
   assert.equal(logs.length, 1);
   assert.equal(logs[0].event, 'session_search_db_client_start');
   assert.equal(logs[0].trace_id, traceId);
-  assert.equal(logs[0].dispatch_span_id, dispatchId);
+  assert.equal(logs[0].incoming_parent_span_id, dispatchId);
   assert.match(logs[0].request_ref, /^[0-9a-f]{32}$/);
   release({ status: 'NO_SIGNAL', generation_id: generation, hits: [] });
   assert.equal((await responsePromise).status, 200);
@@ -70,7 +71,7 @@ test('native phase logs report DB failure without raw error or malformed tracepa
   assert.deepEqual(logs.map(record => record.event), ['session_search_db_client_start', 'session_search_db_client_error']);
   assert.equal(logs[1].request_ref, logs[0].request_ref);
   assert.equal(logs[0].trace_id, undefined);
-  assert.equal(logs[0].dispatch_span_id, undefined);
+  assert.equal(logs[0].incoming_parent_span_id, undefined);
   assert.equal(JSON.stringify(logs).includes('PRIVATE_'), false);
 });
 
@@ -102,7 +103,7 @@ for (const failing of [false, true]) {
     assert.equal(child.attributes['db.operation.name'], 'SELECT');
     assert.equal(child.status.code, failing ? SpanStatusCode.ERROR : SpanStatusCode.OK);
     assert.equal(logs[0].trace_id, traceId);
-    assert.equal(logs[0].dispatch_span_id, dispatchId);
+    assert.equal(logs[0].incoming_parent_span_id, dispatchId);
     assert.equal(logs[0].request_ref, parent.attributes['session_search.request_ref']);
     assert.equal(logs[0].route, 'browse');
     assert.equal(logs[1].event, failing ? 'session_search_db_client_error' : 'session_search_db_client_end');
@@ -132,4 +133,65 @@ test('unauthorized or invalid requests do not emit database phases', async t => 
   });
   assert.equal((await handler.fetch(invalid)).status, 400);
   assert.deepEqual(logs, []);
+});
+
+test('router dispatch correlation survives platform replacement of traceparent parent ID', async t => {
+  const logs = collectLogs(t);
+  const routerExporter = new InMemorySpanExporter();
+  const shardExporter = new InMemorySpanExporter();
+  const routerTelemetry = createTelemetryRuntime({
+    serviceName: 'session-search-router', traceExporter: routerExporter,
+    metricExporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE),
+  });
+  const shardTelemetry = createTelemetryRuntime({
+    serviceName: 'session-search-shard', traceExporter: shardExporter,
+    metricExporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE),
+  });
+  t.after(() => Promise.all([routerTelemetry.shutdown(), shardTelemetry.shutdown()]));
+  const shard = makeShardHandler(async () => ({
+    status: 'NO_SIGNAL', generation_id: generation, provider: 'chatgpt',
+    shard_id: 'chatgpt-0001', grouping: 'exact_text_v1', groups: [],
+  }), { authToken: token, telemetry: shardTelemetry });
+  const platformParent = '3'.repeat(16);
+  const router = makeRouterHandler({
+    catalog: [{ shard_id: 'chatgpt-0001', provider: 'chatgpt', generation_id: generation,
+      state: 'READY', url: 'https://shard.invalid/search' }],
+    authToken: token, shardAuthToken: token, telemetry: routerTelemetry,
+    fetchImpl: (url, init) => {
+      const headers = new Headers(init.headers);
+      const parent = headers.get('traceparent');
+      const [version, trace, _oldParent, flags] = parent.split('-');
+      headers.set('traceparent', [version, trace, platformParent, flags].join('-'));
+      return shard.fetch(new Request(url, { ...init, headers }));
+    },
+  });
+  const response = await router.fetch(request());
+  assert.equal(response.status, 200);
+  const dispatch = routerExporter.getFinishedSpans().find(span => span.name === 'session_search.shard_dispatch');
+  const db = shardExporter.getFinishedSpans().find(span => span.name === 'session_search.db_client');
+  const server = shardExporter.getFinishedSpans().find(span => span.name === 'session_search.search');
+  assert.ok(dispatch);
+  assert.ok(db);
+  assert.equal(server.parentSpanContext.spanId, platformParent);
+  assert.notEqual(dispatch.spanContext().spanId, platformParent);
+  assert.equal(logs[0].incoming_parent_span_id, platformParent);
+  assert.equal(logs[0].router_dispatch_span_id, dispatch.spanContext().spanId);
+  assert.equal(logs[1].router_dispatch_span_id, dispatch.spanContext().spanId);
+  assert.equal(db.attributes['session_search.router_dispatch_span_id'], dispatch.spanContext().spanId);
+  assert.equal(db.parentSpanContext.spanId, server.spanContext().spanId);
+});
+
+test('invalid or zero explicit correlation IDs are not logged', async t => {
+  const logs = collectLogs(t);
+  const handler = makeShardHandler(async () => ({
+    status: 'NO_SIGNAL', generation_id: generation, hits: [],
+  }), { authToken: token });
+  for (const value of ['PRIVATE_HEADER_SENTINEL', '0'.repeat(16)]) {
+    const req = request();
+    req.headers.set('x-session-search-dispatch-span-id', value);
+    assert.equal((await handler.fetch(req)).status, 200);
+  }
+  assert.equal(logs.length, 4);
+  assert.ok(logs.every(log => log.router_dispatch_span_id === undefined));
+  assert.equal(JSON.stringify(logs).includes('PRIVATE_'), false);
 });

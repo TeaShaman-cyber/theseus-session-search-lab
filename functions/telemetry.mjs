@@ -19,6 +19,8 @@ const RESULT_STATUSES = new Set(['OK', 'FOUND', 'NO_SIGNAL', 'PARTIAL', 'READY',
 const SAFE_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const GENERATION_ID = /^[0-9a-f]{64}$/;
 const CORRELATION_REF = /^[0-9a-f]{32}$/;
+const DISPATCH_SPAN_HEADER = 'x-session-search-dispatch-span-id';
+const SPAN_ID = /^(?!0{16}$)[0-9a-f]{16}$/;
 const DEFAULT_FLUSH_TIMEOUT_MS = 250;
 
 const NOOP_SEMANTIC_EVENTS = {
@@ -194,14 +196,17 @@ function databasePhase(event, metadata, started) {
   }
 }
 
-async function observeDatabaseCall({ tracer, context, parentContext, requestRef, route }, fn) {
+async function observeDatabaseCall({ tracer, context, parentContext, requestRef, route, request }, fn) {
   const parent = trace.getSpanContext(parentContext);
   const correlation = trace.getSpanContext(context);
+  const dispatchId = request.headers.get(DISPATCH_SPAN_HEADER);
+  const routerDispatchId = SPAN_ID.test(dispatchId ?? '') ? dispatchId : undefined;
   const metadata = {
     request_ref: requestRef,
     route: safeRoute(route),
     ...(correlation ? { trace_id: correlation.traceId } : {}),
-    ...(parent ? { dispatch_span_id: parent.spanId } : {}),
+    ...(parent ? { incoming_parent_span_id: parent.spanId } : {}),
+    ...(routerDispatchId ? { router_dispatch_span_id: routerDispatchId } : {}),
   };
   const span = tracer?.startSpan('session_search.db_client', {
     kind: SpanKind.CLIENT,
@@ -209,6 +214,7 @@ async function observeDatabaseCall({ tracer, context, parentContext, requestRef,
       'db.system.name': 'postgresql',
       'db.operation.name': 'SELECT',
       'session_search.route': safeRoute(route),
+      ...(routerDispatchId ? { 'session_search.router_dispatch_span_id': routerDispatchId } : {}),
     },
   }, context);
   const started = performance.now();
@@ -238,7 +244,7 @@ export function createNoopTelemetry({ semanticEvents = NOOP_SEMANTIC_EVENTS } = 
           context: ROOT_CONTEXT,
           requestRef,
           withDatabaseCall: (execute) => observeDatabaseCall({
-            context: parentContext, parentContext, requestRef, route,
+            context: parentContext, parentContext, requestRef, route, request,
           }, execute),
           setResult() {},
           setErrorClass() {},
@@ -295,7 +301,7 @@ async function observeRequest({ tracer, requestCount, requestDuration, forceFlus
     context: requestContext,
     requestRef,
     withDatabaseCall: (execute) => observeDatabaseCall({
-      tracer, context: requestContext, parentContext, requestRef, route: routeName,
+      tracer, context: requestContext, parentContext, requestRef, route: routeName, request,
     }, execute),
     setErrorClass(value) {
       state.errorClass = safeErrorClass(value);
@@ -354,6 +360,8 @@ async function observeDispatch({ tracer, dispatchCount, dispatchDuration }, pare
   const dispatchContext = trace.setSpan(parentContext ?? ROOT_CONTEXT, span);
   const headers = new Headers(baseHeaders);
   propagator.inject(dispatchContext, headers, headerSetter);
+  // Platform ingress may insert its own W3C parent; preserve the router dispatch ID separately.
+  headers.set(DISPATCH_SPAN_HEADER, span.spanContext().spanId);
   const started = performance.now();
   let outcome;
   try {
