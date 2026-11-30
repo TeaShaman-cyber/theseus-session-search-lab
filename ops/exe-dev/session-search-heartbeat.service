@@ -1,0 +1,9 @@
+[Unit]
+Description=Budget-guarded Session Search PostgreSQL heartbeat
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/theseus-session-search-heartbeat/neon_heartbeat.py
+TimeoutStartSec=150
+UMask=0077
+NoNewPrivileges=true
