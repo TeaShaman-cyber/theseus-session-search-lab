@@ -181,14 +181,65 @@ function feedbackSpanAttributes({ feedbackRef, baselineRequestRef, resultRequest
   return attributes;
 }
 
+// Log only correlation metadata, never SQL text, parameters, URLs or errors.
+function databasePhase(event, metadata, started) {
+  try {
+    console.info(JSON.stringify({
+      event: 'session_search_db_client_' + event,
+      ...metadata,
+      ...(started === undefined ? {} : { elapsed_ms: Math.max(0, performance.now() - started) }),
+    }));
+  } catch {
+    // Diagnostic logging must not change serving behavior.
+  }
+}
+
+async function observeDatabaseCall({ tracer, context, parentContext, requestRef, route }, fn) {
+  const parent = trace.getSpanContext(parentContext);
+  const correlation = trace.getSpanContext(context);
+  const metadata = {
+    request_ref: requestRef,
+    route: safeRoute(route),
+    ...(correlation ? { trace_id: correlation.traceId } : {}),
+    ...(parent ? { dispatch_span_id: parent.spanId } : {}),
+  };
+  const span = tracer?.startSpan('session_search.db_client', {
+    kind: SpanKind.CLIENT,
+    attributes: {
+      'db.system.name': 'postgresql',
+      'db.operation.name': 'SELECT',
+      'session_search.route': safeRoute(route),
+    },
+  }, context);
+  const started = performance.now();
+  databasePhase('start', metadata);
+  try {
+    const result = await fn();
+    span?.setStatus({ code: SpanStatusCode.OK });
+    databasePhase('end', metadata, started);
+    return result;
+  } catch (error) {
+    span?.setStatus({ code: SpanStatusCode.ERROR });
+    databasePhase('error', metadata, started);
+    throw error;
+  } finally {
+    span?.end();
+  }
+}
+
 export function createNoopTelemetry({ semanticEvents = NOOP_SEMANTIC_EVENTS } = {}) {
   return {
     enabled: false,
-    async withRequest(_request, _route, fn) {
+    async withRequest(request, route, fn) {
+      const parentContext = extractSanitizedParentContext(request);
+      const requestRef = newRequestRef();
       try {
         return await fn({
           context: ROOT_CONTEXT,
-          requestRef: newRequestRef(),
+          requestRef,
+          withDatabaseCall: (execute) => observeDatabaseCall({
+            context: parentContext, parentContext, requestRef, route,
+          }, execute),
           setResult() {},
           setErrorClass() {},
           setFeedbackCorrelation() {},
@@ -243,6 +294,9 @@ async function observeRequest({ tracer, requestCount, requestDuration, forceFlus
   const scope = {
     context: requestContext,
     requestRef,
+    withDatabaseCall: (execute) => observeDatabaseCall({
+      tracer, context: requestContext, parentContext, requestRef, route: routeName,
+    }, execute),
     setErrorClass(value) {
       state.errorClass = safeErrorClass(value);
     },
