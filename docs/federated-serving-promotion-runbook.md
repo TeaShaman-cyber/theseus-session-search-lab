@@ -394,8 +394,12 @@ failed HTTP request.
 The shard handler records native Neon log phases for the validated SQL client
 call: `session_search_db_client_start`, `session_search_db_client_end`, or
 `session_search_db_client_error`. Each has a local request reference and, when
-valid W3C context was received, trace and incoming dispatch span IDs. Terminal
-events include elapsed client-call milliseconds. No raw SQL, arguments, URLs,
+valid W3C context was received, trace ID and incoming parent span ID. The
+router supplies a separate validated internal dispatch-span-ID header so that
+the native log and DB-client span can correlate to the exact router dispatch
+even if platform ingress inserts a different W3C parent. Do not equate the
+incoming parent with the router dispatch. Terminal events include elapsed
+client-call milliseconds. No raw SQL, arguments, URLs,
 credentials, session IDs, message content or raw error is included in these
 phase records. Correlate with Neon invocation logs and the router dispatch in
 Tempo; absence of a terminal event alone does not establish a PostgreSQL fault.
