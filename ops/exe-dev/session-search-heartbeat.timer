@@ -1,0 +1,10 @@
+[Unit]
+Description=Session Search heartbeat (09:00-19:00 UTC+2)
+
+[Timer]
+OnCalendar=*-*-* 07..16:00/3:00 UTC
+AccuracySec=1s
+Persistent=false
+
+[Install]
+WantedBy=timers.target
