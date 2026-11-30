@@ -1,6 +1,11 @@
 import datetime as dt
+import io
+import json
 import unittest
-from scripts.neon_heartbeat import allowed_window, budget_allows, heartbeat
+from contextlib import redirect_stdout
+from types import SimpleNamespace
+from unittest.mock import patch
+from scripts.neon_heartbeat import allowed_window, api_read, budget_allows, heartbeat, main, query_one
 
 NOW = dt.datetime(2026, 12, 1, 8, tzinfo=dt.timezone.utc)
 TARGET = {'name': 'test', 'project': 'project', 'branch': 'branch', 'endpoint': 'endpoint'}
@@ -79,6 +84,64 @@ class HeartbeatTests(unittest.TestCase):
         result = heartbeat(TARGET, NOW, read, query)
         self.assertEqual(result['status'], 'ok')
         self.assertNotIn('dummy', str(result))
+
+
+class RuntimeBoundaryTests(unittest.TestCase):
+    def test_api_proxy_request(self):
+        with patch('scripts.neon_heartbeat.urllib.request.urlopen') as open_url:
+            open_url.return_value.__enter__.return_value = io.BytesIO(b'{"project":{"id":"test"}}')
+            self.assertEqual(api_read('/projects/test', {'pooled': 'false'}), {'project': {'id': 'test'}})
+            open_url.assert_called_once_with(
+                'https://neon.int.exe.xyz/api/v2/projects/test?pooled=false', timeout=8)
+
+    def test_wrong_uri_never_connects(self):
+        for uri in (
+            'https://example.net/neondb',
+            'postgresql://session_search_serving:dummy@other.neon.tech/neondb',
+            'postgresql://owner:dummy@ep-test.neon.tech/neondb',
+            'postgresql://session_search_serving@ep-test.neon.tech/neondb',
+            'postgresql://session_search_serving:dummy@ep-test.neon.tech/other',
+        ):
+            with self.subTest(uri=uri), patch('scripts.neon_heartbeat.subprocess.run') as run:
+                self.assertFalse(query_one(uri, 'ep-test.neon.tech'))
+                run.assert_not_called()
+
+    def test_sql_boundary(self):
+        uri = 'postgresql://session_search_serving:dummy@ep-test.neon.tech/neondb'
+        with patch('scripts.neon_heartbeat.subprocess.run') as run:
+            run.return_value = SimpleNamespace(returncode=0, stdout='1\n')
+            self.assertTrue(query_one(uri, 'ep-test.neon.tech'))
+            args, kwargs = run.call_args
+            self.assertEqual(args[0][-2:], ['-c', 'SELECT 1'])
+            self.assertNotIn('dummy', str(args))
+            self.assertEqual(kwargs['env']['PGSSLMODE'], 'verify-full')
+            self.assertIn('default_transaction_read_only=on', kwargs['env']['PGOPTIONS'])
+            self.assertEqual(kwargs['env']['PGUSER'], 'session_search_serving')
+            run.return_value = SimpleNamespace(returncode=1, stdout='')
+            self.assertFalse(query_one(uri, 'ep-test.neon.tech'))
+
+    def test_outside_window(self):
+        with patch('sys.argv', ['heartbeat']), patch('scripts.neon_heartbeat.allowed_window', return_value=False), \
+                patch('scripts.neon_heartbeat.heartbeat') as probe, redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(), 0)
+            probe.assert_not_called()
+            self.assertEqual(json.loads(output.getvalue())['status'], 'outside_window')
+
+    def test_smoke_is_bounded_and_reports_failure(self):
+        with patch('sys.argv', ['heartbeat', '--smoke']), \
+                patch('scripts.neon_heartbeat.heartbeat', side_effect=[
+                    {'status': 'ok'}, {'status': 'ok'}, {'status': 'error'},
+                    {'status': 'ok'}, {'status': 'ok'}]) as probe, redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(), 1)
+            self.assertEqual(probe.call_count, 5)
+            self.assertEqual(len(output.getvalue().splitlines()), 5)
+
+    def test_window_closes_mid_run(self):
+        with patch('sys.argv', ['heartbeat']), \
+                patch('scripts.neon_heartbeat.allowed_window', side_effect=[True, True, False]), \
+                patch('scripts.neon_heartbeat.heartbeat', return_value={'status': 'ok'}) as probe, redirect_stdout(io.StringIO()):
+            self.assertEqual(main(), 0)
+            self.assertEqual(probe.call_count, 1)
 
 
 if __name__ == '__main__':

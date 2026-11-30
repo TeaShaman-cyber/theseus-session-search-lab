@@ -2,6 +2,7 @@
 """Budget-limited read-only heartbeat for the five accepted Session Search data endpoints."""
 import argparse
 import datetime as dt
+from decimal import Decimal
 import json
 import math
 import os
@@ -12,6 +13,7 @@ import urllib.request
 
 API = 'https://neon.int.exe.xyz/api/v2'
 LIMIT_SECONDS = 85 * 3600
+FIXED_CU = Decimal('0.25')
 ROLE = 'session_search_serving'
 TARGETS = (
     ('chatgpt-0001', 'frosty-credit-55201247', 'br-bold-pond-beoo6930', 'ep-jolly-field-be2kgy22'),
@@ -77,8 +79,8 @@ def heartbeat(target, now, read=api_read, query=query_one):
         if (endpoint.get('id') != target['endpoint'] or endpoint.get('branch_id') != target['branch']
                 or endpoint.get('project_id') != target['project'] or endpoint.get('disabled') is not False
                 or endpoint.get('type') != 'read_write'
-                or endpoint.get('autoscaling_limit_min_cu') != 0.25
-                or endpoint.get('autoscaling_limit_max_cu') != 0.25):
+                or Decimal(str(endpoint.get('autoscaling_limit_min_cu'))) != FIXED_CU
+                or Decimal(str(endpoint.get('autoscaling_limit_max_cu'))) != FIXED_CU):
             return dict(result, status='target_mismatch')
         uri = read(path + '/connection_uri', {
             'branch_id': target['branch'], 'endpoint_id': target['endpoint'],
