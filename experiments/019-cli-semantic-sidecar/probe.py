@@ -11,7 +11,7 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(ROOT/"experiments/016-multilingual-ranking"))
-from fixture import fixture
+from cli_fixture import fixture
 # Import shared pure functions / API transport, not production serving code.
 from cloud_embedding_quality import cf_run, cosine, validate_vectors, wire, sha
 from ranking_probe import base, fusion

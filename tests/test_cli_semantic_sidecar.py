@@ -25,3 +25,9 @@ class SemanticCliTest(unittest.TestCase):
         group=dict(text="different",occurrence_count=1,occurrences=[dict(session_id="s",message_id="a")])
         with self.assertRaises(ValueError):
             validate_groups([group],expected)
+
+    def test_frozen_fresh_fixture(self):
+        from probe import fixture
+        d=fixture()
+        texts=[m["text"] for s in d["sessions"] for m in s["messages"]]
+        self.assertEqual((len(texts),len(set(texts)),len(d["queries"])),(39,36,18))
