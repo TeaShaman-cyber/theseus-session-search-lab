@@ -122,14 +122,15 @@ def run(dest):
             admit(r,row);rows.append(row)
     print(json.dumps(summarize(rows),sort_keys=True,indent=2))
 
-def verify(path):
+def verify(path,expected_source):
     header,*rows=[json.loads(line) for line in path.read_bytes().splitlines()]
-    if header["kind"]!="header" or header["retrieval_sha"]!=RECEIPT_SHA:raise ValueError("header")
+    if header!=dict(kind="header",source=expected_source,retrieval_sha=RECEIPT_SHA):raise ValueError("header")
     result=summarize(rows)
     print(json.dumps(result,sort_keys=True,indent=2))
     if result["status"]!="COMPLETE":raise SystemExit(2)
 
 if __name__=="__main__":
-    if len(sys.argv)==3 and sys.argv[1]=="run":run(Path(sys.argv[2]))
-    elif len(sys.argv)==3 and sys.argv[1]=="verify":verify(Path(sys.argv[2]))
-    else:raise SystemExit("run|verify RECEIPT")
+    if sys.argv[1:]==["run"]:run(Path.cwd()/"agent-receipt/receipt.jsonl")
+    elif sys.argv[1:]==["verify"]:verify(HERE/"agent-result/receipt.jsonl","a60deeaab8df4a6f7829ed05826740f41daa7d41")
+    elif sys.argv[1:]==["verify-run"]:verify(Path.cwd()/"agent-receipt/receipt.jsonl",os.environ["GITHUB_SHA"])
+    else:raise SystemExit("run | verify | verify-run")

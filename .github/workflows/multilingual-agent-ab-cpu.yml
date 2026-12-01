@@ -64,8 +64,9 @@ jobs:
             sleep 1
           done
           test "$ready" = 1
-          /usr/bin/time -v -o "$D/time.txt" python -B "$A/agent_probe.py" run "$D/receipt.jsonl" > "$D/summary.json"
-          python -B "$A/agent_probe.py" verify "$D/receipt.jsonl" | cmp - "$D/summary.json"
+          cd "$RUNNER_TEMP"
+          /usr/bin/time -v -o "$D/time.txt" python -B "$A/agent_probe.py" run > "$D/summary.json"
+          python -B "$A/agent_probe.py" verify-run | cmp - "$D/summary.json"
       - name: Receipt manifest
         if: always()
         run: |

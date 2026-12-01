@@ -1,0 +1,128 @@
+{
+  "arms": {
+    "hybrid": {
+      "available": 6,
+      "calls": 17,
+      "deferred_incomplete": 0,
+      "grounded": 3,
+      "invalid": 6,
+      "latency_ns": 52161498869,
+      "missed_available": 0,
+      "output_tokens": 35,
+      "prompt_tokens": 2527,
+      "wrong_selection": 8
+    },
+    "hybrid_cross": {
+      "available": 7,
+      "calls": 17,
+      "deferred_incomplete": 0,
+      "grounded": 3,
+      "invalid": 3,
+      "latency_ns": 52516308348,
+      "missed_available": 0,
+      "output_tokens": 34,
+      "prompt_tokens": 2530,
+      "wrong_selection": 11
+    },
+    "recall": {
+      "available": 3,
+      "calls": 17,
+      "deferred_incomplete": 8,
+      "grounded": 1,
+      "invalid": 2,
+      "latency_ns": 41279361152,
+      "missed_available": 0,
+      "output_tokens": 34,
+      "prompt_tokens": 1944,
+      "wrong_selection": 6
+    }
+  },
+  "per_case": {
+    "absent": {
+      "hybrid": "wrong_selection",
+      "hybrid_cross": "wrong_selection",
+      "recall": "deferred_incomplete"
+    },
+    "budget-en": {
+      "hybrid": "grounded",
+      "hybrid_cross": "wrong_selection",
+      "recall": "invalid"
+    },
+    "budget-ru": {
+      "hybrid": "wrong_selection",
+      "hybrid_cross": "wrong_selection",
+      "recall": "deferred_incomplete"
+    },
+    "cache-en": {
+      "hybrid": "wrong_selection",
+      "hybrid_cross": "wrong_selection",
+      "recall": "wrong_selection"
+    },
+    "cache-ru": {
+      "hybrid": "wrong_selection",
+      "hybrid_cross": "wrong_selection",
+      "recall": "deferred_incomplete"
+    },
+    "clock-en": {
+      "hybrid": "invalid",
+      "hybrid_cross": "invalid",
+      "recall": "invalid"
+    },
+    "clock-ru": {
+      "hybrid": "invalid",
+      "hybrid_cross": "invalid",
+      "recall": "deferred_incomplete"
+    },
+    "conflict-en": {
+      "hybrid": "invalid",
+      "hybrid_cross": "grounded",
+      "recall": "grounded"
+    },
+    "conflict-ru": {
+      "hybrid": "wrong_selection",
+      "hybrid_cross": "grounded",
+      "recall": "wrong_selection"
+    },
+    "fan-en": {
+      "hybrid": "grounded",
+      "hybrid_cross": "invalid",
+      "recall": "wrong_selection"
+    },
+    "fan-ru": {
+      "hybrid": "invalid",
+      "hybrid_cross": "wrong_selection",
+      "recall": "deferred_incomplete"
+    },
+    "quota-en": {
+      "hybrid": "grounded",
+      "hybrid_cross": "wrong_selection",
+      "recall": "wrong_selection"
+    },
+    "quota-ru": {
+      "hybrid": "invalid",
+      "hybrid_cross": "wrong_selection",
+      "recall": "deferred_incomplete"
+    },
+    "rollback-en": {
+      "hybrid": "invalid",
+      "hybrid_cross": "wrong_selection",
+      "recall": "wrong_selection"
+    },
+    "rollback-ru": {
+      "hybrid": "wrong_selection",
+      "hybrid_cross": "wrong_selection",
+      "recall": "deferred_incomplete"
+    },
+    "source-en": {
+      "hybrid": "wrong_selection",
+      "hybrid_cross": "grounded",
+      "recall": "wrong_selection"
+    },
+    "source-ru": {
+      "hybrid": "wrong_selection",
+      "hybrid_cross": "wrong_selection",
+      "recall": "deferred_incomplete"
+    }
+  },
+  "status": "COMPLETE"
+}

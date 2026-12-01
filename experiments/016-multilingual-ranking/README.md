@@ -117,3 +117,31 @@ model result. This is a bounded evidence selection task, not
 unconstrained hypothesis generation or correctness on real history.
 No new model or store production dependency. Receipt retained on
 runner and exported for offline verification.
+
+### Same-agent observed outcome
+
+Run [46588095199](https://github.com/TeaShaman-cyber/theseus-session-search-lab/actions/runs/46588095199)
+SUCCESS, exact source a60deeaab8df4a6f7829ed05826740f41daa7d41,
+artifact 15458491266, ZIP SHA256
+d9eba423a9e37c9c992bcaaac73c8d60b4276ffde3bdb9e11470218e2c637cc3.
+51/51 admitted responses, all finish=stop. Exact artifact manifest,
+historical receipt and summary retained. Independent audit agrees.
+
+| Arm | Available gold pairs | Grounded | Wrong selection | Correct defer | Duplicate reference (invalid) | Input tokens |
+|---|---:|---:|---:|---:|---:|---:|
+| recall | 3 | 1 | 6 | 8 | 2 | 1944 |
+| hybrid | 6 | 3 | 8 | 0 | 6 | 2527 |
+| hybrid cross | 7 | 3 | 11 | 0 | 3 | 2530 |
+
+17 queries per arm include one absent control; no missed-available
+defer in any arm. All invalid outputs were repeated source letters:
+the grammar admitted repeats, the deterministic verifier rejected them.
+Both hybrid arms select irrelevant evidence for the absent control,
+while recall defers. The hybrid result increases exact grounded
+selection by two but increases unsupported selections and loses
+abstention. Reranking adds no grounded selection in this run.
+The model is not authorized to accept any conclusion. Reused authored
+diagnostic, tiny corpus, English documents, one small model, same
+maximum rather than equal actual input lengths. No general downstream
+accuracy or production qualification claim. Wall 146.05 s including
+all 51 calls; process RSS excludes separate llama-server.

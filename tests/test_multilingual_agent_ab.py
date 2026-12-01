@@ -32,3 +32,13 @@ class AgentProbeTest(unittest.TestCase):
 
     def test_partial_never_complete(self):
         self.assertEqual(summarize([])["status"],"PARTIAL")
+
+    def test_exact_archived_run(self):
+        import json
+        import subprocess
+        self.assertEqual(subprocess.check_output([sys.executable,"-B",str(P/"agent_probe.py"),"verify"]),
+                         (P/"agent-result/summary.json").read_bytes())
+        self.assertEqual(subprocess.check_output([sys.executable,"-B",str(P/"agent_audit.py")]),
+                         (P/"agent-audit.json").read_bytes())
+        d=json.loads((P/"agent-audit.json").read_bytes())
+        self.assertEqual(d["duplicate_reference"],dict(recall=2,hybrid=6,hybrid_cross=3))
