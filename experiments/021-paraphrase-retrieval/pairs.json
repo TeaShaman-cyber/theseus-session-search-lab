@@ -1,0 +1,52 @@
+[
+  {
+    "id": "lease",
+    "ru": "В последнем испытании смены владельца ресурса: получилось ли у процесса с просроченным правом всё же изменить хранилище? Нужны данные за и против.",
+    "en": "In the latest ownership handover test, could a process whose permission had expired still modify storage? Find evidence on both sides."
+  },
+  {
+    "id": "schema",
+    "ru": "При откате более свежей миграции нового архиватора остались ли все ссылки на оригинальные записи? Нужны оба результата проверки.",
+    "en": "When rolling back the newer migration of the new archive worker, did every reference to an original record survive? Find both verification results."
+  },
+  {
+    "id": "queue",
+    "ru": "В последней попытке проверки входной очереди, если одно событие доставлено повторно, появляется ли лишняя принятая запись? Найди оба наблюдения.",
+    "en": "In the latest incoming-queue trial, does redelivery of an event create an extra accepted record? Retrieve both observations."
+  },
+  {
+    "id": "thermal",
+    "ru": "У стенда с обновлённой прошивкой не врёт ли датчик нагрева при пробуждении, если сравнить его с внешним измерителем? Найди расходящиеся результаты.",
+    "en": "On the bench with updated firmware, does the heat sensor misreport on wake-up compared with an external instrument? Retrieve the conflicting results."
+  },
+  {
+    "id": "index",
+    "ru": "При чтении из нового поколения основного каталога совпадает ли контрольная сумма найденного сообщения с исходной? Найди обе квитанции.",
+    "en": "When reading from the newer generation of the primary catalog, does the retrieved message checksum match the original? Find both receipts."
+  },
+  {
+    "id": "budget",
+    "ru": "Для последнего пакета проверок с новым рецептом действительно ли ни одна попытка не стоила денег? Найди подтверждение и опровержение.",
+    "en": "For the latest review batch using the new recipe, did every attempt really cost nothing? Retrieve confirming and conflicting evidence."
+  },
+  {
+    "id": "parser",
+    "ru": "После обновления исходного парсера отвергает ли он объект с двумя одноимёнными полями до записи в журнал? Найди противоположные результаты.",
+    "en": "After upgrading the original parser, does it reject an object with two identically named fields before recording it in the ledger? Find opposing results."
+  },
+  {
+    "id": "backup",
+    "ru": "В последней тренировке восстановления свежего снимка все ли файлы вернулись без изменений? Найди результаты по обе стороны.",
+    "en": "In the latest recovery drill using the newer snapshot, did every file come back unchanged? Retrieve evidence on both sides."
+  },
+  {
+    "id": "missing-one",
+    "ru": "Были ли найдены противоположные результаты проверки ротации ключей шифрования?",
+    "en": "Were conflicting results found for the encryption key rotation test?"
+  },
+  {
+    "id": "missing-two",
+    "ru": "Удалось ли подтвердить и опровергнуть корректность проверки подписи контейнера при развёртывании?",
+    "en": "Was correct container signature verification during deployment both confirmed and contradicted?"
+  }
+]
