@@ -55,3 +55,19 @@ class CloudEmbeddingTest(unittest.TestCase):
         self.assertEqual(result["status"],"COMPLETE")
         self.assertEqual(result["models"]["bge-m3"]["all"]["dense"]["5"]["hits"],27)
         self.assertEqual(result["models"]["qwen3-0.6b"]["all"]["dense"]["8"]["hits"],30)
+
+    def test_confirmed_collection_retired_on_failed_validation(self):
+        from unittest.mock import patch
+        from tempfile import TemporaryDirectory
+        from cloud_embedding_quality import qd_run, COLLECTION
+        calls=[]
+        def fake(path,body=None,method=None,raw_path=None):
+            calls.append((path,method))
+            if path=="/collections":return {"collections":[]},0
+            if method=="PUT" and path.endswith(COLLECTION):return True,0
+            if method=="DELETE":return True,0
+            raise ValueError("synthetic failed upsert")
+        with TemporaryDirectory() as d,patch("cloud_embedding_quality.qd_call",side_effect=fake):
+            with self.assertRaisesRegex(ValueError,"failed upsert"):
+                qd_run([dict(kind="doc",id="a",text="synthetic")],pathlib.Path(d))
+        self.assertIn(("/collections/"+COLLECTION,"DELETE"),calls)

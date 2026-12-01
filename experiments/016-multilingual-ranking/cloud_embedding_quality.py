@@ -140,6 +140,14 @@ def qd_run(roster,dest):
     created,_=qd_call(p,dict(vectors=dict(size=384,distance="Cosine")),"PUT")
     if created is not True:raise ValueError("create")
     (dest/"qdrant-create.pending").unlink()
+    try:
+        qd_collect(roster,dest,p)
+    finally:
+        qd_retire(p)
+    return dict(collection=COLLECTION,deleted=True,remaining=0)
+
+
+def qd_collect(roster,dest,p):
     points=[]
     for i,r in enumerate(roster):
         text=("passage: " if r["kind"]=="doc" else "query: ")+r["text"]
@@ -163,10 +171,14 @@ def qd_run(roster,dest):
                  read_sha=sha((dest/"qdrant-read.raw").read_bytes()),count=count["count"])
     # Save validated evidence before retirement.
     save(dest/"e5-small.json.gz",receipt)
+
+
+
+def qd_retire(p):
     deleted,_=qd_call(p,method="DELETE")
     remaining,_=qd_call("/collections")
     if deleted is not True or remaining["collections"]:raise ValueError("cleanup")
-    return dict(collection=COLLECTION,deleted=True,remaining=0)
+
 
 def save(path,data):
     with path.open("xb") as f:f.write(gzip.compress(wire(data),mtime=0))
