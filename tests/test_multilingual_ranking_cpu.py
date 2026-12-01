@@ -24,3 +24,16 @@ class RankingTest(unittest.TestCase):
                          dict(hits=1,required=2,complete=False,noise=1,first_rank=1,returned=2))
         self.assertEqual(metrics(["noise"],[],2),
                          dict(hits=0,required=0,complete=False,noise=1,first_rank=None,returned=1))
+
+    def test_archived_cpu_replay(self):
+        import json
+        import subprocess
+        receipt=P/"result/receipt.json"
+        self.assertEqual(subprocess.check_output([sys.executable,"-B",str(P/"ranking_probe.py"),"verify",str(receipt)]),
+                         (P/"result/summary.json").read_bytes())
+        self.assertEqual(subprocess.check_output([sys.executable,"-B",str(P/"independent.py")]),
+                         (P/"audit.json").read_bytes())
+        data=json.loads((P/"audit.json").read_bytes())
+        self.assertEqual(data["counts"]["hybrid_cross"]["5"]["hits"],21)
+        self.assertEqual(data["counts"]["recall"]["5"]["hits"],10)
+        self.assertEqual(len(data["controls"]["absent"]["hybrid_cross"]),8)

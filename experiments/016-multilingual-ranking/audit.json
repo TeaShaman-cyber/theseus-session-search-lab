@@ -1,0 +1,244 @@
+{
+  "controls": {
+    "absent": {
+      "dense": [
+        "source-b",
+        "noise-01",
+        "noise-09",
+        "noise-11",
+        "clock-a",
+        "rollback-x",
+        "source-a",
+        "noise-08"
+      ],
+      "hybrid": [
+        "source-b",
+        "noise-01",
+        "noise-09",
+        "noise-11",
+        "clock-a",
+        "rollback-x",
+        "source-a",
+        "noise-08"
+      ],
+      "hybrid_cross": [
+        "source-a",
+        "noise-01",
+        "clock-a",
+        "noise-08",
+        "noise-09",
+        "source-b",
+        "noise-11",
+        "rollback-x"
+      ],
+      "lexical_cross": [],
+      "recall": [],
+      "strict": []
+    },
+    "exact": {
+      "dense": [
+        "source-b",
+        "source-x",
+        "noise-00",
+        "noise-03",
+        "noise-01",
+        "budget-a",
+        "conflict-a",
+        "conflict-b"
+      ],
+      "hybrid": [
+        "source-b",
+        "source-x",
+        "noise-03",
+        "noise-00",
+        "noise-01",
+        "budget-a",
+        "conflict-a",
+        "conflict-b"
+      ],
+      "hybrid_cross": [
+        "source-b",
+        "noise-00",
+        "conflict-a",
+        "noise-03",
+        "source-x",
+        "noise-01",
+        "budget-a",
+        "conflict-b"
+      ],
+      "lexical_cross": [
+        "source-b",
+        "source-x",
+        "noise-03"
+      ],
+      "recall": [
+        "source-b",
+        "source-x",
+        "noise-03"
+      ],
+      "strict": [
+        "source-b"
+      ]
+    }
+  },
+  "counts": {
+    "dense": {
+      "3": {
+        "complete": 3,
+        "hits": 12,
+        "noise": 36,
+        "text_bytes": 3380
+      },
+      "5": {
+        "complete": 6,
+        "hits": 18,
+        "noise": 62,
+        "text_bytes": 5679
+      },
+      "8": {
+        "complete": 8,
+        "hits": 22,
+        "noise": 106,
+        "text_bytes": 9177
+      },
+      "paired_at5": {
+        "equal": 7,
+        "gain": 8,
+        "loss": 1
+      }
+    },
+    "hybrid": {
+      "3": {
+        "complete": 3,
+        "hits": 14,
+        "noise": 34,
+        "text_bytes": 3401
+      },
+      "5": {
+        "complete": 6,
+        "hits": 20,
+        "noise": 60,
+        "text_bytes": 5663
+      },
+      "8": {
+        "complete": 9,
+        "hits": 23,
+        "noise": 105,
+        "text_bytes": 9055
+      },
+      "paired_at5": {
+        "equal": 8,
+        "gain": 8,
+        "loss": 0
+      }
+    },
+    "hybrid_cross": {
+      "3": {
+        "complete": 4,
+        "hits": 16,
+        "noise": 32,
+        "text_bytes": 3452
+      },
+      "5": {
+        "complete": 7,
+        "hits": 21,
+        "noise": 59,
+        "text_bytes": 5682
+      },
+      "8": {
+        "complete": 9,
+        "hits": 23,
+        "noise": 105,
+        "text_bytes": 9055
+      },
+      "paired_at5": {
+        "equal": 7,
+        "gain": 9,
+        "loss": 0
+      }
+    },
+    "lexical_cross": {
+      "3": {
+        "complete": 3,
+        "hits": 10,
+        "noise": 17,
+        "text_bytes": 1933
+      },
+      "5": {
+        "complete": 4,
+        "hits": 11,
+        "noise": 33,
+        "text_bytes": 3112
+      },
+      "8": {
+        "complete": 4,
+        "hits": 13,
+        "noise": 52,
+        "text_bytes": 4608
+      },
+      "paired_at5": {
+        "equal": 13,
+        "gain": 2,
+        "loss": 1
+      }
+    },
+    "recall": {
+      "3": {
+        "complete": 2,
+        "hits": 8,
+        "noise": 19,
+        "text_bytes": 1858
+      },
+      "5": {
+        "complete": 3,
+        "hits": 10,
+        "noise": 34,
+        "text_bytes": 3074
+      },
+      "8": {
+        "complete": 4,
+        "hits": 13,
+        "noise": 52,
+        "text_bytes": 4608
+      },
+      "paired_at5": {
+        "equal": 16,
+        "gain": 0,
+        "loss": 0
+      }
+    },
+    "strict": {
+      "3": {
+        "complete": 0,
+        "hits": 0,
+        "noise": 0,
+        "text_bytes": 0
+      },
+      "5": {
+        "complete": 0,
+        "hits": 0,
+        "noise": 0,
+        "text_bytes": 0
+      },
+      "8": {
+        "complete": 0,
+        "hits": 0,
+        "noise": 0,
+        "text_bytes": 0
+      },
+      "paired_at5": {
+        "equal": 9,
+        "gain": 0,
+        "loss": 7
+      }
+    }
+  },
+  "median_hybrid_sum_ms": 77.903167,
+  "median_phase_ms": {
+    "dense": 8.3033635,
+    "hybrid_cross": 68.1379475,
+    "lexical_cross": 31.501576,
+    "recall": 0.998542,
+    "strict": 0.5709595
+  }
+}
