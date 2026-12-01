@@ -113,9 +113,8 @@ def run(root, resume=False):
     (root/"summary.json").write_bytes(wire(replay(root)))
 
 if __name__=="__main__":
-    if len(sys.argv)!=3:raise SystemExit("run|resume|verify ROOT")
-    root=Path(sys.argv[2])
-    if sys.argv[1]=="run":run(root)
-    elif sys.argv[1]=="resume":run(root,resume=True)
-    elif sys.argv[1]=="verify":print(wire(replay(root)).decode())
-    else:raise SystemExit("run|resume|verify ROOT")
+    root=Path.home()/".ss390-nemotron-e850093"
+    if sys.argv[1:]==["run"]:run(root)
+    elif sys.argv[1:]==["resume"]:run(root,resume=True)
+    elif sys.argv[1:]==["verify"]:print(wire(replay(Path(__file__).resolve().parent/"nemotron-result")).decode())
+    else:raise SystemExit("run|resume|verify")

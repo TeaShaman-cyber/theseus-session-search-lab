@@ -62,3 +62,8 @@ class NemotronProbeTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),expected)
         self.assertEqual(replay(root),json.loads((root/"summary.json").read_bytes()))
         self.assertEqual(audit(root),json.loads((root/"audit.json").read_bytes()))
+
+    def test_cli_rejects_arbitrary_output_path(self):
+        import subprocess
+        result=subprocess.run([sys.executable, '-B', str(P/'nemotron_probe.py'), 'verify', str(P/'nemotron-result')],capture_output=True)
+        self.assertNotEqual(result.returncode,0)

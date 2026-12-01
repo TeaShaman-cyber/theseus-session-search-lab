@@ -30,7 +30,7 @@ A larger held-out evidence/contradiction set and downstream comparison remain
 necessary before selecting a model or vector architecture.
 
 Replay from repository root:
-- python3 -B experiments/016-multilingual-ranking/nemotron_probe.py verify experiments/016-multilingual-ranking/nemotron-result
+- python3 -B experiments/016-multilingual-ranking/nemotron_probe.py verify
 - python3 -B experiments/016-multilingual-ranking/nemotron_audit.py
 - python3 -B -m unittest discover -s tests -p test_nemotron_probe.py
 
