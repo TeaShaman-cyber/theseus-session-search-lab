@@ -2,7 +2,6 @@
 from pathlib import Path
 import hashlib
 import subprocess
-import sys
 from ranking_probe import MODELS
 
 def main(root):
@@ -19,4 +18,4 @@ def main(root):
             with p.open("rb") as f:
                 if hashlib.file_digest(f,"sha256").hexdigest()!=sha:raise ValueError("model digest")
 if __name__=="__main__":
-    main(Path(sys.argv[1]))
+    main(Path.cwd()/"ranking-models")

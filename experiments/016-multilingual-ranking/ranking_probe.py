@@ -136,41 +136,59 @@ def require_baseline(baseline):
         raise ValueError("baseline003 control failed")
 
 
+ARMS=("strict","recall","dense","hybrid","lexical_cross","hybrid_cross")
+
+
+def validate_row(r,q,docs):
+    if r["gold"]!=q["gold"] or r["lang"]!=q["lang"]:
+        raise ValueError("gold roster")
+    if set(r["orders"])!=set(ARMS):
+        raise ValueError("arm roster")
+    for order in r["orders"].values():
+        if len(order)>BUDGET or len(set(order))!=len(order) or not set(order)<=set(docs):
+            raise ValueError("candidate roster")
+    dense=r["scores"]["dense"]
+    if set(dense)!=set(docs) or r["orders"]["dense"]!=rank(list(dense),list(dense.values()))[:BUDGET]:
+        raise ValueError("dense rank")
+    if r["orders"]["hybrid"]!=fusion(r["orders"]["recall"],r["orders"]["dense"],BUDGET):
+        raise ValueError("fusion")
+    for arm,pool in (("lexical_cross","recall"),("hybrid_cross","hybrid")):
+        scores=r["scores"][arm]
+        if set(scores)!=set(r["orders"][pool]) or rank(list(scores),list(scores.values()))!=r["orders"][arm]:
+            raise ValueError("rerank")
+
+
+def aggregate(rows,docs,arm,k):
+    ms=[metrics(r["orders"][arm],r["gold"],k) for r in rows]
+    return dict(queries=len(rows),hits=sum(m["hits"] for m in ms),required=sum(m["required"] for m in ms),
+                complete=sum(m["complete"] for m in ms),noise=sum(m["noise"] for m in ms),
+                returned=sum(m["returned"] for m in ms),
+                mrr=math.fsum(1/m["first_rank"] if m["first_rank"] else 0 for m in ms)/len(ms),
+                text_bytes=sum(len(docs[i].encode()) for r in rows for i in r["orders"][arm][:k]))
+
+
 def summarize(data):
     require_baseline(data["baseline003"])
-    arms=("strict","recall","dense","hybrid","lexical_cross","hybrid_cross")
+    if (data["docs"],data["queries"])!=fixture():
+        raise ValueError("fixture drift")
     docs={d["id"]:d["text"] for d in data["docs"]}
     qs={q["id"]:q for q in data["queries"]}
-    if [r["query"] for r in data["results"]]!=list(qs):raise ValueError("query roster")
+    if [r["query"] for r in data["results"]]!=list(qs):
+        raise ValueError("query roster")
+    for r in data["results"]:
+        validate_row(r,qs[r["query"]],docs)
     out={}
     for lang in ("en","ru","all"):
         rows=[r for r in data["results"] if r["lang"] in ("en","ru") and (lang=="all" or r["lang"]==lang)]
-        out[lang]={}
-        for a in arms:
-            out[lang][a]={}
-            for k in KS:
-                ms=[metrics(r["orders"][a],r["gold"],k) for r in rows]
-                out[lang][a][str(k)]=dict(queries=len(rows),hits=sum(m["hits"] for m in ms),required=sum(m["required"] for m in ms),
-                    complete=sum(m["complete"] for m in ms),noise=sum(m["noise"] for m in ms),
-                    returned=sum(m["returned"] for m in ms),
-                    mrr=math.fsum(1/m["first_rank"] if m["first_rank"] else 0 for m in ms)/len(ms),
-                    text_bytes=sum(len(docs[i].encode()) for r in rows for i in r["orders"][a][:k]))
-    for r in data["results"]:
-        if r["gold"]!=qs[r["query"]]["gold"] or r["lang"]!=qs[r["query"]]["lang"]:raise ValueError("gold roster")
-        for a,order in r["orders"].items():
-            if len(order)>BUDGET or len(set(order))!=len(order) or not set(order)<=set(docs):raise ValueError("candidate roster")
-        if r["orders"]["dense"]!=rank(list(r["scores"]["dense"]),list(r["scores"]["dense"].values()))[:BUDGET]:raise ValueError("dense rank")
-        if r["orders"]["hybrid"]!=fusion(r["orders"]["recall"],r["orders"]["dense"],BUDGET):raise ValueError("fusion")
-        for a,pool in (("lexical_cross","recall"),("hybrid_cross","hybrid")):
-            scores=r["scores"][a]
-            if set(scores)!=set(r["orders"][pool]) or rank(list(scores),list(scores.values()))!=r["orders"][a]:raise ValueError("rerank")
+        out[lang]={a:{str(k):aggregate(rows,docs,a,k) for k in KS} for a in ARMS}
     return out
 
+
 if __name__=="__main__":
-    if len(sys.argv)==3 and sys.argv[1]=="run":
-        print(json.dumps(run(Path(sys.argv[2])),sort_keys=True,indent=2,allow_nan=False))
-    elif len(sys.argv)==3 and sys.argv[1]=="verify":
-        data=json.loads(Path(sys.argv[2]).read_bytes())
-        if (data["docs"],data["queries"])!=fixture():raise ValueError("fixture drift")
+    if sys.argv[1:]==["run"]:
+        print(json.dumps(run(Path.cwd()/"ranking-models"),sort_keys=True,indent=2,allow_nan=False))
+    elif sys.argv[1:] in (["verify"],["verify-run"]):
+        source=Path(__file__).resolve().parent/"result/receipt.json" if sys.argv[1]=="verify" else Path.cwd()/"ranking-receipt/receipt.json"
+        data=json.loads(source.read_bytes())
         print(json.dumps(summarize(data),sort_keys=True,indent=2))
-    else:raise SystemExit("run MODEL_DIR or verify RECEIPT")
+    else:raise SystemExit("run | verify | verify-run")

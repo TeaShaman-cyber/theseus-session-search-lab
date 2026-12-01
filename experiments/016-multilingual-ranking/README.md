@@ -30,7 +30,7 @@ Full scores retained for offline rank replay; timing is measured, not
 a deterministic golden result. No agent answer accuracy measured.
 
 Run tests: python -B -m unittest discover -s tests -p test_multilingual_ranking_cpu.py
-Run replay: python -B experiments/016-multilingual-ranking/ranking_probe.py verify RECEIPT
+Run replay: python -B experiments/016-multilingual-ranking/ranking_probe.py verify
 
 ## Observed result
 
