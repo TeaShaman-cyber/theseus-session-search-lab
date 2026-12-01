@@ -41,7 +41,7 @@ jobs:
           test "$(stat -c %s nemotron.gguf)" -eq 8458438144
           sha256sum nemotron.gguf > cpu-receipt/model-sha.txt
           echo '8733793784a534cae96c88905376bc7122bcc44de88d57d1cb309dfa0686b224  nemotron.gguf' | sha256sum --check
-          df -B1 . > cpu-receipt/disk-after-download.txt
+          df -B1 . > cpu-receipt/disk_after_download.txt
       - name: Run bounded localhost inference
         shell: bash
         run: |
