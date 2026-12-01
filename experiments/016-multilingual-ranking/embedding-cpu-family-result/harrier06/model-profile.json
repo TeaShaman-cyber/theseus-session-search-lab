@@ -1,0 +1,1 @@
+{"url": "https://huggingface.co/SuperPauly/harrier-oss-v1-0.6b-gguf/resolve/5283b8a315ebee0cdc65c04fd7646b3fce8e7c80/harrier-oss-v1-0.6B-Q8_0.gguf", "size": 639447872, "sha": "f97092bd73f6814b8b1170ca855071bc468b5fa2cf61a6de7e1d2c4a8a6a50b0", "dim": 1024, "query_prefix": "Instruct: Given a question, retrieve source records that answer the question\nQuery: "}

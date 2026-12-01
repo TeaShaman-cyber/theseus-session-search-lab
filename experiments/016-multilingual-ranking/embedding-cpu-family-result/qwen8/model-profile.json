@@ -1,0 +1,1 @@
+{"url": "https://huggingface.co/Qwen/Qwen3-Embedding-8B-GGUF/resolve/69d0e58a13e463cd99a9b83e3f5fee7c10265fab/Qwen3-Embedding-8B-Q8_0.gguf", "size": 8047105824, "sha": "d20ddc71e8a5c4344f2343481e242233a997dc5eaff442427a945836c97b4deb", "dim": 4096, "query_prefix": "Instruct: Given a question, retrieve source records that answer the question\nQuery: "}
