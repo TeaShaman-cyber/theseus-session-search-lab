@@ -1,0 +1,13 @@
+{
+  "identical_top8": 11,
+  "paired_gold_at5": {
+    "equal": 16,
+    "gain": 0,
+    "loss": 0
+  },
+  "same_top5_sets": 15,
+  "vector_cosine_max": 0.9999223637352217,
+  "vector_cosine_mean": 0.9998485496108733,
+  "vector_cosine_min": 0.9996694606804264,
+  "vectors": 54
+}
