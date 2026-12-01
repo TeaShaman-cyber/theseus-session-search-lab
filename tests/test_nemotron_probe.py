@@ -1,0 +1,42 @@
+import pathlib
+import sys
+import unittest
+
+P = pathlib.Path(__file__).resolve().parents[1] / "experiments/016-multilingual-ranking"
+sys.path.insert(0, str(P))
+from nemotron_probe import MODEL, DIM, request_body, admit
+
+class NemotronProbeTest(unittest.TestCase):
+    def response(self):
+        return {"model": MODEL, "data": [
+            {"index": 1, "embedding": [0.0, 1.0] + [0.0] * (DIM-2)},
+            {"index": 0, "embedding": [1.0, 0.0] + [0.0] * (DIM-2)}
+        ], "usage": {"prompt_tokens": 8, "total_tokens": 8, "cost": 0}}
+
+    def test_exact_free_route_and_mode(self):
+        for kind, mode in (("doc", "passage"), ("query", "query")):
+            body = request_body(kind, ["synthetic"])
+            self.assertEqual(body["model"], MODEL)
+            self.assertEqual(body["input_type"], mode)
+            self.assertFalse(body["provider"]["allow_fallbacks"])
+            self.assertEqual(body["provider"]["max_price"]["prompt"], 0)
+        with self.assertRaises(ValueError):
+            request_body("other", ["synthetic"])
+
+    def test_admit_and_reorder(self):
+        vectors = admit(self.response(), 2)
+        self.assertEqual([x[:2] for x in vectors], [[1.0, 0.0], [0.0, 1.0]])
+
+    def test_reject_invalid_receipts(self):
+        for change in (
+            lambda x: x.update(model="other"),
+            lambda x: x["data"][0].update(index=0),
+            lambda x: x["data"][0].update(embedding=[1]),
+            lambda x: x["usage"].update(cost=0.01),
+            lambda x: x["usage"].update(prompt_tokens=-1),
+            lambda x: x["data"][0]["embedding"].__setitem__(2, float("nan")),
+        ):
+            r = self.response()
+            change(r)
+            with self.assertRaises(ValueError):
+                admit(r, 2)
