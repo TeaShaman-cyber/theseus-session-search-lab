@@ -97,3 +97,23 @@ Corrected summary-v2.json excludes the exact control from engineering
 aggregates and uses math.fsum for portable MRR computation. Verification
 requires all seven original baseline controls to pass. The independent
 engineering audit and reported counts above are unchanged.
+
+## Same-agent follow-up protocol (#390)
+
+Reuse the frozen retrieval receipt (SHA256
+4cb0022b929d35ec13ae0dd6c86d66c7e7fe850270332b2205ee78d257739f77).
+Phi-4 Mini Instruct Q4_K_M, exact same weights and llama.cpp runtime
+as Dreaming Worker #157; public CPU runner. Three arms recall, hybrid,
+hybrid_cross, rotated arm order, top five or fewer records, same
+1024-token prompt ceiling and 8 output tokens, no padding, no retries,
+temperature zero, seed 7. Actual prompt tokens differ; report them.
+16 reused engineering questions and one absent-topic control, 51 calls.
+No exact-positive control because it requires only one source.
+Model emits two distinct source letters or D (defer); gold IDs are
+not in the prompt. Score exact two-ID selection, wrong selections,
+defer on incomplete evidence, missed available evidence and invalid
+outputs. Evidence-packet completeness is a separate oracle, not the
+model result. This is a bounded evidence selection task, not
+unconstrained hypothesis generation or correctness on real history.
+No new model or store production dependency. Receipt retained on
+runner and exported for offline verification.
