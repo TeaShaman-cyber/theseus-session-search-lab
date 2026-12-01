@@ -23,7 +23,9 @@ def request_body(kind, texts):
                 provider=dict(allow_fallbacks=False, max_price=dict(prompt=0, completion=0, request=0)))
 
 def admit(response, n):
-    if response.get("model") != MODEL or response.get("error"):
+    model = response.get("model")
+    normalized = model == MODEL.removesuffix(":free") and response.get("provider") == "Nvidia"
+    if (model != MODEL and not normalized) or response.get("error"):
         raise ValueError("model or error")
     rows = response.get("data")
     if not isinstance(rows, list) or len(rows) != n:
@@ -38,7 +40,7 @@ def admit(response, n):
     for key in ("prompt_tokens", "total_tokens"):
         if type(usage.get(key)) is not int or usage[key] < 0:
             raise ValueError("tokens")
-    if "cost" in usage and (type(usage["cost"]) not in (int, float) or usage["cost"] != 0):
+    if type(usage.get("cost")) not in (int, float) or usage["cost"] != 0:
         raise ValueError("cost")
     return validate_vectors([r.get("embedding") for r in sorted(rows,key=lambda x:x["index"])], n, DIM)
 
@@ -70,33 +72,50 @@ def replay(root):
         vectors.extend(admit(json.loads(raw),len(body["input"])))
     return report(vectors)
 
-def run(root):
+def run(root, resume=False):
     catalog,_=api(HOST,"/api/v1/embeddings/models")
     matches=[m for m in catalog["data"] if m["id"]==MODEL]
     if len(matches)!=1 or any(float(v)!=0 for v in matches[0]["pricing"].values()):
         raise ValueError("price")
     before,_=api(HOST,"/api/v1/key")
-    root.mkdir(mode=0o700)
+    if resume:
+        if not root.is_dir() or (root/"summary.json").exists():
+            raise ValueError("resume state")
+    else:
+        root.mkdir(mode=0o700)
     receipts=[]
     for i,body in enumerate(batches()):
-        (root/f"{i}.request.json").write_bytes(wire(body))
+        request=root/f"{i}.request.json"
         raw=root/f"{i}.raw"
-        response,ns=api(HOST,"/api/v1/embeddings",body,raw_path=raw)
+        zipped=root/f"{i}.response.json.gz"
+        if request.exists():
+            if not resume or request.read_bytes()!=wire(body) or raw.exists()==zipped.exists():
+                raise ValueError("ambiguous prior attempt; do not retry")
+            data=raw.read_bytes() if raw.exists() else gzip.decompress(zipped.read_bytes())
+            response=json.loads(data)
+            ns=None  # prior call latency was not durably recorded
+        else:
+            if raw.exists() or zipped.exists():
+                raise ValueError("orphan response")
+            request.write_bytes(wire(body))
+            response,ns=api(HOST,"/api/v1/embeddings",body,raw_path=raw)
+            data=raw.read_bytes()
         admit(response,len(body["input"]))
-        data=raw.read_bytes()
-        (root/f"{i}.response.json.gz").write_bytes(gzip.compress(data,mtime=0))
-        raw.unlink()
+        if raw.exists():
+            zipped.write_bytes(gzip.compress(data,mtime=0))
+            raw.unlink()
         receipts.append(dict(request_sha=sha(wire(body)),response_sha=sha(data),
                              latency_ns=ns,usage=response["usage"]))
     after,_=api(HOST,"/api/v1/key")
     (root/"usage.json").write_bytes(wire(dict(
-        price=matches[0]["pricing"], before=before["data"]["usage_daily"],
+        price=matches[0]["pricing"], resumed=resume, before=before["data"]["usage_daily"],
         after=after["data"]["usage_daily"], receipts=receipts)))
     (root/"summary.json").write_bytes(wire(replay(root)))
 
 if __name__=="__main__":
-    if len(sys.argv)!=3:raise SystemExit("run|verify ROOT")
+    if len(sys.argv)!=3:raise SystemExit("run|resume|verify ROOT")
     root=Path(sys.argv[2])
     if sys.argv[1]=="run":run(root)
+    elif sys.argv[1]=="resume":run(root,resume=True)
     elif sys.argv[1]=="verify":print(wire(replay(root)).decode())
-    else:raise SystemExit("run|verify ROOT")
+    else:raise SystemExit("run|resume|verify ROOT")

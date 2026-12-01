@@ -27,6 +27,14 @@ class NemotronProbeTest(unittest.TestCase):
         vectors = admit(self.response(), 2)
         self.assertEqual([x[:2] for x in vectors], [[1.0, 0.0], [0.0, 1.0]])
 
+    def test_provider_normalized_name_requires_zero_cost(self):
+        r = self.response()
+        r.update(model=MODEL.removesuffix(":free"), provider="Nvidia")
+        self.assertEqual(len(admit(r, 2)), 2)
+        del r["usage"]["cost"]
+        with self.assertRaises(ValueError):
+            admit(r, 2)
+
     def test_reject_invalid_receipts(self):
         for change in (
             lambda x: x.update(model="other"),
