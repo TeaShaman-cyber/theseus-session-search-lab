@@ -145,3 +145,74 @@ diagnostic, tiny corpus, English documents, one small model, same
 maximum rather than equal actual input lengths. No general downstream
 accuracy or production qualification claim. Wall 146.05 s including
 all 51 calls; process RSS excludes separate llama-server.
+
+## Quality-first cloud embedding comparison (#390)
+
+Frozen protocol: ab509f61575c35db03facbb09f2cdb0ab477ae4e,
+same synthetic retrieval receipt SHA256 4cb0022b929d35ec13ae0dd6c86d66c7e7fe850270332b2205ee78d257739f77.
+36 documents + 18 queries, including exact and absent controls; 162
+new embeddings total. Compare exact cosine in ordinary Python on
+retrieved vectors; no ANN, new reranker, threshold tuning, private
+history, Neon, or production dependency. Fixed RRF(60) as a separate
+arm. Models were chosen before inference. Hosted revisions and
+precision are unknown; this measures the available serving stacks,
+not a controlled parameter-count experiment.
+
+Qdrant Cloud free multilingual-e5-small (384 dimensions), native
+document inference with passage:/query: prefixes. Single disposable
+collection, 54 points upserted, exact count and payload identity
+verified, all vectors read back. Collection deletion and empty cluster
+verified. Qdrant response reports 977 inference tokens. No new cluster.
+Cloudflare BGE-M3 (1024, provider CLS pooling), text batches of 18;
+Qwen3 embedding 0.6B (1024), separate document/query batches of 18,
+explicit question-to-source instruction. Three requests per model.
+No retries. Before Cloudflare, observed 1555.09987468 Neurons used
+and empty subscription inventory; conservative bounded workload.
+Response-reported input 1278 and 1074 tokens respectively, total
+2.527430731 Neurons; daily analytics did not yet reflect these calls.
+Nominal published prices approximately $0.000028 before free
+allocation, actual invoice not independently verified. Free model
+docs: https://qdrant.tech/documentation/embeddings/qdrant-cloud-inference/
+and https://developers.cloudflare.com/workers-ai/platform/pricing/.
+
+| Dense model | Gold IDs at 3 /32 | At 5 /32 | At 8 /32 | Complete packets at 5 /16 | RU at 5 /16 |
+|---|---:|---:|---:|---:|---:|
+| Historical MiniLM L12 AVX2 | 12 | 18 | 22 | 6 | 8 |
+| Qdrant E5-small | 11 | 15 | 20 | 4 | 6 |
+| Cloudflare BGE-M3 | 22 | 27 | 29 | 11 | 14 |
+| Cloudflare Qwen3 0.6B | 18 | 26 | 30 | 11 | 12 |
+
+BGE-M3 at k3 matches MiniLM at k8 in total gold IDs (not necessarily
+the same examples). At k5 BGE improves eight queries, regresses one
+versus MiniLM. Qwen improves seven, regresses two; at k8 Qwen reaches
+14/16 complete packets versus BGE13/16. Fixed lexical RRF at k5
+changes BGE27 to26 and Qwen26 to24; fusion is not automatically
+beneficial when lexical scores are weak. All new models retain exact
+anchor first but return eight irrelevant candidates for the absent
+control. At k5 dense BGE still returns 53 irrelevant rows, Qwen54,
+MiniLM62, E5 65. Lexical recall alone underfills and has 34 noise rows.
+No evidence to remove source eligibility or absence checks.
+
+Summed HTTP times for three batches: BGE 1.640 s, Qwen 3.252 s;
+Qdrant inference+upsert 0.885 s, readback 0.086 s. Different routes
+and operation shapes; not a controlled compute throughput comparison.
+Do not use these times as a production latency estimate.
+
+Original response bytes and validated vectors compressed in
+cloud-embedding-result, exact manifest SHA256
+7065f2584c0bf2515ac4588c309a44aef8b301702a9c9b183bffe03fdacb9b9a.
+Independent audit binds request hashes, source identity, raw responses,
+usage, vector equality, and recalculates exact ranks/coverage.
+Offline replay:
+python -B experiments/016-multilingual-ranking/cloud_embedding_quality.py verify
+python -B experiments/016-multilingual-ranking/cloud_embedding_audit.py
+No new private data or deployed component.
+
+Disposition: quality-first selection is promising; the old laptop
+model is not the best of these serving stacks on this reused small
+fixture. The cloud result is not held-out qualification or agent
+accuracy. Next test fresh bilingual and mixed-language evidence
+including revisions, negation, code and absent cases; compare stronger
+open models on hosted CPU/GPU where permitted, and rerun the same
+downstream researcher with fixed context and no irreversible filtering.
+Separate backend/ANN tests can now reuse exactly the saved vectors.

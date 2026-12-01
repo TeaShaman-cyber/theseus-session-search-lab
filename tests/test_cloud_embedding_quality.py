@@ -35,3 +35,23 @@ class CloudEmbeddingTest(unittest.TestCase):
         r=input_roster(d)
         self.assertEqual(len(r),54)
         self.assertEqual(len({(x["kind"],x["id"]) for x in r}),54)
+
+    def test_exact_cloud_archive(self):
+        import hashlib
+        import json
+        import subprocess
+        root=P/"cloud-embedding-result"
+        manifest=(root/"SHA256SUMS").read_bytes()
+        self.assertEqual(hashlib.sha256(manifest).hexdigest(),
+                         "7065f2584c0bf2515ac4588c309a44aef8b301702a9c9b183bffe03fdacb9b9a")
+        for line in manifest.decode().splitlines():
+            expected,name=line.split("  ",1)
+            self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),expected)
+        self.assertEqual(subprocess.check_output([sys.executable,"-B",str(P/"cloud_embedding_quality.py"),"verify"]),
+                         (root/"summary.json").read_bytes())
+        self.assertEqual(subprocess.check_output([sys.executable,"-B",str(P/"cloud_embedding_audit.py")]),
+                         (root/"audit.json").read_bytes())
+        result=json.loads((root/"summary.json").read_bytes())
+        self.assertEqual(result["status"],"COMPLETE")
+        self.assertEqual(result["models"]["bge-m3"]["all"]["dense"]["5"]["hits"],27)
+        self.assertEqual(result["models"]["qwen3-0.6b"]["all"]["dense"]["8"]["hits"],30)
