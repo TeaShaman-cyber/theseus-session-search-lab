@@ -65,6 +65,8 @@ Do not skip layers or infer one layer from another.
 
 Accepted artifacts, ledger state, accepted-set identity, source manifest, and
 provider export watermark are authority. Neon is a rebuildable projection.
+Use the [corpus recovery handoff](corpus-recovery-handoff.md) to verify and
+restore the accepted source before preparing shard bundles.
 
 For provider-aware replacement shards, use the existing bounded source gate and
 bundle contract:
@@ -80,6 +82,29 @@ A bundle is private transport data, not public repository content.
 Separate-project blue/green on the Neon Free plan refers to data projects. A
 replacement generation belongs in a fresh target project so a near-full
 production project is not asked to hold a second full generation.
+
+Before dispatching a fresh target's first materializer workflow:
+
+- Create the issue-owned DATA project in the existing dedicated Theseus Session
+  Search organization using the governed organization-scoped Neon API. Keep
+  the existing Arcade organization key (#107); do not introduce a per-shard
+  key or interactive authorization step.
+- Read the [credential boundary](federated-serving-plane.md#credential-boundary)
+  **before** creating any SQL login. API-created roles inherit
+  `neon_superuser` and are not suitable for this purpose. Apply the exact
+  reviewed corpus migrations `sql/neon/001..009` and `011..013` to the empty
+  target in order; skip optional feedback-only `010` (see
+  [feedback storage boundary](feedback-sync.md#stores-and-failure-boundary));
+  use the existing owner role for owner-owned DDL. Create fixed LOGIN roles
+  through PostgreSQL, not the Management API. Give loader, READY marker and
+  activator only their respective SET-only capability memberships
+  (`INHERIT FALSE, SET TRUE`); give `session_search_serving` the bounded
+  reader capability. See [Arcade lifecycle](arcade-bundle-consumer.md).
+- Independently verify the exact project/branch/database, migration and
+  login/capability postconditions, connection-URI resolution and actual
+  fixed-role access. The serving login must not have direct messages/sessions
+  SELECT; the initial generation table must be empty and ACTIVE NULL.
+  A missing fixed role is a bootstrap failure, not a reason to rotate API keys.
 
 The normal data path is already source-controlled:
 
