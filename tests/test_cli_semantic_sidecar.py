@@ -31,3 +31,21 @@ class SemanticCliTest(unittest.TestCase):
         d=fixture()
         texts=[m["text"] for s in d["sessions"] for m in s["messages"]]
         self.assertEqual((len(texts),len(set(texts)),len(d["queries"])),(39,36,18))
+
+    def test_archived_cli_replay(self):
+        import hashlib
+        import json
+        import subprocess
+        root=P/"result"
+        manifest=(root/"SHA256SUMS").read_bytes()
+        self.assertEqual(hashlib.sha256(manifest).hexdigest(),
+                         "e93af8510634f89e221ce6e79e07d97fa08e07c1d1a9e2af50c4725668c24447")
+        for line in manifest.decode().splitlines():
+            expected,name=line.split("  ",1)
+            self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),expected)
+        self.assertEqual(subprocess.check_output([sys.executable,"-B",str(P/"audit.py")],timeout=90),
+                         (root/"audit.json").read_bytes())
+        d=json.loads((root/"result.json").read_bytes())
+        self.assertEqual(d["summary"]["metrics"]["all"]["semantic"]["hits"],23)
+        self.assertEqual(d["summary"]["metrics"]["all"]["anchor"]["hits"],26)
+        self.assertEqual(d["summary"]["controls"]["absent"]["semantic"]["noise"],5)

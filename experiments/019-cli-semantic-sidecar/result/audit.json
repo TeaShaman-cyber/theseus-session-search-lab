@@ -1,0 +1,178 @@
+{
+  "cases": 18,
+  "exploratory_union_complete": 12,
+  "exploratory_union_hits": 28,
+  "input_tokens": 1368,
+  "neurons": 1.4700363,
+  "occurrences": 39,
+  "paired": [
+    {
+      "anchor": 2,
+      "lang": "en",
+      "query": "lease-en",
+      "recall": 0,
+      "semantic": 2,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 2,
+      "lang": "ru",
+      "query": "lease-ru",
+      "recall": 0,
+      "semantic": 2,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 2,
+      "lang": "en",
+      "query": "cursor-en",
+      "recall": 1,
+      "semantic": 1,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 2,
+      "lang": "ru",
+      "query": "cursor-ru",
+      "recall": 0,
+      "semantic": 1,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 2,
+      "lang": "en",
+      "query": "retry-en",
+      "recall": 1,
+      "semantic": 2,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 2,
+      "lang": "ru",
+      "query": "retry-ru",
+      "recall": 0,
+      "semantic": 2,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 2,
+      "lang": "en",
+      "query": "revision-en",
+      "recall": 0,
+      "semantic": 1,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 2,
+      "lang": "ru",
+      "query": "revision-ru",
+      "recall": 0,
+      "semantic": 1,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 1,
+      "lang": "en",
+      "query": "coverage-en",
+      "recall": 0,
+      "semantic": 1,
+      "semantic_only": [
+        "coverage-b"
+      ],
+      "union": 2
+    },
+    {
+      "anchor": 1,
+      "lang": "ru",
+      "query": "coverage-ru",
+      "recall": 1,
+      "semantic": 2,
+      "semantic_only": [
+        "coverage-b"
+      ],
+      "union": 2
+    },
+    {
+      "anchor": 1,
+      "lang": "en",
+      "query": "refresh-en",
+      "recall": 1,
+      "semantic": 1,
+      "semantic_only": [],
+      "union": 1
+    },
+    {
+      "anchor": 1,
+      "lang": "ru",
+      "query": "refresh-ru",
+      "recall": 0,
+      "semantic": 1,
+      "semantic_only": [],
+      "union": 1
+    },
+    {
+      "anchor": 1,
+      "lang": "en",
+      "query": "ranking-en",
+      "recall": 0,
+      "semantic": 1,
+      "semantic_only": [],
+      "union": 1
+    },
+    {
+      "anchor": 1,
+      "lang": "ru",
+      "query": "ranking-ru",
+      "recall": 0,
+      "semantic": 1,
+      "semantic_only": [],
+      "union": 1
+    },
+    {
+      "anchor": 2,
+      "lang": "en",
+      "query": "conflict-en",
+      "recall": 1,
+      "semantic": 2,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 2,
+      "lang": "ru",
+      "query": "conflict-ru",
+      "recall": 2,
+      "semantic": 2,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 2,
+      "lang": "control",
+      "query": "exact",
+      "recall": 2,
+      "semantic": 2,
+      "semantic_only": [],
+      "union": 2
+    },
+    {
+      "anchor": 0,
+      "lang": "control",
+      "query": "absent",
+      "recall": 0,
+      "semantic": 0,
+      "semantic_only": [],
+      "union": 0
+    }
+  ],
+  "source_readbacks": 10,
+  "status": "VERIFIED"
+}
