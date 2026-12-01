@@ -48,3 +48,17 @@ class NemotronProbeTest(unittest.TestCase):
             change(r)
             with self.assertRaises(ValueError):
                 admit(r, 2)
+
+    def test_exact_archive(self):
+        import hashlib
+        import json
+        from nemotron_probe import replay
+        from nemotron_audit import audit
+        root=P/"nemotron-result"
+        manifest=(root/"SHA256SUMS").read_bytes()
+        self.assertEqual(hashlib.sha256(manifest).hexdigest(), "5a3b7eacfd6e196be16c45752ea35b4f1257b589e5ed3d78b419130e7c4993d6")
+        for line in manifest.decode().splitlines():
+            expected,name=line.split("  ",1)
+            self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),expected)
+        self.assertEqual(replay(root),json.loads((root/"summary.json").read_bytes()))
+        self.assertEqual(audit(root),json.loads((root/"audit.json").read_bytes()))
