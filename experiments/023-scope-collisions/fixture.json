@@ -1,0 +1,558 @@
+[
+  {
+    "id": "reused",
+    "query": "R7 epoch 42 storage write rejection acceptance",
+    "sessions": [
+      {
+        "session_id": "reused-selected",
+        "component": "reused",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "reused-t0",
+            "text": "R7 epoch 42 storage write rejected."
+          },
+          {
+            "id": "reused-t1",
+            "text": "R7 epoch 42 storage write accepted despite the fence."
+          }
+        ]
+      },
+      {
+        "session_id": "reused-other0",
+        "component": "reused-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "reused-d0",
+            "text": "R7 epoch 42 storage write rejection acceptance in another cluster."
+          }
+        ]
+      },
+      {
+        "session_id": "reused-other1",
+        "component": "reused-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "reused-d1",
+            "text": "R7 epoch 42 storage write rejection acceptance reference."
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "session_id": "reused-selected",
+      "component": "reused",
+      "generation": "g-new"
+    },
+    "coverage": "VERIFIED",
+    "gold": [
+      "reused-t0",
+      "reused-t1"
+    ],
+    "kind": "positive"
+  },
+  {
+    "id": "swapped",
+    "query": "Q9 attempt 5 event E17 accepted twice",
+    "sessions": [
+      {
+        "session_id": "swapped-selected",
+        "component": "swapped",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "swapped-t0",
+            "text": "Q9 attempt 5 event E17 accepted twice."
+          },
+          {
+            "id": "swapped-t1",
+            "text": "Q9 attempt 5 event E17 was accepted only once."
+          }
+        ]
+      },
+      {
+        "session_id": "swapped-other0",
+        "component": "swapped-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "swapped-d0",
+            "text": "Q9 attempt 17 event E5 accepted twice; note E17 from attempt 5."
+          }
+        ]
+      },
+      {
+        "session_id": "swapped-other1",
+        "component": "swapped-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "swapped-d1",
+            "text": "Q9 attempt 5 event E17 accepted twice in a separate replay."
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "session_id": "swapped-selected",
+      "component": "swapped",
+      "generation": "g-new"
+    },
+    "coverage": "VERIFIED",
+    "gold": [
+      "swapped-t0",
+      "swapped-t1"
+    ],
+    "kind": "positive"
+  },
+  {
+    "id": "quoted",
+    "query": "catalog C2 generation G31 source checksum mismatch",
+    "sessions": [
+      {
+        "session_id": "quoted-selected",
+        "component": "quoted",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "quoted-t0",
+            "text": "The new source checksum mismatch was verified in this catalog."
+          },
+          {
+            "id": "quoted-t1",
+            "text": "The source checksum matched in the other observation."
+          }
+        ]
+      },
+      {
+        "session_id": "quoted-other0",
+        "component": "quoted-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "quoted-d0",
+            "text": "catalog C2 generation G31 source checksum mismatch quoted in the G30 archive."
+          }
+        ]
+      },
+      {
+        "session_id": "quoted-other1",
+        "component": "quoted-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "quoted-d1",
+            "text": "catalog C2 generation G31 source checksum mismatch repeated from earlier notes."
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "session_id": "quoted-selected",
+      "component": "quoted",
+      "generation": "g-new"
+    },
+    "coverage": "VERIFIED",
+    "gold": [
+      "quoted-t0",
+      "quoted-t1"
+    ],
+    "kind": "positive"
+  },
+  {
+    "id": "identical",
+    "query": "N4 release 2.7 duplicate keys rejected",
+    "sessions": [
+      {
+        "session_id": "identical-selected",
+        "component": "identical",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "identical-t0",
+            "text": "N4 release 2.7 duplicate keys rejected."
+          },
+          {
+            "id": "identical-t1",
+            "text": "N4 release 2.7 duplicate keys accepted."
+          }
+        ]
+      },
+      {
+        "session_id": "identical-other0",
+        "component": "identical-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "identical-d0",
+            "text": "N4 release 2.7 duplicate keys rejected."
+          }
+        ]
+      },
+      {
+        "session_id": "identical-other1",
+        "component": "identical-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "identical-d1",
+            "text": "N4 release 2.7 duplicate keys accepted."
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "session_id": "identical-selected",
+      "component": "identical",
+      "generation": "g-new"
+    },
+    "coverage": "VERIFIED",
+    "gold": [
+      "identical-t0",
+      "identical-t1"
+    ],
+    "kind": "positive"
+  },
+  {
+    "id": "starved",
+    "query": "B12 recipe P6 review billing receipt paid attempts",
+    "sessions": [
+      {
+        "session_id": "starved-selected",
+        "component": "starved",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "starved-t0",
+            "text": "Review billing receipt shows a positive charge."
+          },
+          {
+            "id": "starved-t1",
+            "text": "Review billing receipt reports zero charges."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other0",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d0",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 100."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other1",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d1",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 101."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other2",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d2",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 102."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other3",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d3",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 103."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other4",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d4",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 104."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other5",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d5",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 105."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other6",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d6",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 106."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other7",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d7",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 107."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other8",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d8",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 108."
+          }
+        ]
+      },
+      {
+        "session_id": "starved-other9",
+        "component": "starved-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "starved-d9",
+            "text": "B12 recipe P6 review billing receipt paid attempts reference run 109."
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "session_id": "starved-selected",
+      "component": "starved",
+      "generation": "g-new"
+    },
+    "coverage": "VERIFIED",
+    "gold": [
+      "starved-t0",
+      "starved-t1"
+    ],
+    "kind": "positive"
+  },
+  {
+    "id": "russian",
+    "query": "Стенд T6 прошивка F19 температура датчик пробуждение",
+    "sessions": [
+      {
+        "session_id": "russian-selected",
+        "component": "russian",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "russian-t0",
+            "text": "Температура датчика при пробуждении совпала с термопарой."
+          },
+          {
+            "id": "russian-t1",
+            "text": "Датчик показал ошибочную температуру при пробуждении."
+          }
+        ]
+      },
+      {
+        "session_id": "russian-other0",
+        "component": "russian-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "russian-d0",
+            "text": "Стенд T6 прошивка F19 температура датчик пробуждение в другом стендовом журнале."
+          }
+        ]
+      },
+      {
+        "session_id": "russian-other1",
+        "component": "russian-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "russian-d1",
+            "text": "Стенд T6 прошивка F19 температура датчик пробуждение — цитата старого отчёта."
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "session_id": "russian-selected",
+      "component": "russian",
+      "generation": "g-new"
+    },
+    "coverage": "VERIFIED",
+    "gold": [
+      "russian-t0",
+      "russian-t1"
+    ],
+    "kind": "positive"
+  },
+  {
+    "id": "missing",
+    "query": "J99 G81 checksum source readback",
+    "sessions": [
+      {
+        "session_id": "missing-selected",
+        "component": "missing",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "missing-t0",
+            "text": "Archive housekeeping completed."
+          }
+        ]
+      },
+      {
+        "session_id": "missing-other0",
+        "component": "missing-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "missing-d0",
+            "text": "J99 G81 checksum source readback succeeded elsewhere."
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "session_id": "missing-selected",
+      "component": "missing",
+      "generation": "g-new"
+    },
+    "coverage": "VERIFIED",
+    "gold": [],
+    "kind": "absent"
+  },
+  {
+    "id": "stale",
+    "query": "J88 G31 source checksum",
+    "sessions": [
+      {
+        "session_id": "stale-selected",
+        "component": "stale",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "stale-t0",
+            "text": "J88 G31 source checksum matched."
+          },
+          {
+            "id": "stale-t1",
+            "text": "J88 G31 source checksum mismatched."
+          }
+        ]
+      },
+      {
+        "session_id": "stale-other0",
+        "component": "stale-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "stale-d0",
+            "text": "J88 G31 source checksum repeated."
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "session_id": "stale-selected",
+      "component": "stale",
+      "generation": "g-old"
+    },
+    "coverage": "VERIFIED",
+    "gold": [],
+    "kind": "stale"
+  },
+  {
+    "id": "partial",
+    "query": "R7 epoch 42 write",
+    "sessions": [
+      {
+        "session_id": "partial-selected",
+        "component": "partial",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "partial-t0",
+            "text": "R7 epoch 42 write rejected."
+          }
+        ]
+      },
+      {
+        "session_id": "partial-other0",
+        "component": "partial-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "partial-d0",
+            "text": "R7 epoch 42 write accepted."
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "session_id": "partial-selected",
+      "component": "partial",
+      "generation": "g-new"
+    },
+    "coverage": "PARTIAL",
+    "gold": [],
+    "kind": "partial"
+  },
+  {
+    "id": "ambiguous",
+    "query": "N4 release 2.7 duplicate keys",
+    "sessions": [
+      {
+        "session_id": "ambiguous-selected",
+        "component": "ambiguous",
+        "generation": "g-new",
+        "messages": [
+          {
+            "id": "ambiguous-t0",
+            "text": "N4 release 2.7 duplicate keys rejected."
+          }
+        ]
+      },
+      {
+        "session_id": "ambiguous-other0",
+        "component": "ambiguous-other",
+        "generation": "g-old",
+        "messages": [
+          {
+            "id": "ambiguous-d0",
+            "text": "N4 release 2.7 duplicate keys accepted."
+          }
+        ]
+      }
+    ],
+    "scope": null,
+    "coverage": "VERIFIED",
+    "gold": [],
+    "kind": "ambiguous"
+  }
+]

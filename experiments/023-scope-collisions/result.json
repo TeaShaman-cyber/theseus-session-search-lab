@@ -1,0 +1,646 @@
+{
+  "cases": [
+    {
+      "cross_session_exact_groups": 0,
+      "direct_browse": {
+        "bytes": 88,
+        "complete": true,
+        "ids": [
+          "reused-t0",
+          "reused-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "reused-d1",
+        "reused-d0",
+        "reused-t0",
+        "reused-t1"
+      ],
+      "id": "reused",
+      "kind": "positive",
+      "literal": {
+        "bytes": 158,
+        "complete": false,
+        "ids": [
+          "reused-d1",
+          "reused-d0",
+          "reused-t0"
+        ],
+        "readback_count": 3,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 2
+      },
+      "native": {
+        "bytes": 88,
+        "complete": true,
+        "ids": [
+          "reused-t0",
+          "reused-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "scope_state": "VERIFIED",
+      "typed_post": {
+        "bytes": 88,
+        "complete": true,
+        "ids": [
+          "reused-t0",
+          "reused-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      }
+    },
+    {
+      "cross_session_exact_groups": 0,
+      "direct_browse": {
+        "bytes": 84,
+        "complete": true,
+        "ids": [
+          "swapped-t0",
+          "swapped-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "swapped-t0",
+        "swapped-d0",
+        "swapped-d1",
+        "swapped-t1"
+      ],
+      "id": "swapped",
+      "kind": "positive",
+      "literal": {
+        "bytes": 160,
+        "complete": false,
+        "ids": [
+          "swapped-t0",
+          "swapped-d0",
+          "swapped-d1"
+        ],
+        "readback_count": 3,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 2
+      },
+      "native": {
+        "bytes": 84,
+        "complete": true,
+        "ids": [
+          "swapped-t0",
+          "swapped-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "scope_state": "VERIFIED",
+      "typed_post": {
+        "bytes": 84,
+        "complete": true,
+        "ids": [
+          "swapped-t0",
+          "swapped-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      }
+    },
+    {
+      "cross_session_exact_groups": 0,
+      "direct_browse": {
+        "bytes": 115,
+        "complete": true,
+        "ids": [
+          "quoted-t0",
+          "quoted-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "quoted-d1",
+        "quoted-d0",
+        "quoted-t0",
+        "quoted-t1"
+      ],
+      "id": "quoted",
+      "kind": "positive",
+      "literal": {
+        "bytes": 156,
+        "complete": false,
+        "ids": [
+          "quoted-d1",
+          "quoted-d0"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 2
+      },
+      "native": {
+        "bytes": 115,
+        "complete": true,
+        "ids": [
+          "quoted-t0",
+          "quoted-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "scope_state": "VERIFIED",
+      "typed_post": {
+        "bytes": 115,
+        "complete": true,
+        "ids": [
+          "quoted-t0",
+          "quoted-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      }
+    },
+    {
+      "cross_session_exact_groups": 2,
+      "direct_browse": {
+        "bytes": 78,
+        "complete": true,
+        "ids": [
+          "identical-t0",
+          "identical-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "identical-t0",
+        "identical-d0",
+        "identical-d1",
+        "identical-t1"
+      ],
+      "id": "identical",
+      "kind": "positive",
+      "literal": {
+        "bytes": 117,
+        "complete": false,
+        "ids": [
+          "identical-t0",
+          "identical-d0",
+          "identical-d1"
+        ],
+        "readback_count": 3,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 2
+      },
+      "native": {
+        "bytes": 78,
+        "complete": true,
+        "ids": [
+          "identical-t0",
+          "identical-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "scope_state": "VERIFIED",
+      "typed_post": {
+        "bytes": 78,
+        "complete": true,
+        "ids": [
+          "identical-t0",
+          "identical-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      }
+    },
+    {
+      "cross_session_exact_groups": 0,
+      "direct_browse": {
+        "bytes": 91,
+        "complete": true,
+        "ids": [
+          "starved-t0",
+          "starved-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "starved-d0",
+        "starved-d1",
+        "starved-d2",
+        "starved-d3",
+        "starved-d4",
+        "starved-d5",
+        "starved-d6",
+        "starved-d7"
+      ],
+      "id": "starved",
+      "kind": "positive",
+      "literal": {
+        "bytes": 207,
+        "complete": false,
+        "ids": [
+          "starved-d0",
+          "starved-d1",
+          "starved-d2"
+        ],
+        "readback_count": 3,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 3
+      },
+      "native": {
+        "bytes": 91,
+        "complete": true,
+        "ids": [
+          "starved-t1",
+          "starved-t0"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "scope_state": "VERIFIED",
+      "typed_post": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "SCOPE_NOT_OBSERVED",
+        "wrong_scope": 0
+      }
+    },
+    {
+      "cross_session_exact_groups": 0,
+      "direct_browse": {
+        "bytes": 207,
+        "complete": true,
+        "ids": [
+          "russian-t0",
+          "russian-t1"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "russian-d1",
+        "russian-d0",
+        "russian-t1",
+        "russian-t0"
+      ],
+      "id": "russian",
+      "kind": "positive",
+      "literal": {
+        "bytes": 283,
+        "complete": false,
+        "ids": [
+          "russian-d1",
+          "russian-d0"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 2
+      },
+      "native": {
+        "bytes": 207,
+        "complete": true,
+        "ids": [
+          "russian-t1",
+          "russian-t0"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "scope_state": "VERIFIED",
+      "typed_post": {
+        "bytes": 207,
+        "complete": true,
+        "ids": [
+          "russian-t1",
+          "russian-t0"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      }
+    },
+    {
+      "cross_session_exact_groups": 0,
+      "direct_browse": {
+        "bytes": 31,
+        "complete": false,
+        "ids": [
+          "missing-t0"
+        ],
+        "readback_count": 1,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "missing-d0"
+      ],
+      "id": "missing",
+      "kind": "absent",
+      "literal": {
+        "bytes": 53,
+        "complete": false,
+        "ids": [
+          "missing-d0"
+        ],
+        "readback_count": 1,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 1
+      },
+      "native": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "SCOPE_NOT_OBSERVED",
+        "wrong_scope": 0
+      },
+      "scope_state": "VERIFIED",
+      "typed_post": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "SCOPE_NOT_OBSERVED",
+        "wrong_scope": 0
+      }
+    },
+    {
+      "cross_session_exact_groups": 0,
+      "direct_browse": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "STALE",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "stale-t0",
+        "stale-d0",
+        "stale-t1"
+      ],
+      "id": "stale",
+      "kind": "stale",
+      "literal": {
+        "bytes": 100,
+        "complete": false,
+        "ids": [
+          "stale-t0",
+          "stale-d0",
+          "stale-t1"
+        ],
+        "readback_count": 3,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "native": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "STALE",
+        "wrong_scope": 0
+      },
+      "scope_state": "STALE",
+      "typed_post": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "STALE",
+        "wrong_scope": 0
+      }
+    },
+    {
+      "cross_session_exact_groups": 0,
+      "direct_browse": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "PARTIAL",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "partial-d0",
+        "partial-t0"
+      ],
+      "id": "partial",
+      "kind": "partial",
+      "literal": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "PARTIAL",
+        "wrong_scope": 0
+      },
+      "native": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "PARTIAL",
+        "wrong_scope": 0
+      },
+      "scope_state": "PARTIAL",
+      "typed_post": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "PARTIAL",
+        "wrong_scope": 0
+      }
+    },
+    {
+      "cross_session_exact_groups": 0,
+      "direct_browse": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "UNRESOLVED",
+        "wrong_scope": 0
+      },
+      "global_ids": [
+        "ambiguous-d0",
+        "ambiguous-t0"
+      ],
+      "id": "ambiguous",
+      "kind": "ambiguous",
+      "literal": {
+        "bytes": 78,
+        "complete": false,
+        "ids": [
+          "ambiguous-d0",
+          "ambiguous-t0"
+        ],
+        "readback_count": 2,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "DISCOVERY",
+        "wrong_scope": 0
+      },
+      "native": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "UNRESOLVED",
+        "wrong_scope": 0
+      },
+      "scope_state": "UNRESOLVED",
+      "typed_post": {
+        "bytes": 0,
+        "complete": false,
+        "ids": [],
+        "readback_count": 0,
+        "relation": "UNADJUDICATED",
+        "source_readback": true,
+        "status": "UNRESOLVED",
+        "wrong_scope": 0
+      }
+    }
+  ],
+  "metrics": {
+    "direct_browse": {
+      "absent_candidates": 1,
+      "complete": 6,
+      "positive": 6,
+      "positive_bytes": 663,
+      "source_readback": true,
+      "source_readback_count": 13,
+      "unresolved_candidates": 0,
+      "wrong_scope": 0
+    },
+    "literal": {
+      "absent_candidates": 1,
+      "complete": 0,
+      "positive": 6,
+      "positive_bytes": 1081,
+      "source_readback": true,
+      "source_readback_count": 22,
+      "unresolved_candidates": 5,
+      "wrong_scope": 14
+    },
+    "native": {
+      "absent_candidates": 0,
+      "complete": 6,
+      "positive": 6,
+      "positive_bytes": 663,
+      "source_readback": true,
+      "source_readback_count": 12,
+      "unresolved_candidates": 0,
+      "wrong_scope": 0
+    },
+    "typed_post": {
+      "absent_candidates": 0,
+      "complete": 5,
+      "positive": 6,
+      "positive_bytes": 572,
+      "source_readback": true,
+      "source_readback_count": 10,
+      "unresolved_candidates": 0,
+      "wrong_scope": 0
+    }
+  }
+}
