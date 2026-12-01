@@ -1,0 +1,1490 @@
+{
+  "azure_bilingual": {
+    "language": {
+      "en": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 6,
+          "complete": 2,
+          "contradiction": 4,
+          "hard": 4,
+          "noise": 15,
+          "positive": 8,
+          "support": 5
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 10,
+          "complete": 3,
+          "contradiction": 4,
+          "hard": 7,
+          "noise": 29,
+          "positive": 8,
+          "support": 7
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 16,
+          "complete": 3,
+          "contradiction": 4,
+          "hard": 10,
+          "noise": 53,
+          "positive": 8,
+          "support": 7
+        }
+      },
+      "ru": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 6,
+          "complete": 2,
+          "contradiction": 4,
+          "hard": 2,
+          "noise": 16,
+          "positive": 8,
+          "support": 4
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 10,
+          "complete": 3,
+          "contradiction": 5,
+          "hard": 5,
+          "noise": 30,
+          "positive": 8,
+          "support": 5
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 16,
+          "complete": 6,
+          "contradiction": 7,
+          "hard": 8,
+          "noise": 50,
+          "positive": 8,
+          "support": 7
+        }
+      }
+    },
+    "metrics": {
+      "3": {
+        "absent": 4,
+        "absent_hits": 12,
+        "complete": 4,
+        "contradiction": 8,
+        "hard": 6,
+        "noise": 31,
+        "positive": 16,
+        "support": 9
+      },
+      "5": {
+        "absent": 4,
+        "absent_hits": 20,
+        "complete": 6,
+        "contradiction": 9,
+        "hard": 12,
+        "noise": 59,
+        "positive": 16,
+        "support": 12
+      },
+      "8": {
+        "absent": 4,
+        "absent_hits": 32,
+        "complete": 9,
+        "contradiction": 11,
+        "hard": 18,
+        "noise": 103,
+        "positive": 16,
+        "support": 14
+      }
+    },
+    "orders": {
+      "backup-en": [
+        "backup-a",
+        "index-a",
+        "backup-c",
+        "schema-d",
+        "parser-b",
+        "thermal-e",
+        "schema-a",
+        "thermal-d"
+      ],
+      "backup-ru": [
+        "schema-a",
+        "schema-d",
+        "budget-a",
+        "index-a",
+        "backup-d",
+        "thermal-e",
+        "backup-a",
+        "backup-b"
+      ],
+      "budget-en": [
+        "budget-a",
+        "schema-b",
+        "budget-c",
+        "queue-d",
+        "budget-e",
+        "index-a",
+        "backup-a",
+        "lease-a"
+      ],
+      "budget-ru": [
+        "budget-b",
+        "queue-b",
+        "queue-a",
+        "queue-e",
+        "backup-b",
+        "index-b",
+        "budget-a",
+        "schema-b"
+      ],
+      "index-en": [
+        "index-b",
+        "thermal-b",
+        "index-a",
+        "thermal-a",
+        "backup-a",
+        "thermal-d",
+        "index-c",
+        "parser-d"
+      ],
+      "index-ru": [
+        "thermal-a",
+        "thermal-b",
+        "backup-a",
+        "index-a",
+        "budget-b",
+        "index-b",
+        "thermal-d",
+        "thermal-e"
+      ],
+      "lease-en": [
+        "lease-b",
+        "queue-a",
+        "index-b",
+        "parser-b",
+        "index-a",
+        "index-c",
+        "thermal-d",
+        "thermal-e"
+      ],
+      "lease-ru": [
+        "index-a",
+        "lease-b",
+        "lease-c",
+        "parser-b",
+        "queue-b",
+        "thermal-d",
+        "budget-a",
+        "parser-d"
+      ],
+      "missing-one-en": [
+        "budget-e",
+        "index-b",
+        "lease-d",
+        "parser-a",
+        "thermal-a",
+        "thermal-e",
+        "queue-b",
+        "queue-e"
+      ],
+      "missing-one-ru": [
+        "index-b",
+        "lease-d",
+        "backup-e",
+        "parser-c",
+        "thermal-a",
+        "thermal-e",
+        "queue-b",
+        "budget-e"
+      ],
+      "missing-two-en": [
+        "queue-b",
+        "thermal-b",
+        "lease-c",
+        "backup-a",
+        "queue-e",
+        "thermal-c",
+        "thermal-a",
+        "index-b"
+      ],
+      "missing-two-ru": [
+        "backup-a",
+        "thermal-b",
+        "thermal-a",
+        "queue-b",
+        "schema-e",
+        "lease-c",
+        "queue-e",
+        "index-b"
+      ],
+      "parser-en": [
+        "parser-b",
+        "queue-b",
+        "backup-b",
+        "parser-a",
+        "parser-c",
+        "schema-b",
+        "index-a",
+        "lease-b"
+      ],
+      "parser-ru": [
+        "parser-a",
+        "parser-b",
+        "lease-a",
+        "queue-b",
+        "backup-b",
+        "schema-e",
+        "lease-b",
+        "schema-b"
+      ],
+      "queue-en": [
+        "queue-a",
+        "queue-b",
+        "index-b",
+        "parser-b",
+        "index-a",
+        "queue-c",
+        "backup-a",
+        "parser-d"
+      ],
+      "queue-ru": [
+        "queue-a",
+        "queue-b",
+        "index-a",
+        "queue-c",
+        "index-b",
+        "queue-d",
+        "lease-a",
+        "schema-e"
+      ],
+      "schema-en": [
+        "lease-a",
+        "schema-e",
+        "backup-a",
+        "backup-d",
+        "schema-a",
+        "thermal-b",
+        "schema-c",
+        "thermal-d"
+      ],
+      "schema-ru": [
+        "backup-d",
+        "schema-a",
+        "budget-a",
+        "thermal-b",
+        "backup-a",
+        "thermal-d",
+        "lease-e",
+        "schema-e"
+      ],
+      "thermal-en": [
+        "thermal-a",
+        "thermal-d",
+        "index-a",
+        "thermal-e",
+        "lease-a",
+        "queue-b",
+        "budget-a",
+        "parser-d"
+      ],
+      "thermal-ru": [
+        "backup-b",
+        "thermal-e",
+        "thermal-a",
+        "thermal-b",
+        "thermal-c",
+        "thermal-d",
+        "parser-d",
+        "schema-e"
+      ]
+    }
+  },
+  "azure_only": {
+    "language": {
+      "en": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 1,
+          "complete": 0,
+          "contradiction": 1,
+          "hard": 1,
+          "noise": 21,
+          "positive": 8,
+          "support": 2
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 1,
+          "complete": 0,
+          "contradiction": 2,
+          "hard": 1,
+          "noise": 36,
+          "positive": 8,
+          "support": 2
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 1,
+          "complete": 0,
+          "contradiction": 4,
+          "hard": 4,
+          "noise": 52,
+          "positive": 8,
+          "support": 2
+        }
+      },
+      "ru": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 6,
+          "complete": 0,
+          "contradiction": 3,
+          "hard": 4,
+          "noise": 18,
+          "positive": 8,
+          "support": 3
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 10,
+          "complete": 0,
+          "contradiction": 3,
+          "hard": 7,
+          "noise": 32,
+          "positive": 8,
+          "support": 5
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 16,
+          "complete": 0,
+          "contradiction": 3,
+          "hard": 10,
+          "noise": 56,
+          "positive": 8,
+          "support": 5
+        }
+      }
+    },
+    "metrics": {
+      "3": {
+        "absent": 4,
+        "absent_hits": 7,
+        "complete": 0,
+        "contradiction": 4,
+        "hard": 5,
+        "noise": 39,
+        "positive": 16,
+        "support": 5
+      },
+      "5": {
+        "absent": 4,
+        "absent_hits": 11,
+        "complete": 0,
+        "contradiction": 5,
+        "hard": 8,
+        "noise": 68,
+        "positive": 16,
+        "support": 7
+      },
+      "8": {
+        "absent": 4,
+        "absent_hits": 17,
+        "complete": 0,
+        "contradiction": 7,
+        "hard": 14,
+        "noise": 108,
+        "positive": 16,
+        "support": 7
+      }
+    },
+    "orders": {
+      "backup-en": [
+        "index-a",
+        "schema-d",
+        "parser-b",
+        "thermal-d",
+        "parser-d",
+        "backup-d",
+        "backup-b",
+        "lease-a"
+      ],
+      "backup-ru": [
+        "schema-a",
+        "budget-a",
+        "thermal-e",
+        "backup-a",
+        "index-b",
+        "lease-c",
+        "backup-c",
+        "backup-e"
+      ],
+      "budget-en": [
+        "schema-b",
+        "queue-d",
+        "index-a",
+        "lease-a",
+        "budget-b",
+        "queue-a"
+      ],
+      "budget-ru": [
+        "queue-b",
+        "queue-e",
+        "index-b",
+        "budget-a",
+        "lease-b",
+        "budget-e",
+        "thermal-a",
+        "backup-a"
+      ],
+      "index-en": [
+        "thermal-b",
+        "index-a",
+        "thermal-d",
+        "parser-d",
+        "backup-b",
+        "parser-b"
+      ],
+      "index-ru": [
+        "thermal-a",
+        "backup-a",
+        "index-b",
+        "thermal-e",
+        "queue-b",
+        "budget-e",
+        "queue-e",
+        "schema-e"
+      ],
+      "lease-en": [
+        "queue-a",
+        "parser-b",
+        "index-a",
+        "thermal-d",
+        "parser-d",
+        "backup-b",
+        "schema-d",
+        "lease-e"
+      ],
+      "lease-ru": [
+        "lease-b",
+        "lease-c",
+        "queue-b",
+        "budget-a",
+        "schema-e",
+        "thermal-a",
+        "index-b",
+        "backup-a"
+      ],
+      "missing-one-en": [],
+      "missing-one-ru": [
+        "index-b",
+        "lease-d",
+        "backup-e",
+        "parser-c",
+        "thermal-a",
+        "thermal-e",
+        "queue-b",
+        "budget-e"
+      ],
+      "missing-two-en": [
+        "thermal-b"
+      ],
+      "missing-two-ru": [
+        "backup-a",
+        "thermal-a",
+        "queue-b",
+        "schema-e",
+        "lease-c",
+        "queue-e",
+        "index-b",
+        "lease-b"
+      ],
+      "parser-en": [
+        "parser-b",
+        "backup-b",
+        "schema-b",
+        "index-a",
+        "thermal-d",
+        "parser-d",
+        "lease-a",
+        "schema-d"
+      ],
+      "parser-ru": [
+        "parser-a",
+        "queue-b",
+        "schema-e",
+        "lease-b",
+        "parser-c",
+        "thermal-a",
+        "index-b",
+        "thermal-e"
+      ],
+      "queue-en": [
+        "queue-a",
+        "parser-b",
+        "index-a",
+        "parser-d",
+        "lease-a",
+        "schema-d",
+        "lease-e",
+        "schema-b"
+      ],
+      "queue-ru": [
+        "queue-b",
+        "queue-c",
+        "index-b",
+        "schema-e",
+        "queue-e",
+        "backup-e",
+        "parser-c",
+        "thermal-a"
+      ],
+      "schema-en": [
+        "lease-a",
+        "backup-d",
+        "thermal-b",
+        "thermal-d",
+        "lease-e",
+        "index-a"
+      ],
+      "schema-ru": [
+        "schema-a",
+        "budget-a",
+        "backup-a",
+        "schema-e",
+        "thermal-a",
+        "index-b",
+        "lease-c",
+        "thermal-e"
+      ],
+      "thermal-en": [
+        "thermal-d",
+        "index-a",
+        "lease-a",
+        "parser-d",
+        "backup-b",
+        "parser-b",
+        "thermal-b",
+        "lease-e"
+      ],
+      "thermal-ru": [
+        "thermal-e",
+        "thermal-a",
+        "thermal-c",
+        "schema-e",
+        "queue-b",
+        "budget-a",
+        "parser-a",
+        "index-b"
+      ]
+    }
+  },
+  "harrier06_azure_bilingual": {
+    "language": {
+      "en": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 6,
+          "complete": 3,
+          "contradiction": 4,
+          "hard": 9,
+          "noise": 13,
+          "positive": 8,
+          "support": 7
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 10,
+          "complete": 3,
+          "contradiction": 4,
+          "hard": 13,
+          "noise": 29,
+          "positive": 8,
+          "support": 7
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 16,
+          "complete": 7,
+          "contradiction": 8,
+          "hard": 13,
+          "noise": 49,
+          "positive": 8,
+          "support": 7
+        }
+      },
+      "ru": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 6,
+          "complete": 5,
+          "contradiction": 6,
+          "hard": 4,
+          "noise": 12,
+          "positive": 8,
+          "support": 6
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 10,
+          "complete": 8,
+          "contradiction": 8,
+          "hard": 9,
+          "noise": 24,
+          "positive": 8,
+          "support": 8
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 16,
+          "complete": 8,
+          "contradiction": 8,
+          "hard": 10,
+          "noise": 48,
+          "positive": 8,
+          "support": 8
+        }
+      }
+    },
+    "metrics": {
+      "3": {
+        "absent": 4,
+        "absent_hits": 12,
+        "complete": 8,
+        "contradiction": 10,
+        "hard": 13,
+        "noise": 25,
+        "positive": 16,
+        "support": 13
+      },
+      "5": {
+        "absent": 4,
+        "absent_hits": 20,
+        "complete": 11,
+        "contradiction": 12,
+        "hard": 22,
+        "noise": 53,
+        "positive": 16,
+        "support": 15
+      },
+      "8": {
+        "absent": 4,
+        "absent_hits": 32,
+        "complete": 15,
+        "contradiction": 16,
+        "hard": 23,
+        "noise": 97,
+        "positive": 16,
+        "support": 15
+      }
+    },
+    "orders": {
+      "backup-en": [
+        "backup-a",
+        "backup-c",
+        "index-a",
+        "schema-a",
+        "lease-b",
+        "schema-d",
+        "backup-b",
+        "parser-b"
+      ],
+      "backup-ru": [
+        "schema-d",
+        "backup-d",
+        "index-a",
+        "backup-b",
+        "backup-a",
+        "schema-a",
+        "schema-b",
+        "budget-a"
+      ],
+      "budget-en": [
+        "budget-a",
+        "budget-c",
+        "budget-e",
+        "backup-a",
+        "schema-b",
+        "budget-b",
+        "queue-b",
+        "queue-d"
+      ],
+      "budget-ru": [
+        "budget-b",
+        "queue-a",
+        "budget-a",
+        "budget-d",
+        "queue-b",
+        "queue-e",
+        "backup-b",
+        "lease-a"
+      ],
+      "index-en": [
+        "index-b",
+        "index-a",
+        "index-c",
+        "backup-a",
+        "thermal-b",
+        "queue-b",
+        "thermal-a",
+        "lease-b"
+      ],
+      "index-ru": [
+        "index-a",
+        "index-b",
+        "thermal-a",
+        "parser-b",
+        "thermal-b",
+        "backup-a",
+        "lease-a",
+        "index-d"
+      ],
+      "lease-en": [
+        "lease-b",
+        "lease-c",
+        "queue-a",
+        "index-b",
+        "lease-d",
+        "backup-a",
+        "parser-b",
+        "index-a"
+      ],
+      "lease-ru": [
+        "lease-b",
+        "lease-c",
+        "parser-b",
+        "index-a",
+        "lease-a",
+        "schema-b",
+        "queue-a",
+        "queue-b"
+      ],
+      "missing-one-en": [
+        "index-b",
+        "parser-a",
+        "queue-b",
+        "backup-a",
+        "budget-e",
+        "lease-d",
+        "parser-b",
+        "thermal-a"
+      ],
+      "missing-one-ru": [
+        "index-b",
+        "parser-b",
+        "index-a",
+        "lease-d",
+        "backup-e",
+        "schema-d",
+        "parser-c",
+        "parser-d"
+      ],
+      "missing-two-en": [
+        "queue-b",
+        "backup-a",
+        "index-b",
+        "thermal-b",
+        "lease-c",
+        "lease-b",
+        "index-c",
+        "queue-e"
+      ],
+      "missing-two-ru": [
+        "backup-a",
+        "backup-b",
+        "index-a",
+        "thermal-b",
+        "schema-b",
+        "thermal-a",
+        "parser-b",
+        "queue-b"
+      ],
+      "parser-en": [
+        "queue-b",
+        "parser-a",
+        "parser-b",
+        "parser-c",
+        "lease-b",
+        "backup-b",
+        "index-b",
+        "schema-b"
+      ],
+      "parser-ru": [
+        "parser-b",
+        "parser-a",
+        "lease-a",
+        "schema-b",
+        "parser-d",
+        "index-a",
+        "queue-b",
+        "backup-b"
+      ],
+      "queue-en": [
+        "queue-a",
+        "queue-b",
+        "queue-c",
+        "backup-a",
+        "index-b",
+        "lease-b",
+        "parser-b",
+        "index-a"
+      ],
+      "queue-ru": [
+        "queue-a",
+        "index-a",
+        "queue-c",
+        "queue-b",
+        "queue-d",
+        "lease-a",
+        "index-b",
+        "parser-b"
+      ],
+      "schema-en": [
+        "schema-a",
+        "schema-e",
+        "backup-a",
+        "schema-c",
+        "lease-a",
+        "backup-d",
+        "backup-c",
+        "schema-b"
+      ],
+      "schema-ru": [
+        "schema-a",
+        "backup-d",
+        "schema-b",
+        "index-a",
+        "budget-a",
+        "lease-a",
+        "backup-b",
+        "thermal-b"
+      ],
+      "thermal-en": [
+        "thermal-a",
+        "thermal-d",
+        "thermal-e",
+        "thermal-c",
+        "index-a",
+        "thermal-b",
+        "lease-a",
+        "backup-a"
+      ],
+      "thermal-ru": [
+        "thermal-b",
+        "thermal-a",
+        "thermal-d",
+        "thermal-e",
+        "thermal-c",
+        "backup-b",
+        "lease-e",
+        "index-d"
+      ]
+    }
+  },
+  "nemotron_azure_bilingual": {
+    "language": {
+      "en": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 6,
+          "complete": 3,
+          "contradiction": 4,
+          "hard": 10,
+          "noise": 13,
+          "positive": 8,
+          "support": 7
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 10,
+          "complete": 6,
+          "contradiction": 7,
+          "hard": 11,
+          "noise": 26,
+          "positive": 8,
+          "support": 7
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 16,
+          "complete": 8,
+          "contradiction": 8,
+          "hard": 17,
+          "noise": 48,
+          "positive": 8,
+          "support": 8
+        }
+      },
+      "ru": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 6,
+          "complete": 5,
+          "contradiction": 6,
+          "hard": 5,
+          "noise": 11,
+          "positive": 8,
+          "support": 7
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 10,
+          "complete": 7,
+          "contradiction": 7,
+          "hard": 13,
+          "noise": 25,
+          "positive": 8,
+          "support": 8
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 16,
+          "complete": 8,
+          "contradiction": 8,
+          "hard": 17,
+          "noise": 48,
+          "positive": 8,
+          "support": 8
+        }
+      }
+    },
+    "metrics": {
+      "3": {
+        "absent": 4,
+        "absent_hits": 12,
+        "complete": 8,
+        "contradiction": 10,
+        "hard": 15,
+        "noise": 24,
+        "positive": 16,
+        "support": 14
+      },
+      "5": {
+        "absent": 4,
+        "absent_hits": 20,
+        "complete": 13,
+        "contradiction": 14,
+        "hard": 24,
+        "noise": 51,
+        "positive": 16,
+        "support": 15
+      },
+      "8": {
+        "absent": 4,
+        "absent_hits": 32,
+        "complete": 16,
+        "contradiction": 16,
+        "hard": 34,
+        "noise": 96,
+        "positive": 16,
+        "support": 16
+      }
+    },
+    "orders": {
+      "backup-en": [
+        "backup-a",
+        "backup-c",
+        "schema-a",
+        "index-a",
+        "backup-b",
+        "schema-d",
+        "backup-d",
+        "parser-b"
+      ],
+      "backup-ru": [
+        "schema-a",
+        "backup-a",
+        "backup-d",
+        "backup-b",
+        "backup-c",
+        "schema-d",
+        "budget-a",
+        "backup-e"
+      ],
+      "budget-en": [
+        "budget-a",
+        "budget-c",
+        "budget-e",
+        "schema-b",
+        "budget-b",
+        "queue-a",
+        "queue-d",
+        "index-a"
+      ],
+      "budget-ru": [
+        "budget-b",
+        "budget-a",
+        "queue-a",
+        "queue-b",
+        "budget-c",
+        "budget-d",
+        "queue-e",
+        "backup-b"
+      ],
+      "index-en": [
+        "index-b",
+        "index-a",
+        "backup-a",
+        "index-c",
+        "thermal-b",
+        "thermal-a",
+        "lease-b",
+        "backup-b"
+      ],
+      "index-ru": [
+        "index-a",
+        "index-b",
+        "backup-a",
+        "thermal-a",
+        "thermal-b",
+        "index-c",
+        "lease-b",
+        "backup-b"
+      ],
+      "lease-en": [
+        "lease-b",
+        "index-a",
+        "lease-c",
+        "queue-a",
+        "index-b",
+        "lease-a",
+        "lease-d",
+        "parser-b"
+      ],
+      "lease-ru": [
+        "lease-b",
+        "lease-c",
+        "index-a",
+        "lease-a",
+        "lease-d",
+        "parser-b",
+        "queue-a",
+        "queue-b"
+      ],
+      "missing-one-en": [
+        "parser-a",
+        "lease-d",
+        "index-b",
+        "budget-e",
+        "queue-a",
+        "lease-b",
+        "lease-c",
+        "thermal-a"
+      ],
+      "missing-one-ru": [
+        "index-a",
+        "index-b",
+        "backup-d",
+        "lease-d",
+        "backup-e",
+        "queue-a",
+        "parser-c",
+        "parser-d"
+      ],
+      "missing-two-en": [
+        "backup-a",
+        "queue-b",
+        "index-b",
+        "backup-b",
+        "thermal-b",
+        "lease-c",
+        "lease-b",
+        "backup-d"
+      ],
+      "missing-two-ru": [
+        "backup-a",
+        "index-b",
+        "backup-b",
+        "thermal-b",
+        "backup-d",
+        "thermal-a",
+        "index-a",
+        "queue-b"
+      ],
+      "parser-en": [
+        "parser-b",
+        "parser-a",
+        "parser-c",
+        "queue-b",
+        "backup-b",
+        "parser-d",
+        "lease-a",
+        "schema-b"
+      ],
+      "parser-ru": [
+        "parser-a",
+        "parser-b",
+        "lease-a",
+        "queue-b",
+        "parser-c",
+        "parser-d",
+        "backup-b",
+        "queue-c"
+      ],
+      "queue-en": [
+        "queue-a",
+        "queue-b",
+        "queue-c",
+        "parser-b",
+        "index-b",
+        "queue-e",
+        "index-a",
+        "queue-d"
+      ],
+      "queue-ru": [
+        "queue-a",
+        "queue-b",
+        "queue-c",
+        "queue-d",
+        "lease-a",
+        "index-a",
+        "index-b",
+        "parser-b"
+      ],
+      "schema-en": [
+        "schema-a",
+        "schema-e",
+        "schema-c",
+        "backup-a",
+        "lease-a",
+        "schema-b",
+        "backup-c",
+        "backup-d"
+      ],
+      "schema-ru": [
+        "schema-a",
+        "backup-a",
+        "schema-e",
+        "backup-d",
+        "schema-c",
+        "budget-a",
+        "schema-b",
+        "backup-c"
+      ],
+      "thermal-en": [
+        "thermal-a",
+        "thermal-d",
+        "thermal-e",
+        "thermal-b",
+        "index-a",
+        "thermal-c",
+        "lease-a",
+        "lease-c"
+      ],
+      "thermal-ru": [
+        "thermal-b",
+        "thermal-a",
+        "thermal-e",
+        "thermal-d",
+        "thermal-c",
+        "backup-b",
+        "backup-d",
+        "parser-b"
+      ]
+    }
+  },
+  "qwen4_azure_bilingual": {
+    "language": {
+      "en": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 6,
+          "complete": 3,
+          "contradiction": 4,
+          "hard": 9,
+          "noise": 13,
+          "positive": 8,
+          "support": 7
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 10,
+          "complete": 6,
+          "contradiction": 7,
+          "hard": 11,
+          "noise": 26,
+          "positive": 8,
+          "support": 7
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 16,
+          "complete": 8,
+          "contradiction": 8,
+          "hard": 16,
+          "noise": 48,
+          "positive": 8,
+          "support": 8
+        }
+      },
+      "ru": {
+        "3": {
+          "absent": 2,
+          "absent_hits": 6,
+          "complete": 6,
+          "contradiction": 7,
+          "hard": 3,
+          "noise": 10,
+          "positive": 8,
+          "support": 7
+        },
+        "5": {
+          "absent": 2,
+          "absent_hits": 10,
+          "complete": 7,
+          "contradiction": 7,
+          "hard": 10,
+          "noise": 25,
+          "positive": 8,
+          "support": 8
+        },
+        "8": {
+          "absent": 2,
+          "absent_hits": 16,
+          "complete": 8,
+          "contradiction": 8,
+          "hard": 16,
+          "noise": 48,
+          "positive": 8,
+          "support": 8
+        }
+      }
+    },
+    "metrics": {
+      "3": {
+        "absent": 4,
+        "absent_hits": 12,
+        "complete": 9,
+        "contradiction": 11,
+        "hard": 12,
+        "noise": 23,
+        "positive": 16,
+        "support": 14
+      },
+      "5": {
+        "absent": 4,
+        "absent_hits": 20,
+        "complete": 13,
+        "contradiction": 14,
+        "hard": 21,
+        "noise": 51,
+        "positive": 16,
+        "support": 15
+      },
+      "8": {
+        "absent": 4,
+        "absent_hits": 32,
+        "complete": 16,
+        "contradiction": 16,
+        "hard": 32,
+        "noise": 96,
+        "positive": 16,
+        "support": 16
+      }
+    },
+    "orders": {
+      "backup-en": [
+        "backup-a",
+        "backup-c",
+        "index-a",
+        "schema-a",
+        "backup-b",
+        "schema-d",
+        "backup-e",
+        "parser-b"
+      ],
+      "backup-ru": [
+        "schema-a",
+        "backup-a",
+        "backup-b",
+        "index-a",
+        "backup-d",
+        "backup-c",
+        "schema-d",
+        "budget-a"
+      ],
+      "budget-en": [
+        "budget-a",
+        "budget-c",
+        "budget-e",
+        "schema-b",
+        "budget-b",
+        "queue-d",
+        "queue-e",
+        "index-a"
+      ],
+      "budget-ru": [
+        "budget-b",
+        "queue-e",
+        "budget-a",
+        "queue-a",
+        "budget-d",
+        "queue-b",
+        "budget-e",
+        "backup-b"
+      ],
+      "index-en": [
+        "index-b",
+        "index-a",
+        "backup-a",
+        "thermal-b",
+        "queue-b",
+        "lease-b",
+        "thermal-a",
+        "queue-e"
+      ],
+      "index-ru": [
+        "index-a",
+        "backup-a",
+        "index-b",
+        "thermal-a",
+        "thermal-b",
+        "index-e",
+        "backup-b",
+        "budget-b"
+      ],
+      "lease-en": [
+        "lease-b",
+        "lease-c",
+        "queue-a",
+        "index-b",
+        "lease-d",
+        "lease-a",
+        "parser-b",
+        "index-a"
+      ],
+      "lease-ru": [
+        "lease-b",
+        "lease-c",
+        "queue-b",
+        "index-a",
+        "lease-a",
+        "lease-d",
+        "parser-b",
+        "queue-e"
+      ],
+      "missing-one-en": [
+        "lease-d",
+        "index-b",
+        "parser-a",
+        "thermal-a",
+        "backup-a",
+        "budget-e",
+        "backup-e",
+        "index-a"
+      ],
+      "missing-one-ru": [
+        "lease-d",
+        "backup-a",
+        "index-b",
+        "index-a",
+        "backup-e",
+        "lease-a",
+        "parser-c",
+        "parser-b"
+      ],
+      "missing-two-en": [
+        "backup-a",
+        "index-b",
+        "thermal-c",
+        "queue-b",
+        "thermal-b",
+        "backup-b",
+        "lease-c",
+        "lease-d"
+      ],
+      "missing-two-ru": [
+        "backup-a",
+        "index-b",
+        "queue-e",
+        "backup-b",
+        "thermal-b",
+        "thermal-a",
+        "queue-b",
+        "lease-d"
+      ],
+      "parser-en": [
+        "queue-b",
+        "parser-b",
+        "parser-a",
+        "parser-c",
+        "backup-b",
+        "parser-d",
+        "queue-c",
+        "schema-b"
+      ],
+      "parser-ru": [
+        "parser-b",
+        "parser-a",
+        "queue-b",
+        "lease-a",
+        "parser-d",
+        "parser-c",
+        "backup-b",
+        "queue-c"
+      ],
+      "queue-en": [
+        "queue-a",
+        "queue-b",
+        "queue-c",
+        "index-b",
+        "parser-b",
+        "queue-e",
+        "index-a",
+        "queue-d"
+      ],
+      "queue-ru": [
+        "queue-a",
+        "queue-b",
+        "queue-c",
+        "queue-d",
+        "index-a",
+        "index-b",
+        "queue-e",
+        "lease-b"
+      ],
+      "schema-en": [
+        "schema-e",
+        "schema-a",
+        "schema-c",
+        "backup-a",
+        "lease-a",
+        "backup-d",
+        "schema-b",
+        "backup-c"
+      ],
+      "schema-ru": [
+        "schema-a",
+        "backup-a",
+        "backup-d",
+        "schema-c",
+        "budget-a",
+        "backup-b",
+        "thermal-b",
+        "schema-b"
+      ],
+      "thermal-en": [
+        "thermal-a",
+        "thermal-d",
+        "thermal-e",
+        "thermal-b",
+        "index-a",
+        "thermal-c",
+        "lease-a",
+        "backup-e"
+      ],
+      "thermal-ru": [
+        "thermal-b",
+        "thermal-a",
+        "thermal-e",
+        "thermal-d",
+        "thermal-c",
+        "backup-b",
+        "backup-e",
+        "budget-e"
+      ]
+    }
+  }
+}

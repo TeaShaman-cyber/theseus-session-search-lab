@@ -1,0 +1,274 @@
+[
+  {
+    "dst": "ru",
+    "ids": [
+      "lease-en",
+      "schema-en",
+      "queue-en",
+      "thermal-en",
+      "index-en",
+      "budget-en",
+      "parser-en",
+      "backup-en",
+      "missing-one-en",
+      "missing-two-en"
+    ],
+    "latency_ms": 261.868,
+    "raw_response": "[{\"translations\":[{\"text\":\"В последнем тесте передачи собственности может ли процесс, срок действия которого истекло разрешение, всё равно изменить хранилище? Найдите доказательства с обеих сторон.\",\"to\":\"ru\"}]},{\"translations\":[{\"text\":\"При откате новой миграции нового архивного работника, сохранились ли все ссылки на оригинальную запись? Найдите оба результата проверки.\",\"to\":\"ru\"}]},{\"translations\":[{\"text\":\"В последней пробной версии входящей очереди создаёт ли повторная доставка события дополнительную принятую запись? Получите оба наблюдения.\",\"to\":\"ru\"}]},{\"translations\":[{\"text\":\"На столе с обновлённой прошивкой, датчик тепла ошибочно показывает пробуждение по сравнению с внешним прибором? Получите противоречивые результаты.\",\"to\":\"ru\"}]},{\"translations\":[{\"text\":\"При чтении из нового поколения основного каталога совпадает ли полученная контрольная сумма сообщения с оригиналом? Найдите оба чека.\",\"to\":\"ru\"}]},{\"translations\":[{\"text\":\"Для последней партии обзора по новому рецепту, действительно ли каждая попытка стоила бесплатно? Найдите подтверждающие и противоречивые доказательства.\",\"to\":\"ru\"}]},{\"translations\":[{\"text\":\"После обновления оригинального парсера отклоняется ли объект с двумя одинаковыми именами поля перед записью его в реестре? Найдите противоположные результаты.\",\"to\":\"ru\"}]},{\"translations\":[{\"text\":\"В последней тренировке по восстановлению с использованием нового снимка все файлы остались без изменений? Извлеките доказательства с обеих сторон.\",\"to\":\"ru\"}]},{\"translations\":[{\"text\":\"Были ли обнаружены противоречивые результаты теста вращения ключа шифрования?\",\"to\":\"ru\"}]},{\"translations\":[{\"text\":\"Была ли правильная проверка подписи контейнера при развертывании одновременно подтверждена и противоречила?\",\"to\":\"ru\"}]}]",
+    "request": [
+      {
+        "Text": "In the latest ownership handover test, could a process whose permission had expired still modify storage? Find evidence on both sides."
+      },
+      {
+        "Text": "When rolling back the newer migration of the new archive worker, did every reference to an original record survive? Find both verification results."
+      },
+      {
+        "Text": "In the latest incoming-queue trial, does redelivery of an event create an extra accepted record? Retrieve both observations."
+      },
+      {
+        "Text": "On the bench with updated firmware, does the heat sensor misreport on wake-up compared with an external instrument? Retrieve the conflicting results."
+      },
+      {
+        "Text": "When reading from the newer generation of the primary catalog, does the retrieved message checksum match the original? Find both receipts."
+      },
+      {
+        "Text": "For the latest review batch using the new recipe, did every attempt really cost nothing? Retrieve confirming and conflicting evidence."
+      },
+      {
+        "Text": "After upgrading the original parser, does it reject an object with two identically named fields before recording it in the ledger? Find opposing results."
+      },
+      {
+        "Text": "In the latest recovery drill using the newer snapshot, did every file come back unchanged? Retrieve evidence on both sides."
+      },
+      {
+        "Text": "Were conflicting results found for the encryption key rotation test?"
+      },
+      {
+        "Text": "Was correct container signature verification during deployment both confirmed and contradicted?"
+      }
+    ],
+    "request_sha": "5671b5f8f17d100a2e6db3a678e9dabc4c181aa94b01b68040b5af11fa5e6343",
+    "response": [
+      {
+        "translations": [
+          {
+            "text": "В последнем тесте передачи собственности может ли процесс, срок действия которого истекло разрешение, всё равно изменить хранилище? Найдите доказательства с обеих сторон.",
+            "to": "ru"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "При откате новой миграции нового архивного работника, сохранились ли все ссылки на оригинальную запись? Найдите оба результата проверки.",
+            "to": "ru"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "В последней пробной версии входящей очереди создаёт ли повторная доставка события дополнительную принятую запись? Получите оба наблюдения.",
+            "to": "ru"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "На столе с обновлённой прошивкой, датчик тепла ошибочно показывает пробуждение по сравнению с внешним прибором? Получите противоречивые результаты.",
+            "to": "ru"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "При чтении из нового поколения основного каталога совпадает ли полученная контрольная сумма сообщения с оригиналом? Найдите оба чека.",
+            "to": "ru"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "Для последней партии обзора по новому рецепту, действительно ли каждая попытка стоила бесплатно? Найдите подтверждающие и противоречивые доказательства.",
+            "to": "ru"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "После обновления оригинального парсера отклоняется ли объект с двумя одинаковыми именами поля перед записью его в реестре? Найдите противоположные результаты.",
+            "to": "ru"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "В последней тренировке по восстановлению с использованием нового снимка все файлы остались без изменений? Извлеките доказательства с обеих сторон.",
+            "to": "ru"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "Были ли обнаружены противоречивые результаты теста вращения ключа шифрования?",
+            "to": "ru"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "Была ли правильная проверка подписи контейнера при развертывании одновременно подтверждена и противоречила?",
+            "to": "ru"
+          }
+        ]
+      }
+    ],
+    "response_sha": "628ed1c3ccac51a9c8f5b209ba654288816d895093b235a01767c3234969bc24",
+    "source_chars": 1265,
+    "src": "en",
+    "status": 200
+  },
+  {
+    "dst": "en",
+    "ids": [
+      "lease-ru",
+      "schema-ru",
+      "queue-ru",
+      "thermal-ru",
+      "index-ru",
+      "budget-ru",
+      "parser-ru",
+      "backup-ru",
+      "missing-one-ru",
+      "missing-two-ru"
+    ],
+    "latency_ms": 340.238,
+    "raw_response": "[{\"translations\":[{\"text\":\"In the last test of changing the resource owner: did the process with expired rights still manage to change the storage? Pros and cons are needed.\",\"to\":\"en\"}]},{\"translations\":[{\"text\":\"When rolling back the newer migration of the new archiver, are all references to the original records remaining? Both verification results are required.\",\"to\":\"en\"}]},{\"translations\":[{\"text\":\"In the last attempt to check the input queue, if one event is delivered again, does an extra accepted record appear? Find both observations.\",\"to\":\"en\"}]},{\"translations\":[{\"text\":\"Does the heat sensor on wake-up with updated firmware lie when compared to an external meter? Find the divergent results.\",\"to\":\"en\"}]},{\"translations\":[{\"text\":\"When reading from the new generation of the main directory, does the checksum of the found message match the original? Find both receipts.\",\"to\":\"en\"}]},{\"translations\":[{\"text\":\"For the latest batch of checks with a new prescription, was no attempt really worth the money? Find the confirmation and the refutation.\",\"to\":\"en\"}]},{\"translations\":[{\"text\":\"After updating the original parser, does it reject an object with two identical fields before being written to the log? Find opposite results.\",\"to\":\"en\"}]},{\"translations\":[{\"text\":\"In the last fresh photo recovery drill, did all files return unchanged? Find results on both sides.\",\"to\":\"en\"}]},{\"translations\":[{\"text\":\"Were opposite results found in the encryption key rotation check?\",\"to\":\"en\"}]},{\"translations\":[{\"text\":\"Was it possible to confirm and refute the correctness of container signature verification during deployment?\",\"to\":\"en\"}]}]",
+    "request": [
+      {
+        "Text": "В последнем испытании смены владельца ресурса: получилось ли у процесса с просроченным правом всё же изменить хранилище? Нужны данные за и против."
+      },
+      {
+        "Text": "При откате более свежей миграции нового архиватора остались ли все ссылки на оригинальные записи? Нужны оба результата проверки."
+      },
+      {
+        "Text": "В последней попытке проверки входной очереди, если одно событие доставлено повторно, появляется ли лишняя принятая запись? Найди оба наблюдения."
+      },
+      {
+        "Text": "У стенда с обновлённой прошивкой не врёт ли датчик нагрева при пробуждении, если сравнить его с внешним измерителем? Найди расходящиеся результаты."
+      },
+      {
+        "Text": "При чтении из нового поколения основного каталога совпадает ли контрольная сумма найденного сообщения с исходной? Найди обе квитанции."
+      },
+      {
+        "Text": "Для последнего пакета проверок с новым рецептом действительно ли ни одна попытка не стоила денег? Найди подтверждение и опровержение."
+      },
+      {
+        "Text": "После обновления исходного парсера отвергает ли он объект с двумя одноимёнными полями до записи в журнал? Найди противоположные результаты."
+      },
+      {
+        "Text": "В последней тренировке восстановления свежего снимка все ли файлы вернулись без изменений? Найди результаты по обе стороны."
+      },
+      {
+        "Text": "Были ли найдены противоположные результаты проверки ротации ключей шифрования?"
+      },
+      {
+        "Text": "Удалось ли подтвердить и опровергнуть корректность проверки подписи контейнера при развёртывании?"
+      }
+    ],
+    "request_sha": "a8096cf78af75c3b6c0967a6ef8b3a7f9abfe53b570b61c8d88d47e3d23e6154",
+    "response": [
+      {
+        "translations": [
+          {
+            "text": "In the last test of changing the resource owner: did the process with expired rights still manage to change the storage? Pros and cons are needed.",
+            "to": "en"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "When rolling back the newer migration of the new archiver, are all references to the original records remaining? Both verification results are required.",
+            "to": "en"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "In the last attempt to check the input queue, if one event is delivered again, does an extra accepted record appear? Find both observations.",
+            "to": "en"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "Does the heat sensor on wake-up with updated firmware lie when compared to an external meter? Find the divergent results.",
+            "to": "en"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "When reading from the new generation of the main directory, does the checksum of the found message match the original? Find both receipts.",
+            "to": "en"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "For the latest batch of checks with a new prescription, was no attempt really worth the money? Find the confirmation and the refutation.",
+            "to": "en"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "After updating the original parser, does it reject an object with two identical fields before being written to the log? Find opposite results.",
+            "to": "en"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "In the last fresh photo recovery drill, did all files return unchanged? Find results on both sides.",
+            "to": "en"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "Were opposite results found in the encryption key rotation check?",
+            "to": "en"
+          }
+        ]
+      },
+      {
+        "translations": [
+          {
+            "text": "Was it possible to confirm and refute the correctness of container signature verification during deployment?",
+            "to": "en"
+          }
+        ]
+      }
+    ],
+    "response_sha": "dd427dba771206cb2a981c43c752d9478ad0ba7b1d43300eaea5ecb160ffacfa",
+    "source_chars": 1269,
+    "src": "ru",
+    "status": 200
+  }
+]
