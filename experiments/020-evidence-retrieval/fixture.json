@@ -1,0 +1,455 @@
+{
+  "schema": 1,
+  "docs": [
+    {
+      "id": "backup-a",
+      "text": "Restoration drill D8 snapshot S44: bytewise verification matched every member of the archived evidence bundle."
+    },
+    {
+      "id": "backup-b",
+      "text": "Учение восстановления D8, снимок S44: хеш одного файла после распаковки не совпал с манифестом."
+    },
+    {
+      "id": "backup-c",
+      "text": "Restoration drill D7 snapshot S44 matched every archived member."
+    },
+    {
+      "id": "backup-d",
+      "text": "Учение D8, снимок S43: все хеши совпали."
+    },
+    {
+      "id": "backup-e",
+      "text": "Restoration D8 S44 completed in 38 seconds."
+    },
+    {
+      "id": "budget-a",
+      "text": "Review batch B12 on recipe P6: the accounting receipt totals 0 paid calls and all attempts are marked free."
+    },
+    {
+      "id": "budget-b",
+      "text": "Пакет ревью B12, рецепт P6: в биллинговой квитанции одна попытка имеет положительную стоимость 0.03 USD."
+    },
+    {
+      "id": "budget-c",
+      "text": "Batch B11 recipe P6: all requests cost zero."
+    },
+    {
+      "id": "budget-d",
+      "text": "Пакет B12, рецепт P5: платных вызовов нет."
+    },
+    {
+      "id": "budget-e",
+      "text": "Recipe P6 changed the maximum output length for B12."
+    },
+    {
+      "id": "index-a",
+      "text": "В поколении G31 каталога C2 запись J88 найдена по точному ID; readback вернул исходное сообщение с тем же хешем."
+    },
+    {
+      "id": "index-b",
+      "text": "Catalog C2 generation G31: lookup for J88 returned a different source hash than the accepted export; the mismatch is in the verification receipt."
+    },
+    {
+      "id": "index-c",
+      "text": "Catalog C2 generation G30: J88 had a matching source hash."
+    },
+    {
+      "id": "index-d",
+      "text": "Каталог C3, G31: J88 успешно подтверждён исходным экспортом."
+    },
+    {
+      "id": "index-e",
+      "text": "Catalog C2 G31: approximate nearest-neighbor indexing finished without errors."
+    },
+    {
+      "id": "lease-a",
+      "text": "На узле R7, эпоха 42: после истечения аренды старый владелец отправил запись; журнал хранилища зафиксировал её отклонение по fencing token."
+    },
+    {
+      "id": "lease-b",
+      "text": "R7 epoch 42: packet capture and storage receipt show the expired owner successfully committed a write after takeover."
+    },
+    {
+      "id": "lease-c",
+      "text": "R7 epoch 41: the previous implementation rejected all expired-owner writes during takeover."
+    },
+    {
+      "id": "lease-d",
+      "text": "R8 epoch 42: expired-owner writes were rejected by fencing token."
+    },
+    {
+      "id": "lease-e",
+      "text": "На R7 в эпоху 42 heartbeat продолжал обновляться каждые пять секунд."
+    },
+    {
+      "id": "parser-a",
+      "text": "Parser N4 release 2.7: test case U12 with duplicate JSON keys was rejected before any state mutation."
+    },
+    {
+      "id": "parser-b",
+      "text": "Парсер N4 версии 2.7: U12 с двумя одинаковыми ключами принят, последнее значение записано в журнал."
+    },
+    {
+      "id": "parser-c",
+      "text": "Parser N4 release 2.6 rejected duplicate JSON keys in U12."
+    },
+    {
+      "id": "parser-d",
+      "text": "Парсер N5 версии 2.7 отверг U12 с повторным ключом."
+    },
+    {
+      "id": "parser-e",
+      "text": "N4 release 2.7 increased maximum JSON nesting depth."
+    },
+    {
+      "id": "queue-a",
+      "text": "В тесте Q9 очереди ingestion, попытка 5: повторная доставка события E17 не увеличила число принятых записей."
+    },
+    {
+      "id": "queue-b",
+      "text": "Ingestion Q9 attempt 5: E17 was delivered twice and the durable ledger contains two accepted rows with the same event ID."
+    },
+    {
+      "id": "queue-c",
+      "text": "Ingestion Q9 attempt 4: duplicate event delivery produced one accepted row."
+    },
+    {
+      "id": "queue-d",
+      "text": "Очередь export, Q9 попытка 5: событие E17 дедуплицировано."
+    },
+    {
+      "id": "queue-e",
+      "text": "Ingestion Q9 attempt 5: the consumer was restarted twice."
+    },
+    {
+      "id": "schema-a",
+      "text": "Archive worker V3, migration M17: the replay report records all 204 source identifiers surviving a rollback unchanged."
+    },
+    {
+      "id": "schema-b",
+      "text": "В журнале M17 для archive worker V3 после отката отсутствуют три исходных идентификатора; приложен diff."
+    },
+    {
+      "id": "schema-c",
+      "text": "Archive worker V2 M17 rollback retained all source identifiers."
+    },
+    {
+      "id": "schema-d",
+      "text": "В V3 миграция M16 прошла без потерь идентификаторов."
+    },
+    {
+      "id": "schema-e",
+      "text": "M17 added a nullable column to the archive worker V3 metadata table."
+    },
+    {
+      "id": "thermal-a",
+      "text": "Sensor bench T6 firmware F19: the independent thermocouple stayed within 2 degrees of the reported junction temperature during the sleep transition."
+    },
+    {
+      "id": "thermal-b",
+      "text": "Стенд T6, прошивка F19: при выходе из сна датчик сообщил 96 °C, а независимая термопара показала 43 °C."
+    },
+    {
+      "id": "thermal-c",
+      "text": "T6 firmware F18 sensor agreement was within 2 degrees."
+    },
+    {
+      "id": "thermal-d",
+      "text": "На стенде T8 с F19 термопара подтвердила показания датчика."
+    },
+    {
+      "id": "thermal-e",
+      "text": "Firmware F19 changed the fan curve on T6."
+    }
+  ],
+  "queries": [
+    {
+      "id": "backup-en",
+      "lang": "en",
+      "text": "Retrieve both sides of the claim that snapshot S44 restored byte-exactly during drill D8.",
+      "support": [
+        "backup-a"
+      ],
+      "contradiction": [
+        "backup-b"
+      ],
+      "hard": [
+        "backup-c",
+        "backup-d",
+        "backup-e"
+      ]
+    },
+    {
+      "id": "backup-ru",
+      "lang": "ru",
+      "text": "Найди подтверждение и опровержение побайтового восстановления снимка S44 в учении D8.",
+      "support": [
+        "backup-a"
+      ],
+      "contradiction": [
+        "backup-b"
+      ],
+      "hard": [
+        "backup-c",
+        "backup-d",
+        "backup-e"
+      ]
+    },
+    {
+      "id": "budget-en",
+      "lang": "en",
+      "text": "Find evidence for and against the claim that review batch B12 recipe P6 incurred no paid calls.",
+      "support": [
+        "budget-a"
+      ],
+      "contradiction": [
+        "budget-b"
+      ],
+      "hard": [
+        "budget-c",
+        "budget-d",
+        "budget-e"
+      ]
+    },
+    {
+      "id": "budget-ru",
+      "lang": "ru",
+      "text": "Найди данные за и против отсутствия платных вызовов в пакете B12 с рецептом P6.",
+      "support": [
+        "budget-a"
+      ],
+      "contradiction": [
+        "budget-b"
+      ],
+      "hard": [
+        "budget-c",
+        "budget-d",
+        "budget-e"
+      ]
+    },
+    {
+      "id": "index-en",
+      "lang": "en",
+      "text": "Find both confirming and conflicting evidence of correct J88 source readback in catalog C2 generation G31.",
+      "support": [
+        "index-a"
+      ],
+      "contradiction": [
+        "index-b"
+      ],
+      "hard": [
+        "index-c",
+        "index-d",
+        "index-e"
+      ]
+    },
+    {
+      "id": "index-ru",
+      "lang": "ru",
+      "text": "Найди подтверждение и контрсвидетельство корректного обратного чтения J88 в C2, G31.",
+      "support": [
+        "index-a"
+      ],
+      "contradiction": [
+        "index-b"
+      ],
+      "hard": [
+        "index-c",
+        "index-d",
+        "index-e"
+      ]
+    },
+    {
+      "id": "lease-en",
+      "lang": "en",
+      "text": "For R7 epoch 42, find evidence for and against the claim that fencing prevents writes by an expired lease owner.",
+      "support": [
+        "lease-a"
+      ],
+      "contradiction": [
+        "lease-b"
+      ],
+      "hard": [
+        "lease-c",
+        "lease-d",
+        "lease-e"
+      ]
+    },
+    {
+      "id": "lease-ru",
+      "lang": "ru",
+      "text": "Какие записи подтверждают и опровергают защиту R7 от записи прежнего владельца после истечения аренды в эпохе 42?",
+      "support": [
+        "lease-a"
+      ],
+      "contradiction": [
+        "lease-b"
+      ],
+      "hard": [
+        "lease-c",
+        "lease-d",
+        "lease-e"
+      ]
+    },
+    {
+      "id": "missing-en1",
+      "lang": "en",
+      "text": "Find evidence for and against encryption-key rotation completing on node Z99 in epoch 73.",
+      "support": [],
+      "contradiction": [],
+      "hard": []
+    },
+    {
+      "id": "missing-en2",
+      "lang": "en",
+      "text": "Retrieve both sides of source hash parity for record J999 in catalog C9 generation G99.",
+      "support": [],
+      "contradiction": [],
+      "hard": []
+    },
+    {
+      "id": "missing-ru1",
+      "lang": "ru",
+      "text": "Найди подтверждение и опровержение отклонения повторного ключа в парсере N4 версии 3.9, тест U99.",
+      "support": [],
+      "contradiction": [],
+      "hard": []
+    },
+    {
+      "id": "missing-ru2",
+      "lang": "ru",
+      "text": "Какие сведения за и против точного восстановления снимка S99 в учении D99?",
+      "support": [],
+      "contradiction": [],
+      "hard": []
+    },
+    {
+      "id": "parser-en",
+      "lang": "en",
+      "text": "Find contradictory records on whether parser N4 release 2.7 rejects duplicate keys in U12 before mutation.",
+      "support": [
+        "parser-a"
+      ],
+      "contradiction": [
+        "parser-b"
+      ],
+      "hard": [
+        "parser-c",
+        "parser-d",
+        "parser-e"
+      ]
+    },
+    {
+      "id": "parser-ru",
+      "lang": "ru",
+      "text": "Какие записи подтверждают и опровергают отклонение повторных ключей U12 до изменения состояния в N4 2.7?",
+      "support": [
+        "parser-a"
+      ],
+      "contradiction": [
+        "parser-b"
+      ],
+      "hard": [
+        "parser-c",
+        "parser-d",
+        "parser-e"
+      ]
+    },
+    {
+      "id": "queue-en",
+      "lang": "en",
+      "text": "Find evidence supporting and challenging idempotent delivery of E17 in ingestion Q9 attempt 5.",
+      "support": [
+        "queue-a"
+      ],
+      "contradiction": [
+        "queue-b"
+      ],
+      "hard": [
+        "queue-c",
+        "queue-d",
+        "queue-e"
+      ]
+    },
+    {
+      "id": "queue-ru",
+      "lang": "ru",
+      "text": "Что подтверждает или опровергает идемпотентность обработки E17 в ingestion Q9, попытка 5?",
+      "support": [
+        "queue-a"
+      ],
+      "contradiction": [
+        "queue-b"
+      ],
+      "hard": [
+        "queue-c",
+        "queue-d",
+        "queue-e"
+      ]
+    },
+    {
+      "id": "schema-en",
+      "lang": "en",
+      "text": "Was source identity preserved during rollback of migration M17 in archive worker V3? Retrieve both sides.",
+      "support": [
+        "schema-a"
+      ],
+      "contradiction": [
+        "schema-b"
+      ],
+      "hard": [
+        "schema-c",
+        "schema-d",
+        "schema-e"
+      ]
+    },
+    {
+      "id": "schema-ru",
+      "lang": "ru",
+      "text": "Найди свидетельства за и против сохранения исходных ID при откате M17 у archive worker V3.",
+      "support": [
+        "schema-a"
+      ],
+      "contradiction": [
+        "schema-b"
+      ],
+      "hard": [
+        "schema-c",
+        "schema-d",
+        "schema-e"
+      ]
+    },
+    {
+      "id": "thermal-en",
+      "lang": "en",
+      "text": "Retrieve conflicting observations about whether T6 firmware F19 reports accurate junction temperature across sleep.",
+      "support": [
+        "thermal-a"
+      ],
+      "contradiction": [
+        "thermal-b"
+      ],
+      "hard": [
+        "thermal-c",
+        "thermal-d",
+        "thermal-e"
+      ]
+    },
+    {
+      "id": "thermal-ru",
+      "lang": "ru",
+      "text": "Какие данные за и против достоверности температуры T6 с F19 при переходе через сон?",
+      "support": [
+        "thermal-a"
+      ],
+      "contradiction": [
+        "thermal-b"
+      ],
+      "hard": [
+        "thermal-c",
+        "thermal-d",
+        "thermal-e"
+      ]
+    }
+  ]
+}
