@@ -1,0 +1,77 @@
+{
+  "models": {
+    "bge-m3": {
+      "absent_top8": [
+        "noise-11",
+        "fan-a",
+        "noise-05",
+        "budget-x",
+        "source-b",
+        "cache-x",
+        "fan-x",
+        "source-x"
+      ],
+      "exact_first": "source-b",
+      "paired_dense_at5": {
+        "equal": 7,
+        "gain": 8,
+        "loss": 1
+      },
+      "usage": {
+        "input_tokens": 1278,
+        "neurons": 1.3733233599999999,
+        "requests": 3,
+        "summed_http_ns": 1639724551
+      }
+    },
+    "e5-small": {
+      "absent_top8": [
+        "conflict-a",
+        "source-x",
+        "clock-a",
+        "source-b",
+        "noise-05",
+        "noise-10",
+        "rollback-a",
+        "noise-11"
+      ],
+      "exact_first": "source-b",
+      "paired_dense_at5": {
+        "equal": 7,
+        "gain": 3,
+        "loss": 6
+      },
+      "usage": {
+        "input_tokens": 977,
+        "read_ns": 86146793,
+        "upsert_ns": 885341032
+      }
+    },
+    "qwen3-0.6b": {
+      "absent_top8": [
+        "noise-11",
+        "source-b",
+        "rollback-b",
+        "budget-x",
+        "source-x",
+        "noise-05",
+        "conflict-b",
+        "cache-x"
+      ],
+      "exact_first": "source-b",
+      "paired_dense_at5": {
+        "equal": 7,
+        "gain": 7,
+        "loss": 2
+      },
+      "usage": {
+        "input_tokens": 1074,
+        "neurons": 1.1541073710364411,
+        "requests": 3,
+        "summed_http_ns": 3252482722
+      }
+    }
+  },
+  "source": "4cb0022b929d35ec13ae0dd6c86d66c7e7fe850270332b2205ee78d257739f77",
+  "status": "VERIFIED"
+}
