@@ -1,0 +1,81 @@
+name: Multilingual evidence agent CPU A/B/C
+on:
+  push:
+    branches: [research/multilingual-agent-ab-390]
+    paths:
+      - experiments/016-multilingual-ranking/**
+      - .github/workflows/multilingual-agent-ab-cpu.yml
+permissions:
+  contents: read
+jobs:
+  cpu-agent:
+    if: contains(github.event.head_commit.message, '[run-multilingual-agent-ab]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OMP_NUM_THREADS: '4'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Pinned local model and same-agent evidence selection
+        shell: bash
+        run: |
+          set -euo pipefail
+          A="$GITHUB_WORKSPACE/experiments/016-multilingual-ranking"
+          D="$RUNNER_TEMP/agent-receipt"
+          W="$RUNNER_TEMP/agent-runtime"
+          mkdir "$D" "$W"
+          git rev-parse HEAD > "$D/source.txt"
+          lscpu > "$D/cpu.txt"
+          free -b > "$D/memory.txt"
+          python - <<'PY'
+          import os,shutil
+          assert shutil.disk_usage(os.environ["RUNNER_TEMP"]).free>=8*1024**3
+          assert next(int(x.split()[1]) for x in open("/proc/meminfo") if x.startswith("MemAvailable:"))>=8*1024**2
+          PY
+          python -B -m unittest discover -s tests -p test_multilingual_agent_ab.py
+          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 180 -o "$W/runtime.tar.gz" https://github.com/ggml-org/llama.cpp/releases/download/b12849/llama-b12849-bin-ubuntu-x64.tar.gz
+          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 600 -o "$W/weights.gguf" https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/7ff82c2aaa4dde30121698a973765f39be5288c0/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf
+          test "$(stat -c %s "$W/weights.gguf")" = 2491874688
+          cd "$W"
+          printf '%s  %s\n' be7fb87c97c3319aa0736ce66cce2b42d517ae436f9fe5cd241cc6925bc3e4c7 runtime.tar.gz 01999f17c39cc3074afae5e9c539bc82d45f2dd7faa3917c66cbef76fce8c0c2 weights.gguf > "$D/model-runtime.sha256"
+          sha256sum -c "$D/model-runtime.sha256"
+          tar -xzf runtime.tar.gz --no-same-owner --no-same-permissions
+          server=$(find "$W" -type f -name llama-server -print)
+          test -x "$server"
+          cd "$(dirname "$server")"
+          "$server" -m "$W/weights.gguf" --host 127.0.0.1 --port 18080 --alias phi4-mini-q4 -ngl 0 -t 4 -c 8192 -np 1 --no-context-shift --cache-ram 0 > "$W/server.log" 2>&1 &
+          pid=$!
+          cleanup() {
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            tail -c 8192 "$W/server.log" > "$D/server-tail.txt"
+          }
+          trap cleanup EXIT
+          ready=0
+          for _ in $(seq 1 120); do
+            kill -0 "$pid"
+            if curl --noproxy '*' --fail --silent --max-time 1 http://127.0.0.1:18080/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          cd "$RUNNER_TEMP"
+          /usr/bin/time -v -o "$D/time.txt" python -B "$A/agent_probe.py" run > "$D/summary.json"
+          python -B "$A/agent_probe.py" verify-run | cmp - "$D/summary.json"
+      - name: Receipt manifest
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/agent-receipt"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\0' | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: multilingual-agent-receipt
+          path: ${{ runner.temp }}/agent-receipt
+          retention-days: 7
+          if-no-files-found: error
