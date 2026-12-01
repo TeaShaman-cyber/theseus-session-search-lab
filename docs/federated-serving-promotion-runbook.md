@@ -81,6 +81,27 @@ Separate-project blue/green on the Neon Free plan refers to data projects. A
 replacement generation belongs in a fresh target project so a near-full
 production project is not asked to hold a second full generation.
 
+Before dispatching a fresh target's first materializer workflow:
+
+- Create the issue-owned DATA project in the existing dedicated Theseus Session
+  Search organization using the governed organization-scoped Neon API. Keep
+  the existing Arcade organization key (#107); do not introduce a per-shard
+  key or interactive authorization step.
+- Read the [credential boundary](federated-serving-plane.md#credential-boundary)
+  **before** creating any SQL login. API-created roles inherit
+  `neon_superuser` and are not suitable for this purpose. Apply the exact
+  reviewed `sql/neon/001..013` migrations to the empty target in order;
+  use the existing owner role for owner-owned DDL. Create fixed LOGIN roles
+  through PostgreSQL, not the Management API. Give loader, READY marker and
+  activator only their respective SET-only capability memberships
+  (`INHERIT FALSE, SET TRUE`); give `session_search_serving` the bounded
+  reader capability. See [Arcade lifecycle](arcade-bundle-consumer.md).
+- Independently verify the exact project/branch/database, migration and
+  login/capability postconditions, connection-URI resolution and actual
+  fixed-role access. The serving login must not have direct messages/sessions
+  SELECT; the initial generation table must be empty and ACTIVE NULL.
+  A missing fixed role is a bootstrap failure, not a reason to rotate API keys.
+
 The normal data path is already source-controlled:
 
 1. privately stage the exact deterministic bundle in Google Drive;
