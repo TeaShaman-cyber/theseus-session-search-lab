@@ -1,0 +1,1 @@
+{"url": "https://huggingface.co/maternion/Nemotron-3.5-Embed-8B-GGUF/resolve/298c25c5fb91fe0e87b114fe72497b8b79c1559e/Nemotron-3.5-Embed-8B-Q8_0.gguf", "size": 8458438144, "sha": "8733793784a534cae96c88905376bc7122bcc44de88d57d1cb309dfa0686b224", "dim": 4096, "query_prefix": "query: ", "doc_prefix": "passage: ", "pooling": "mean"}
