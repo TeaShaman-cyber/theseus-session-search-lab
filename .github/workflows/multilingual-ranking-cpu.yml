@@ -25,7 +25,7 @@ jobs:
       - name: Run exact synthetic comparison
         run: |
           set -eu
-          A=experiments/016-multilingual-ranking
+          A="$GITHUB_WORKSPACE/experiments/016-multilingual-ranking"
           D="$RUNNER_TEMP/ranking-receipt"
           mkdir "$D"
           git rev-parse HEAD > "$D/source.txt"
@@ -35,9 +35,10 @@ jobs:
           python -m pip check
           python -m pip freeze > "$D/runtime.txt"
           python -B -m unittest discover -s tests -p test_multilingual_ranking_cpu.py
-          python -B "$A/fetch_models.py" "$RUNNER_TEMP/ranking-models"
-          /usr/bin/time -v -o "$D/time.txt" python -B "$A/ranking_probe.py" run "$RUNNER_TEMP/ranking-models" > "$D/receipt.json"
-          python -B "$A/ranking_probe.py" verify "$D/receipt.json" > "$D/summary.json"
+          cd "$RUNNER_TEMP"
+          python -B "$A/fetch_models.py"
+          /usr/bin/time -v -o "$D/time.txt" python -B "$A/ranking_probe.py" run > "$D/receipt.json"
+          python -B "$A/ranking_probe.py" verify-run > "$D/summary.json"
           cd "$D"
           sha256sum *.json *.txt > SHA256SUMS
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
