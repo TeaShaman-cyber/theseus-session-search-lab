@@ -11,7 +11,7 @@ Current surface has four deliberately separate tools:
 
 `inspect_bundle` requires Google OAuth `drive.readonly` and returns aggregate evidence only.
 
-`materialize_bundle` additionally requires the Arcade-managed secret `NEON_API_KEY`. That key must be project-scoped to the target Neon project. The tool accepts target project/branch identity, but the database role is fixed in code to `session_search_arcade_loader_sql`; callers cannot select a privileged role. Neon control plane resolves the connection URI at invocation time, so `DATABASE_URL` is not part of the tool contract or persistent server configuration.
+`materialize_bundle` additionally requires the Arcade-managed secret `NEON_API_KEY`. Use the existing dedicated Session Search organization-scoped key (issue #107) for shard projects in that organization; do not rotate per shard or use a broader account key. The tool accepts target project/branch identity, but the database role is fixed in code to `session_search_arcade_loader_sql`; callers cannot select a privileged role. Neon control plane resolves the connection URI at invocation time, so `DATABASE_URL` is not part of the tool contract or persistent server configuration.
 
 The BUILDING login receives SET-only membership in the versioned `session_search_building_loader` capability from `sql/neon/004_arcade_building_loader.sql`: schema usage plus SELECT/INSERT on `generations`, `sessions`, and `messages`. It has no lifecycle function execution, table UPDATE/DELETE, READY transition, activation, or catalog rights.
 

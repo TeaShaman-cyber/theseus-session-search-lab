@@ -65,6 +65,8 @@ Do not skip layers or infer one layer from another.
 
 Accepted artifacts, ledger state, accepted-set identity, source manifest, and
 provider export watermark are authority. Neon is a rebuildable projection.
+Use the [corpus recovery handoff](corpus-recovery-handoff.md) to verify and
+restore the accepted source before preparing shard bundles.
 
 For provider-aware replacement shards, use the existing bounded source gate and
 bundle contract:
@@ -90,7 +92,9 @@ Before dispatching a fresh target's first materializer workflow:
 - Read the [credential boundary](federated-serving-plane.md#credential-boundary)
   **before** creating any SQL login. API-created roles inherit
   `neon_superuser` and are not suitable for this purpose. Apply the exact
-  reviewed `sql/neon/001..013` migrations to the empty target in order;
+  reviewed corpus migrations `sql/neon/001..009` and `011..013` to the empty
+  target in order; skip optional feedback-only `010` (see
+  [feedback storage boundary](feedback-sync.md#stores-and-failure-boundary));
   use the existing owner role for owner-owned DDL. Create fixed LOGIN roles
   through PostgreSQL, not the Management API. Give loader, READY marker and
   activator only their respective SET-only capability memberships

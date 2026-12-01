@@ -25,7 +25,7 @@ The reusable operator path is `.github/workflows/smoke-session-search-arcade-ins
 
 ## BUILDING-only slice
 
-`materialize_bundle(...)` reuses the same single verification pass and then resolves a Neon connection URI through Neon control plane using Arcade-managed `NEON_API_KEY`. The API key must be scoped to the one target project.
+`materialize_bundle(...)` reuses the same single verification pass and then resolves a Neon connection URI through Neon control plane using Arcade-managed `NEON_API_KEY`. The existing key is scoped to the dedicated Theseus Session Search organization (issue #107), covering its current and future shard projects without per-project key rotation. Do not use a broader account key. Each invocation is bound to the exact target project and fixed SQL login.
 
 The SQL login role is fixed to `session_search_arcade_loader_sql`; it is not caller-selectable. At transaction start the loader executes fixed `SET LOCAL ROLE session_search_building_loader`. That capability is supplied by `sql/neon/004_arcade_building_loader.sql`, which grants only schema usage plus SELECT/INSERT on the three projection tables. It has no UPDATE/DELETE, `mark_generation_ready`, `activate_generation`, or catalog capability.
 
@@ -50,7 +50,7 @@ The READY tool has no table DML privilege and no `activate_generation` capabilit
 
 ## Deployment boundary
 
-Arcade Hosted deployment is manual-only through `.github/workflows/deploy-session-search-arcade-materializer.yml`. The currently deployed `0.2.0` BUILDING-capable server remains distinct from the `0.3.0` READY-capable code until an explicit redeploy. The same Arcade-managed project-scoped Neon secret is used only to resolve fixed-role connection URIs.
+Arcade Hosted deployment is manual-only through `.github/workflows/deploy-session-search-arcade-materializer.yml`. The currently deployed `0.2.0` BUILDING-capable server remains distinct from the `0.3.0` READY-capable code until an explicit redeploy. The same Arcade-managed dedicated-organization Neon secret is used only to resolve fixed-role connection URIs.
 
 Generation activation, router/catalog updates, and production cutover remain separate protected operations; READY is exposed only through the dedicated least-privilege tool above.
 
