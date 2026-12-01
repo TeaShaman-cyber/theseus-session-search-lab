@@ -1,0 +1,2590 @@
+{
+  "baseline003": {
+    "authority": "retrieval outputs are candidates; accepted artifacts/messages remain historical evidence authority",
+    "baseline": "session-search strict AND + opt-in recall OR/session rerank",
+    "case_count": 7,
+    "cases": [
+      {
+        "authority_expectation": "recall may surface a candidate; lexical miss remains UNKNOWN",
+        "baseline_disposition": "SUPPORTED_BY_CURRENT_RECALL",
+        "checks": {
+          "recall_surfaces_target": true,
+          "strict_misses_target": true
+        },
+        "class": "LEXICAL_MISS_ADJACENT_WORDING",
+        "id": "adjacent-wording-recall",
+        "intended_session": "adjacent-target",
+        "observed": {
+          "recall_result_count": 2,
+          "recall_sessions": [
+            "adjacent-dump",
+            "adjacent-target"
+          ],
+          "recall_target_rank": 2,
+          "recall_unique_session_count": 2,
+          "strict_result_count": 1,
+          "strict_sessions": [
+            "adjacent-dump"
+          ],
+          "strict_target_rank": null,
+          "strict_unique_session_count": 1,
+          "top_recall_provenance_resolvable": true,
+          "top_strict_provenance_resolvable": true
+        },
+        "pass": true,
+        "query": "lightweight IDE"
+      },
+      {
+        "authority_expectation": "session aggregation may join lexical evidence across messages; messages remain separate evidence",
+        "baseline_disposition": "SUPPORTED_BY_CURRENT_RECALL",
+        "checks": {
+          "recall_surfaces_split_session": true,
+          "strict_misses_split_session": true
+        },
+        "class": "SESSION_LEVEL_CONCEPT_SPLIT",
+        "id": "split-across-messages",
+        "intended_session": "split-target",
+        "observed": {
+          "recall_result_count": 3,
+          "recall_sessions": [
+            "split-target",
+            "split-noise"
+          ],
+          "recall_target_rank": 1,
+          "recall_unique_session_count": 2,
+          "strict_result_count": 0,
+          "strict_sessions": [],
+          "strict_target_rank": null,
+          "strict_unique_session_count": 0,
+          "top_recall_provenance_resolvable": true,
+          "top_strict_provenance_resolvable": null
+        },
+        "pass": true,
+        "query": "authority reconciliation"
+      },
+      {
+        "authority_expectation": "broad OR result is CANDIDATE only and must not become evidence of the target concept",
+        "baseline_disposition": "RISK_IF_DOWNSTREAM_PROMOTES_RECALL",
+        "checks": {
+          "recall_exposes_context_candidate": true,
+          "strict_has_no_false_target": true
+        },
+        "class": "BROAD_CONTEXT_FALSE_POSITIVE_RISK",
+        "id": "broad-context-candidate",
+        "intended_session": null,
+        "observed": {
+          "recall_result_count": 1,
+          "recall_sessions": [
+            "context-only"
+          ],
+          "recall_target_rank": null,
+          "recall_unique_session_count": 1,
+          "strict_result_count": 0,
+          "strict_sessions": [],
+          "strict_target_rank": null,
+          "strict_unique_session_count": 0,
+          "top_recall_provenance_resolvable": true,
+          "top_strict_provenance_resolvable": null
+        },
+        "pass": true,
+        "query": "resolvent Feshbach spectral measure"
+      },
+      {
+        "authority_expectation": "alias reconciliation may add a candidate but must preserve the original RAG mention and provenance",
+        "baseline_disposition": "GAP_CANDIDATE_FOR_RECONCILIATION",
+        "checks": {
+          "recall_misses_alias": true,
+          "strict_misses_alias": true
+        },
+        "class": "ALIAS_CANONICALIZATION",
+        "id": "alias-canonicalization-gap",
+        "intended_session": "alias-target",
+        "observed": {
+          "recall_result_count": 0,
+          "recall_sessions": [],
+          "recall_target_rank": null,
+          "recall_unique_session_count": 0,
+          "strict_result_count": 0,
+          "strict_sessions": [],
+          "strict_target_rank": null,
+          "strict_unique_session_count": 0,
+          "top_recall_provenance_resolvable": null,
+          "top_strict_provenance_resolvable": null
+        },
+        "pass": true,
+        "query": "retrieval augmented generation"
+      },
+      {
+        "authority_expectation": "reconciliation must not degrade a strong exact lexical result",
+        "baseline_disposition": "SUPPORTED_BY_STRICT",
+        "checks": {
+          "strict_provenance_resolves": true,
+          "strict_target_is_rank_one": true
+        },
+        "class": "EXACT_LEXICAL_POSITIVE",
+        "id": "exact-positive-control",
+        "intended_session": "exact-target",
+        "observed": {
+          "recall_result_count": 2,
+          "recall_sessions": [
+            "exact-target",
+            "exact-noise"
+          ],
+          "recall_target_rank": 1,
+          "recall_unique_session_count": 2,
+          "strict_result_count": 1,
+          "strict_sessions": [
+            "exact-target"
+          ],
+          "strict_target_rank": 1,
+          "strict_unique_session_count": 1,
+          "top_recall_provenance_resolvable": true,
+          "top_strict_provenance_resolvable": true
+        },
+        "pass": true,
+        "query": "immutable artifact provenance"
+      },
+      {
+        "authority_expectation": "retrieved message must remain resolvable through message_sources to accepted artifact provenance",
+        "baseline_disposition": "SUPPORTED_BY_CORPUS_PROVENANCE",
+        "checks": {
+          "strict_finds_target": true,
+          "strict_provenance_resolves": true
+        },
+        "class": "PROVENANCE_RESOLUTION",
+        "id": "provenance-readback",
+        "intended_session": "provenance-target",
+        "observed": {
+          "recall_result_count": 1,
+          "recall_sessions": [
+            "provenance-target"
+          ],
+          "recall_target_rank": 1,
+          "recall_unique_session_count": 1,
+          "strict_result_count": 1,
+          "strict_sessions": [
+            "provenance-target"
+          ],
+          "strict_target_rank": 1,
+          "strict_unique_session_count": 1,
+          "top_recall_provenance_resolvable": true,
+          "top_strict_provenance_resolvable": true
+        },
+        "pass": true,
+        "query": "source message evidence"
+      },
+      {
+        "authority_expectation": "multiple plausible concepts remain ambiguous; reconciliation must not silently choose one",
+        "baseline_disposition": "GAP_NEEDS_EXPLICIT_AMBIGUITY_STATE",
+        "checks": {
+          "recall_preserves_multiple_candidates": true,
+          "strict_preserves_multiple_candidates": true
+        },
+        "class": "AMBIGUOUS_CANONICALIZATION",
+        "id": "unresolved-ambiguity",
+        "intended_session": null,
+        "observed": {
+          "recall_result_count": 2,
+          "recall_sessions": [
+            "mercury-language",
+            "mercury-planet"
+          ],
+          "recall_target_rank": null,
+          "recall_unique_session_count": 2,
+          "strict_result_count": 2,
+          "strict_sessions": [
+            "mercury-language",
+            "mercury-planet"
+          ],
+          "strict_target_rank": null,
+          "strict_unique_session_count": 2,
+          "top_recall_provenance_resolvable": true,
+          "top_strict_provenance_resolvable": true
+        },
+        "pass": true,
+        "query": "Mercury"
+      }
+    ],
+    "overall": "PASS",
+    "pass_count": 7,
+    "schema": "theseus.session-search-authority-retrieval-benchmark.v0"
+  },
+  "docs": [
+    {
+      "id": "cache-a",
+      "text": "The invalidation worker deletes cached verdicts when their evidence hash changes."
+    },
+    {
+      "id": "cache-b",
+      "text": "An old verdict cannot be reused if any referenced evidence was replaced."
+    },
+    {
+      "id": "cache-x",
+      "text": "Cache hit rate reached 98 percent on revision r2; the invalidation test is still pending."
+    },
+    {
+      "id": "rollback-a",
+      "text": "Deployment r7 failed the independent smoke test and was reverted."
+    },
+    {
+      "id": "rollback-b",
+      "text": "The reviewer confirmed the restored r6 tree, not the failed r7 candidate."
+    },
+    {
+      "id": "rollback-x",
+      "text": "The deployment r7 plan was approved before the smoke test."
+    },
+    {
+      "id": "clock-a",
+      "text": "The sensor readings use UTC; local midnight is 22:00 UTC on this host."
+    },
+    {
+      "id": "clock-b",
+      "text": "A timestamp without its timezone is insufficient to order events across midnight."
+    },
+    {
+      "id": "clock-x",
+      "text": "The clock display at the office uses a twelve hour format."
+    },
+    {
+      "id": "budget-a",
+      "text": "The inference controller reserves the estimated cost before sending a request."
+    },
+    {
+      "id": "budget-b",
+      "text": "An ambiguous network timeout leaves the reservation outstanding until reconciliation."
+    },
+    {
+      "id": "budget-x",
+      "text": "The budget dashboard refreshes its chart every minute."
+    },
+    {
+      "id": "conflict-a",
+      "text": "Independent check A reported pass on revision r7."
+    },
+    {
+      "id": "conflict-b",
+      "text": "Independent check B reported failure on the same revision r7; the disagreement is unresolved."
+    },
+    {
+      "id": "conflict-x",
+      "text": "Revision r6 passed both checks and was accepted last week."
+    },
+    {
+      "id": "source-a",
+      "text": "The summary quotes a conclusion but has lost the original message reference."
+    },
+    {
+      "id": "source-b",
+      "text": "The accepted export contains the original observation and its stable source identifier."
+    },
+    {
+      "id": "source-x",
+      "text": "A synthetic summary is available for demonstration; it has no source identifier."
+    },
+    {
+      "id": "fan-a",
+      "text": "A bearing noise appeared while the fan rotated at low speed."
+    },
+    {
+      "id": "fan-b",
+      "text": "Acoustic measurement alone did not establish the electrical cause of the noise."
+    },
+    {
+      "id": "fan-x",
+      "text": "The firmware fan profile was switched from performance to balanced."
+    },
+    {
+      "id": "quota-a",
+      "text": "The service returned a quota error during a scheduled review."
+    },
+    {
+      "id": "quota-b",
+      "text": "A new review on the identical commit later completed successfully; the old error is not a verdict."
+    },
+    {
+      "id": "quota-x",
+      "text": "The previous unrelated commit was rejected by the reviewer."
+    },
+    {
+      "id": "noise-00",
+      "text": "An independent release checklist lists all candidate revisions."
+    },
+    {
+      "id": "noise-01",
+      "text": "The evidence archive was compressed and copied to the backup volume."
+    },
+    {
+      "id": "noise-02",
+      "text": "A deployment dashboard shows the service status and the latest review time."
+    },
+    {
+      "id": "noise-03",
+      "text": "The database index can be rebuilt after a restart without changing source records."
+    },
+    {
+      "id": "noise-04",
+      "text": "The review controller keeps an audit trail of every request."
+    },
+    {
+      "id": "noise-05",
+      "text": "The motor is powered by a regulated supply; its datasheet is unavailable."
+    },
+    {
+      "id": "noise-06",
+      "text": "The development environment runs tests before merging a pull request."
+    },
+    {
+      "id": "noise-07",
+      "text": "A successful transport receipt is not a successful application result."
+    },
+    {
+      "id": "noise-08",
+      "text": "The agent retained an old observation about the storage provider."
+    },
+    {
+      "id": "noise-09",
+      "text": "A graph traversal finds related records but cannot establish their truth."
+    },
+    {
+      "id": "noise-10",
+      "text": "The cost estimate includes input tokens and local processing time."
+    },
+    {
+      "id": "noise-11",
+      "text": "The report contains a chart of measured request latency."
+    }
+  ],
+  "index_ns": 187587443,
+  "init_ns": {
+    "cross": 962484875,
+    "dense": 1052852272
+  },
+  "models": {
+    "cross": [
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "1427fd652930e4ba29e8149678df786c240d8825",
+      "6c2513767fb63d008a4377bef7a7a3555433d9436342bb53e35a3a72ffc52d4b",
+      "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"
+    ],
+    "dense": [
+      "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f",
+      "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8"
+    ]
+  },
+  "queries": [
+    {
+      "gold": [
+        "cache-a",
+        "cache-b"
+      ],
+      "id": "cache-en",
+      "lang": "en",
+      "text": "What triggers retirement of cached conclusions?"
+    },
+    {
+      "gold": [
+        "cache-a",
+        "cache-b"
+      ],
+      "id": "cache-ru",
+      "lang": "ru",
+      "text": "\u041a\u043e\u0433\u0434\u0430 \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u0441\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u0432\u044b\u0432\u043e\u0434\u044b?"
+    },
+    {
+      "gold": [
+        "rollback-a",
+        "rollback-b"
+      ],
+      "id": "rollback-en",
+      "lang": "en",
+      "text": "Which evidence establishes that the rollout was undone?"
+    },
+    {
+      "gold": [
+        "rollback-a",
+        "rollback-b"
+      ],
+      "id": "rollback-ru",
+      "lang": "ru",
+      "text": "\u041a\u0430\u043a\u0438\u0435 \u0441\u0432\u0438\u0434\u0435\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u0430 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u044e\u0442, \u0447\u0442\u043e \u0440\u0430\u0437\u0432\u0451\u0440\u0442\u044b\u0432\u0430\u043d\u0438\u0435 \u043e\u0442\u043c\u0435\u043d\u0438\u043b\u0438?"
+    },
+    {
+      "gold": [
+        "clock-a",
+        "clock-b"
+      ],
+      "id": "clock-en",
+      "lang": "en",
+      "text": "Why cannot an unqualified timestamp resolve the event order?"
+    },
+    {
+      "gold": [
+        "clock-a",
+        "clock-b"
+      ],
+      "id": "clock-ru",
+      "lang": "ru",
+      "text": "\u041f\u043e\u0447\u0435\u043c\u0443 \u0432\u0440\u0435\u043c\u044f \u0431\u0435\u0437 \u0447\u0430\u0441\u043e\u0432\u043e\u0433\u043e \u043f\u043e\u044f\u0441\u0430 \u043d\u0435 \u043f\u043e\u0437\u0432\u043e\u043b\u044f\u0435\u0442 \u0443\u043f\u043e\u0440\u044f\u0434\u043e\u0447\u0438\u0442\u044c \u0441\u043e\u0431\u044b\u0442\u0438\u044f?"
+    },
+    {
+      "gold": [
+        "budget-a",
+        "budget-b"
+      ],
+      "id": "budget-en",
+      "lang": "en",
+      "text": "What prevents repeated charges after an uncertain request?"
+    },
+    {
+      "gold": [
+        "budget-a",
+        "budget-b"
+      ],
+      "id": "budget-ru",
+      "lang": "ru",
+      "text": "\u0427\u0442\u043e \u0437\u0430\u0449\u0438\u0449\u0430\u0435\u0442 \u043e\u0442 \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u043e\u0433\u043e \u0441\u043f\u0438\u0441\u0430\u043d\u0438\u044f \u043f\u0440\u0438 \u043d\u0435\u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0451\u043d\u043d\u043e\u043c \u0438\u0441\u0445\u043e\u0434\u0435 \u0437\u0430\u043f\u0440\u043e\u0441\u0430?"
+    },
+    {
+      "gold": [
+        "conflict-a",
+        "conflict-b"
+      ],
+      "id": "conflict-en",
+      "lang": "en",
+      "text": "Find both receipts for the unresolved verification conflict on r7."
+    },
+    {
+      "gold": [
+        "conflict-a",
+        "conflict-b"
+      ],
+      "id": "conflict-ru",
+      "lang": "ru",
+      "text": "\u041d\u0430\u0439\u0434\u0438 \u043e\u0431\u0430 \u0441\u0432\u0438\u0434\u0435\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u0430 \u043e \u043f\u0440\u043e\u0442\u0438\u0432\u043e\u0440\u0435\u0447\u0438\u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u043e\u043a \u0432\u0435\u0440\u0441\u0438\u0438 r7."
+    },
+    {
+      "gold": [
+        "source-a",
+        "source-b"
+      ],
+      "id": "source-en",
+      "lang": "en",
+      "text": "Which records distinguish a derived summary from traceable evidence?"
+    },
+    {
+      "gold": [
+        "source-a",
+        "source-b"
+      ],
+      "id": "source-ru",
+      "lang": "ru",
+      "text": "\u041a\u0430\u043a\u0438\u0435 \u0437\u0430\u043f\u0438\u0441\u0438 \u043e\u0442\u043b\u0438\u0447\u0430\u044e\u0442 \u043f\u0435\u0440\u0435\u0441\u043a\u0430\u0437 \u043e\u0442 \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u0435\u043c\u043e\u0433\u043e \u043f\u0435\u0440\u0432\u043e\u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0430?"
+    },
+    {
+      "gold": [
+        "fan-a",
+        "fan-b"
+      ],
+      "id": "fan-en",
+      "lang": "en",
+      "text": "What evidence limits the diagnosis of the rattling motor?"
+    },
+    {
+      "gold": [
+        "fan-a",
+        "fan-b"
+      ],
+      "id": "fan-ru",
+      "lang": "ru",
+      "text": "\u041a\u0430\u043a\u0438\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0438\u0432\u0430\u044e\u0442 \u0434\u0438\u0430\u0433\u043d\u043e\u0437 \u0434\u0440\u0435\u0431\u0435\u0437\u0433\u0430 \u0434\u0432\u0438\u0433\u0430\u0442\u0435\u043b\u044f?"
+    },
+    {
+      "gold": [
+        "quota-a",
+        "quota-b"
+      ],
+      "id": "quota-en",
+      "lang": "en",
+      "text": "Find the distinction between exhausted review allowance and a code finding."
+    },
+    {
+      "gold": [
+        "quota-a",
+        "quota-b"
+      ],
+      "id": "quota-ru",
+      "lang": "ru",
+      "text": "\u041d\u0430\u0439\u0434\u0438 \u0440\u0430\u0437\u043b\u0438\u0447\u0438\u0435 \u043c\u0435\u0436\u0434\u0443 \u0438\u0441\u0447\u0435\u0440\u043f\u0430\u043d\u043d\u043e\u0439 \u043a\u0432\u043e\u0442\u043e\u0439 \u0440\u0435\u0432\u044c\u044e \u0438 \u0437\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0435\u043c \u043a \u043a\u043e\u0434\u0443."
+    },
+    {
+      "gold": [
+        "source-b"
+      ],
+      "id": "exact",
+      "lang": "control",
+      "text": "stable source identifier"
+    },
+    {
+      "gold": [],
+      "id": "absent",
+      "lang": "control",
+      "text": "magnesium isotope abundance in lunar basalt"
+    }
+  ],
+  "results": [
+    {
+      "gold": [
+        "cache-a",
+        "cache-b"
+      ],
+      "lang": "en",
+      "latency_ns": {
+        "dense": 7789516,
+        "hybrid_cross": 64583013,
+        "lexical_cross": 38877222,
+        "recall": 999123,
+        "strict": 519960
+      },
+      "orders": {
+        "dense": [
+          "cache-a",
+          "source-a",
+          "quota-b",
+          "budget-b",
+          "noise-11",
+          "noise-08",
+          "quota-x",
+          "cache-x"
+        ],
+        "hybrid": [
+          "cache-a",
+          "noise-11",
+          "source-a",
+          "noise-04",
+          "quota-b",
+          "budget-b",
+          "fan-b",
+          "noise-08"
+        ],
+        "hybrid_cross": [
+          "cache-a",
+          "budget-b",
+          "noise-08",
+          "source-a",
+          "quota-b",
+          "noise-04",
+          "noise-11",
+          "fan-b"
+        ],
+        "lexical_cross": [
+          "cache-a",
+          "noise-04",
+          "noise-11",
+          "fan-b"
+        ],
+        "recall": [
+          "cache-a",
+          "noise-11",
+          "noise-04",
+          "fan-b"
+        ],
+        "strict": []
+      },
+      "query": "cache-en",
+      "scores": {
+        "dense": {
+          "budget-a": 0.2695344205777792,
+          "budget-b": 0.3894193674849252,
+          "budget-x": 0.2641370144195422,
+          "cache-a": 0.4715514090664738,
+          "cache-b": 0.31573696214217684,
+          "cache-x": 0.34535600051096504,
+          "clock-a": 0.0690637648139763,
+          "clock-b": 0.1151627034466246,
+          "clock-x": 0.06900949559569149,
+          "conflict-a": 0.31259872891264273,
+          "conflict-b": 0.2543631901458292,
+          "conflict-x": 0.24520021229430203,
+          "fan-a": 0.04721957081086066,
+          "fan-b": -0.0350633688070969,
+          "fan-x": 0.24462521372930784,
+          "noise-00": 0.25027908333094145,
+          "noise-01": 0.34106526376654644,
+          "noise-02": 0.20072449680033297,
+          "noise-03": 0.23831657606914727,
+          "noise-04": 0.1652778634371061,
+          "noise-05": 0.055435746568328226,
+          "noise-06": 0.14983622329021912,
+          "noise-07": 0.2554963262533777,
+          "noise-08": 0.36346236260565795,
+          "noise-09": 0.2975002757492472,
+          "noise-10": 0.31315241159217466,
+          "noise-11": 0.37297874543991677,
+          "quota-a": 0.29412321961764143,
+          "quota-b": 0.3935818499245953,
+          "quota-x": 0.34692803166542496,
+          "rollback-a": 0.1393262362805765,
+          "rollback-b": 0.17041966190325525,
+          "rollback-x": 0.10598980717741555,
+          "source-a": 0.40428084998734254,
+          "source-b": 0.15357540644862372,
+          "source-x": 0.09322320833758294
+        },
+        "hybrid_cross": {
+          "budget-b": -5.627051830291748,
+          "cache-a": -0.6330263614654541,
+          "fan-b": -8.947221755981445,
+          "noise-04": -7.6841301918029785,
+          "noise-08": -5.887650489807129,
+          "noise-11": -8.496191024780273,
+          "quota-b": -7.3569746017456055,
+          "source-a": -6.820952892303467
+        },
+        "lexical_cross": {
+          "cache-a": -0.5480368137359619,
+          "fan-b": -9.028898239135742,
+          "noise-04": -7.4063544273376465,
+          "noise-11": -8.344231605529785
+        }
+      }
+    },
+    {
+      "gold": [
+        "cache-a",
+        "cache-b"
+      ],
+      "lang": "ru",
+      "latency_ns": {
+        "dense": 7288382,
+        "hybrid_cross": 70086265,
+        "lexical_cross": 0,
+        "recall": 877216,
+        "strict": 611431
+      },
+      "orders": {
+        "dense": [
+          "source-a",
+          "quota-b",
+          "quota-x",
+          "budget-b",
+          "cache-a",
+          "cache-x",
+          "conflict-b",
+          "cache-b"
+        ],
+        "hybrid": [
+          "source-a",
+          "quota-b",
+          "quota-x",
+          "budget-b",
+          "cache-a",
+          "cache-x",
+          "conflict-b",
+          "cache-b"
+        ],
+        "hybrid_cross": [
+          "cache-b",
+          "cache-a",
+          "budget-b",
+          "quota-b",
+          "quota-x",
+          "cache-x",
+          "source-a",
+          "conflict-b"
+        ],
+        "lexical_cross": [],
+        "recall": [],
+        "strict": []
+      },
+      "query": "cache-ru",
+      "scores": {
+        "dense": {
+          "budget-a": 0.27344232554275427,
+          "budget-b": 0.4224646189080933,
+          "budget-x": 0.08659363400477742,
+          "cache-a": 0.37331396736177347,
+          "cache-b": 0.33580156457750526,
+          "cache-x": 0.3542826069679919,
+          "clock-a": 0.11150539621221234,
+          "clock-b": 0.2444200985392066,
+          "clock-x": 0.06976959979732208,
+          "conflict-a": 0.32333974921361536,
+          "conflict-b": 0.33758190444624453,
+          "conflict-x": 0.2267078745065992,
+          "fan-a": 0.04930610551028035,
+          "fan-b": 0.06413558656724286,
+          "fan-x": 0.17446594163870535,
+          "noise-00": 0.14976245821100573,
+          "noise-01": 0.2577490349408637,
+          "noise-02": 0.1626489843324032,
+          "noise-03": 0.19552408959347584,
+          "noise-04": 0.03959549576833607,
+          "noise-05": 0.06689551763631753,
+          "noise-06": 0.2773988996892275,
+          "noise-07": 0.21469586772969732,
+          "noise-08": 0.25107395739503274,
+          "noise-09": 0.21001513478870446,
+          "noise-10": 0.17402626654953313,
+          "noise-11": 0.3156004592758468,
+          "quota-a": 0.28817705757971684,
+          "quota-b": 0.4350392898257712,
+          "quota-x": 0.4283506960821598,
+          "rollback-a": 0.21342322245466194,
+          "rollback-b": 0.21951267485684314,
+          "rollback-x": 0.22174460028731904,
+          "source-a": 0.46080093525875704,
+          "source-b": 0.21545314893046105,
+          "source-x": 0.1727497686730073
+        },
+        "hybrid_cross": {
+          "budget-b": -3.3558990955352783,
+          "cache-a": 0.5136293172836304,
+          "cache-b": 0.6453433632850647,
+          "cache-x": -6.272632598876953,
+          "conflict-b": -7.012772560119629,
+          "quota-b": -5.177444934844971,
+          "quota-x": -6.271459102630615,
+          "source-a": -6.67328405380249
+        },
+        "lexical_cross": {}
+      }
+    },
+    {
+      "gold": [
+        "rollback-a",
+        "rollback-b"
+      ],
+      "lang": "en",
+      "latency_ns": {
+        "dense": 8011200,
+        "hybrid_cross": 59132286,
+        "lexical_cross": 67251729,
+        "recall": 1658433,
+        "strict": 571575
+      },
+      "orders": {
+        "dense": [
+          "cache-a",
+          "source-a",
+          "budget-b",
+          "quota-x",
+          "noise-01",
+          "quota-b",
+          "conflict-b",
+          "rollback-a"
+        ],
+        "hybrid": [
+          "cache-a",
+          "noise-01",
+          "quota-x",
+          "rollback-a",
+          "cache-b",
+          "source-a",
+          "budget-b",
+          "rollback-x"
+        ],
+        "hybrid_cross": [
+          "noise-01",
+          "rollback-a",
+          "budget-b",
+          "source-a",
+          "cache-a",
+          "quota-x",
+          "cache-b",
+          "rollback-x"
+        ],
+        "lexical_cross": [
+          "conflict-x",
+          "quota-x",
+          "rollback-a",
+          "noise-01",
+          "fan-x",
+          "cache-a",
+          "rollback-x",
+          "cache-b"
+        ],
+        "recall": [
+          "noise-01",
+          "cache-b",
+          "cache-a",
+          "quota-x",
+          "rollback-x",
+          "fan-x",
+          "rollback-a",
+          "conflict-x"
+        ],
+        "strict": []
+      },
+      "query": "rollback-en",
+      "scores": {
+        "dense": {
+          "budget-a": 0.1282758503102734,
+          "budget-b": 0.4225529803511745,
+          "budget-x": 0.0598823322295788,
+          "cache-a": 0.4361150149323366,
+          "cache-b": 0.2594136637749066,
+          "cache-x": 0.3264873300471206,
+          "clock-a": -0.014206689624728847,
+          "clock-b": 0.11869093421172894,
+          "clock-x": 0.07372233340276498,
+          "conflict-a": 0.34525853957008457,
+          "conflict-b": 0.3707209005331818,
+          "conflict-x": 0.2963921165411989,
+          "fan-a": 0.13858242369743026,
+          "fan-b": 0.14048526670669823,
+          "fan-x": 0.155344761168353,
+          "noise-00": 0.19946127495470056,
+          "noise-01": 0.3741055344636518,
+          "noise-02": 0.1608160072353811,
+          "noise-03": 0.06248674806654293,
+          "noise-04": -0.047389357378851235,
+          "noise-05": 0.1302528858794033,
+          "noise-06": 0.2486726478162234,
+          "noise-07": 0.27101279416897994,
+          "noise-08": 0.23386084985291378,
+          "noise-09": 0.2931060348110045,
+          "noise-10": 0.1000111505533696,
+          "noise-11": 0.22462835825147834,
+          "quota-a": 0.34470946229619714,
+          "quota-b": 0.3722673328259737,
+          "quota-x": 0.389816010330021,
+          "rollback-a": 0.36688855739629395,
+          "rollback-b": 0.2121353878270773,
+          "rollback-x": 0.21679254143379187,
+          "source-a": 0.43137755229314656,
+          "source-b": 0.2257422754573223,
+          "source-x": 0.10842970759097864
+        },
+        "hybrid_cross": {
+          "budget-b": -6.855251312255859,
+          "cache-a": -6.9102349281311035,
+          "cache-b": -7.54833459854126,
+          "noise-01": -6.787325382232666,
+          "quota-x": -7.005790710449219,
+          "rollback-a": -6.811705112457275,
+          "rollback-x": -7.811990261077881,
+          "source-a": -6.856836795806885
+        },
+        "lexical_cross": {
+          "cache-a": -7.199140548706055,
+          "cache-b": -8.217966079711914,
+          "conflict-x": -5.782811641693115,
+          "fan-x": -6.990556716918945,
+          "noise-01": -6.747941970825195,
+          "quota-x": -6.6888427734375,
+          "rollback-a": -6.699066638946533,
+          "rollback-x": -7.751264572143555
+        }
+      }
+    },
+    {
+      "gold": [
+        "rollback-a",
+        "rollback-b"
+      ],
+      "lang": "ru",
+      "latency_ns": {
+        "dense": 9580747,
+        "hybrid_cross": 79311078,
+        "lexical_cross": 0,
+        "recall": 940023,
+        "strict": 550828
+      },
+      "orders": {
+        "dense": [
+          "cache-a",
+          "quota-x",
+          "source-a",
+          "budget-b",
+          "cache-x",
+          "noise-01",
+          "quota-a",
+          "quota-b"
+        ],
+        "hybrid": [
+          "cache-a",
+          "quota-x",
+          "source-a",
+          "budget-b",
+          "cache-x",
+          "noise-01",
+          "quota-a",
+          "quota-b"
+        ],
+        "hybrid_cross": [
+          "cache-a",
+          "cache-x",
+          "budget-b",
+          "source-a",
+          "quota-x",
+          "quota-a",
+          "noise-01",
+          "quota-b"
+        ],
+        "lexical_cross": [],
+        "recall": [],
+        "strict": []
+      },
+      "query": "rollback-ru",
+      "scores": {
+        "dense": {
+          "budget-a": 0.07971904963175458,
+          "budget-b": 0.38314337909473356,
+          "budget-x": -0.057249608422628495,
+          "cache-a": 0.48930801386557526,
+          "cache-b": 0.24675170055267326,
+          "cache-x": 0.36301412192718574,
+          "clock-a": 0.08509942796404031,
+          "clock-b": 0.17587139435776022,
+          "clock-x": 0.09531565224633441,
+          "conflict-a": 0.30817772217041506,
+          "conflict-b": 0.3166112357251303,
+          "conflict-x": 0.23865105904748443,
+          "fan-a": 0.18373032296798017,
+          "fan-b": 0.1542724737341044,
+          "fan-x": 0.03066779057023258,
+          "noise-00": 0.07566498336037186,
+          "noise-01": 0.34101585001062573,
+          "noise-02": 0.09445232926878011,
+          "noise-03": 0.048844682301576625,
+          "noise-04": -0.1126722518360522,
+          "noise-05": 0.0916854348323144,
+          "noise-06": 0.20121755185172638,
+          "noise-07": 0.20161177262604918,
+          "noise-08": 0.19400001536656633,
+          "noise-09": 0.24362172677536806,
+          "noise-10": 0.04804658057453566,
+          "noise-11": 0.18182446007803266,
+          "quota-a": 0.33878762979766097,
+          "quota-b": 0.3188534792986933,
+          "quota-x": 0.4168486286374933,
+          "rollback-a": 0.3063383774691507,
+          "rollback-b": 0.18330264958974637,
+          "rollback-x": 0.18167606527221264,
+          "source-a": 0.40357753665725815,
+          "source-b": 0.0869305187800614,
+          "source-x": 0.15818440723316007
+        },
+        "hybrid_cross": {
+          "budget-b": -4.575770378112793,
+          "cache-a": -2.8243930339813232,
+          "cache-x": -4.210299491882324,
+          "noise-01": -5.666344165802002,
+          "quota-a": -5.271787166595459,
+          "quota-b": -6.1583452224731445,
+          "quota-x": -5.244688987731934,
+          "source-a": -4.686376094818115
+        },
+        "lexical_cross": {}
+      }
+    },
+    {
+      "gold": [
+        "clock-a",
+        "clock-b"
+      ],
+      "lang": "en",
+      "latency_ns": {
+        "dense": 8577777,
+        "hybrid_cross": 60665607,
+        "lexical_cross": 71838266,
+        "recall": 1624029,
+        "strict": 574541
+      },
+      "orders": {
+        "dense": [
+          "clock-b",
+          "budget-b",
+          "quota-a",
+          "clock-a",
+          "noise-09",
+          "cache-a",
+          "clock-x",
+          "noise-07"
+        ],
+        "hybrid": [
+          "clock-b",
+          "budget-b",
+          "noise-09",
+          "cache-b",
+          "noise-08",
+          "quota-a",
+          "clock-a",
+          "noise-04"
+        ],
+        "hybrid_cross": [
+          "clock-b",
+          "budget-b",
+          "quota-a",
+          "noise-04",
+          "cache-b",
+          "noise-09",
+          "noise-08",
+          "clock-a"
+        ],
+        "lexical_cross": [
+          "clock-b",
+          "budget-b",
+          "noise-04",
+          "cache-b",
+          "noise-08",
+          "noise-09",
+          "noise-00",
+          "rollback-b"
+        ],
+        "recall": [
+          "clock-b",
+          "cache-b",
+          "noise-08",
+          "budget-b",
+          "noise-04",
+          "noise-09",
+          "noise-00",
+          "rollback-b"
+        ],
+        "strict": []
+      },
+      "query": "clock-en",
+      "scores": {
+        "dense": {
+          "budget-a": 0.17264243270516322,
+          "budget-b": 0.3442834251768493,
+          "budget-x": 0.09448182149579662,
+          "cache-a": 0.27951262862010473,
+          "cache-b": 0.1748975690505271,
+          "cache-x": 0.1643562779180264,
+          "clock-a": 0.2867119244789519,
+          "clock-b": 0.5429119556209729,
+          "clock-x": 0.257696350185202,
+          "conflict-a": 0.11853512711835165,
+          "conflict-b": 0.227448090785484,
+          "conflict-x": 0.06175028472692662,
+          "fan-a": 0.11838922925535325,
+          "fan-b": 0.24644603840317153,
+          "fan-x": -0.005389782473859822,
+          "noise-00": -0.0007492522890346215,
+          "noise-01": 0.06023076086440556,
+          "noise-02": 0.005293258463555845,
+          "noise-03": 0.23479436953789312,
+          "noise-04": 0.024626350449295027,
+          "noise-05": 0.16395330403649322,
+          "noise-06": 0.13254727776849795,
+          "noise-07": 0.25486270128817573,
+          "noise-08": 0.08993229743504821,
+          "noise-09": 0.28221041250103057,
+          "noise-10": 0.2516439383761806,
+          "noise-11": 0.1250877754111563,
+          "quota-a": 0.34196439512596405,
+          "quota-b": 0.20664369809100291,
+          "quota-x": 0.16002897903078578,
+          "rollback-a": 0.16178472496810922,
+          "rollback-b": 0.10458134171857966,
+          "rollback-x": 0.07212576443182304,
+          "source-a": 0.12717256771689367,
+          "source-b": 0.08519549736027682,
+          "source-x": 0.036737469678809344
+        },
+        "hybrid_cross": {
+          "budget-b": -5.626717567443848,
+          "cache-b": -8.126409530639648,
+          "clock-a": -8.866097450256348,
+          "clock-b": 1.9875835180282593,
+          "noise-04": -8.041994094848633,
+          "noise-08": -8.525626182556152,
+          "noise-09": -8.377035140991211,
+          "quota-a": -7.936068058013916
+        },
+        "lexical_cross": {
+          "budget-b": -5.975203990936279,
+          "cache-b": -8.117664337158203,
+          "clock-b": 2.615689992904663,
+          "noise-00": -9.188096046447754,
+          "noise-04": -7.60776948928833,
+          "noise-08": -8.443288803100586,
+          "noise-09": -8.822036743164062,
+          "rollback-b": -9.76622486114502
+        }
+      }
+    },
+    {
+      "gold": [
+        "clock-a",
+        "clock-b"
+      ],
+      "lang": "ru",
+      "latency_ns": {
+        "dense": 9111115,
+        "hybrid_cross": 69567579,
+        "lexical_cross": 0,
+        "recall": 935199,
+        "strict": 578999
+      },
+      "orders": {
+        "dense": [
+          "clock-b",
+          "budget-b",
+          "clock-x",
+          "clock-a",
+          "noise-10",
+          "fan-b",
+          "noise-09",
+          "budget-x"
+        ],
+        "hybrid": [
+          "clock-b",
+          "budget-b",
+          "clock-x",
+          "clock-a",
+          "noise-10",
+          "fan-b",
+          "noise-09",
+          "budget-x"
+        ],
+        "hybrid_cross": [
+          "clock-b",
+          "budget-b",
+          "noise-09",
+          "clock-a",
+          "clock-x",
+          "budget-x",
+          "fan-b",
+          "noise-10"
+        ],
+        "lexical_cross": [],
+        "recall": [],
+        "strict": []
+      },
+      "query": "clock-ru",
+      "scores": {
+        "dense": {
+          "budget-a": 0.0835431790288898,
+          "budget-b": 0.39640287193421453,
+          "budget-x": 0.152066896413694,
+          "cache-a": 0.07477009480506297,
+          "cache-b": 0.10456190521637124,
+          "cache-x": 0.08304762829422166,
+          "clock-a": 0.3419130481349871,
+          "clock-b": 0.6758759610047722,
+          "clock-x": 0.37504969398382315,
+          "conflict-a": -0.024222043311465713,
+          "conflict-b": 0.028989179173292093,
+          "conflict-x": -0.06168602988646432,
+          "fan-a": 0.11382775239296655,
+          "fan-b": 0.21005120506360284,
+          "fan-x": 0.002685552944491368,
+          "noise-00": -0.09062890809686865,
+          "noise-01": 0.07632979843078576,
+          "noise-02": 0.049299682215935364,
+          "noise-03": 0.1335380385275582,
+          "noise-04": -0.08793001947093723,
+          "noise-05": 0.14356160041020427,
+          "noise-06": 0.056593595096093734,
+          "noise-07": 0.10571907008122286,
+          "noise-08": 0.14571320620633368,
+          "noise-09": 0.16158344872524616,
+          "noise-10": 0.2829563296791424,
+          "noise-11": 0.08616428985458516,
+          "quota-a": 0.08123680641831368,
+          "quota-b": 0.03404313639219289,
+          "quota-x": 0.04326303301883709,
+          "rollback-a": -0.07422940551014955,
+          "rollback-b": -0.0222195367829044,
+          "rollback-x": -0.05567333022813188,
+          "source-a": 0.09301398254741935,
+          "source-b": 0.034472358138895945,
+          "source-x": 0.019216207398119245
+        },
+        "hybrid_cross": {
+          "budget-b": -5.1652021408081055,
+          "budget-x": -8.216845512390137,
+          "clock-a": -6.665499210357666,
+          "clock-b": 5.327372074127197,
+          "clock-x": -7.642454624176025,
+          "fan-b": -8.54478645324707,
+          "noise-09": -5.630623817443848,
+          "noise-10": -9.291472434997559
+        },
+        "lexical_cross": {}
+      }
+    },
+    {
+      "gold": [
+        "budget-a",
+        "budget-b"
+      ],
+      "lang": "en",
+      "latency_ns": {
+        "dense": 8150749,
+        "hybrid_cross": 56435675,
+        "lexical_cross": 63998789,
+        "recall": 1240287,
+        "strict": 535038
+      },
+      "orders": {
+        "dense": [
+          "quota-a",
+          "noise-07",
+          "quota-x",
+          "budget-a",
+          "cache-x",
+          "quota-b",
+          "budget-b",
+          "noise-05"
+        ],
+        "hybrid": [
+          "budget-a",
+          "budget-b",
+          "noise-04",
+          "quota-a",
+          "noise-03",
+          "noise-07",
+          "noise-11",
+          "quota-x"
+        ],
+        "hybrid_cross": [
+          "noise-04",
+          "quota-x",
+          "budget-a",
+          "budget-b",
+          "noise-11",
+          "quota-a",
+          "noise-07",
+          "noise-03"
+        ],
+        "lexical_cross": [
+          "noise-06",
+          "noise-04",
+          "budget-b",
+          "budget-a",
+          "noise-11",
+          "noise-08",
+          "noise-00",
+          "noise-03"
+        ],
+        "recall": [
+          "noise-04",
+          "noise-03",
+          "noise-11",
+          "noise-06",
+          "budget-a",
+          "noise-00",
+          "budget-b",
+          "noise-08"
+        ],
+        "strict": []
+      },
+      "query": "budget-en",
+      "scores": {
+        "dense": {
+          "budget-a": 0.31455378518262944,
+          "budget-b": 0.25201016602327364,
+          "budget-x": 0.06549227164249097,
+          "cache-a": 0.21217898034918375,
+          "cache-b": 0.18338335920914917,
+          "cache-x": 0.27844600919999996,
+          "clock-a": 0.08763701665013376,
+          "clock-b": 0.1484488283064111,
+          "clock-x": 0.04244642562598641,
+          "conflict-a": 0.1737806882525363,
+          "conflict-b": 0.16747316964192419,
+          "conflict-x": 0.042310856199055155,
+          "fan-a": 0.20216779604044924,
+          "fan-b": 0.11850526454301832,
+          "fan-x": 0.07608537161315396,
+          "noise-00": 0.04038104923125128,
+          "noise-01": 0.19439164523828237,
+          "noise-02": 0.0030560141200920363,
+          "noise-03": 0.12055513831155093,
+          "noise-04": 0.1437825036163999,
+          "noise-05": 0.22680845763741259,
+          "noise-06": 0.18196756248384788,
+          "noise-07": 0.35503061082008447,
+          "noise-08": 0.2193009836263436,
+          "noise-09": 0.19154134930455813,
+          "noise-10": 0.16611929086539767,
+          "noise-11": 0.21578150689849562,
+          "quota-a": 0.38607728585579226,
+          "quota-b": 0.2747824811270618,
+          "quota-x": 0.31738008168773524,
+          "rollback-a": 0.07283142059061719,
+          "rollback-b": 0.1027335501822916,
+          "rollback-x": -0.04182303405181914,
+          "source-a": 0.1681263506911496,
+          "source-b": 0.06305435496536027,
+          "source-x": -0.03981506079652167
+        },
+        "hybrid_cross": {
+          "budget-a": -6.183440208435059,
+          "budget-b": -6.183834552764893,
+          "noise-03": -8.171419143676758,
+          "noise-04": -5.057756423950195,
+          "noise-07": -7.2250285148620605,
+          "noise-11": -6.406548023223877,
+          "quota-a": -7.023149013519287,
+          "quota-x": -5.855139255523682
+        },
+        "lexical_cross": {
+          "budget-a": -6.073144912719727,
+          "budget-b": -5.860624313354492,
+          "noise-00": -7.823980808258057,
+          "noise-03": -8.437447547912598,
+          "noise-04": -5.589605808258057,
+          "noise-06": -4.502392768859863,
+          "noise-08": -7.051385879516602,
+          "noise-11": -6.11694860458374
+        }
+      }
+    },
+    {
+      "gold": [
+        "budget-a",
+        "budget-b"
+      ],
+      "lang": "ru",
+      "latency_ns": {
+        "dense": 10888705,
+        "hybrid_cross": 82049406,
+        "lexical_cross": 0,
+        "recall": 887803,
+        "strict": 537632
+      },
+      "orders": {
+        "dense": [
+          "quota-x",
+          "noise-01",
+          "source-a",
+          "quota-a",
+          "noise-08",
+          "conflict-a",
+          "noise-11",
+          "conflict-b"
+        ],
+        "hybrid": [
+          "quota-x",
+          "noise-01",
+          "source-a",
+          "quota-a",
+          "noise-08",
+          "conflict-a",
+          "noise-11",
+          "conflict-b"
+        ],
+        "hybrid_cross": [
+          "quota-x",
+          "conflict-a",
+          "noise-11",
+          "noise-08",
+          "quota-a",
+          "source-a",
+          "noise-01",
+          "conflict-b"
+        ],
+        "lexical_cross": [],
+        "recall": [],
+        "strict": []
+      },
+      "query": "budget-ru",
+      "scores": {
+        "dense": {
+          "budget-a": 0.23105226430044207,
+          "budget-b": 0.20864304447825766,
+          "budget-x": 0.041852222218000765,
+          "cache-a": 0.26459706783404463,
+          "cache-b": 0.20836482167300951,
+          "cache-x": 0.2045272667647829,
+          "clock-a": 0.04992720561664401,
+          "clock-b": 0.14998725810258504,
+          "clock-x": 0.1300402761823993,
+          "conflict-a": 0.2758382661385942,
+          "conflict-b": 0.2651430458142201,
+          "conflict-x": 0.1116223441147489,
+          "fan-a": 0.073604508856121,
+          "fan-b": 0.01627971113315987,
+          "fan-x": 0.2622846314022531,
+          "noise-00": 0.0970959808706335,
+          "noise-01": 0.4012722507586036,
+          "noise-02": 0.05150017217728281,
+          "noise-03": 0.23578257996702073,
+          "noise-04": 0.06645042730961961,
+          "noise-05": 0.17248708998112156,
+          "noise-06": 0.17931823176733083,
+          "noise-07": 0.2596167464232679,
+          "noise-08": 0.2777757673768415,
+          "noise-09": 0.23231563249876247,
+          "noise-10": 0.15189766081737985,
+          "noise-11": 0.27402562676009024,
+          "quota-a": 0.3248876111630014,
+          "quota-b": 0.2542285469254686,
+          "quota-x": 0.40302830920769206,
+          "rollback-a": 0.06287667255974247,
+          "rollback-b": 0.17751640441022787,
+          "rollback-x": -0.012983942849396751,
+          "source-a": 0.3602570011068372,
+          "source-b": 0.11167046634286543,
+          "source-x": 0.11740235508030275
+        },
+        "hybrid_cross": {
+          "conflict-a": -4.9557342529296875,
+          "conflict-b": -7.100712776184082,
+          "noise-01": -7.093922138214111,
+          "noise-08": -6.0894060134887695,
+          "noise-11": -5.037632465362549,
+          "quota-a": -6.277517318725586,
+          "quota-x": -4.387204170227051,
+          "source-a": -6.362246513366699
+        },
+        "lexical_cross": {}
+      }
+    },
+    {
+      "gold": [
+        "conflict-a",
+        "conflict-b"
+      ],
+      "lang": "en",
+      "latency_ns": {
+        "dense": 10146288,
+        "hybrid_cross": 71020275,
+        "lexical_cross": 81352582,
+        "recall": 1607459,
+        "strict": 549785
+      },
+      "orders": {
+        "dense": [
+          "conflict-a",
+          "conflict-b",
+          "conflict-x",
+          "rollback-b",
+          "rollback-a",
+          "cache-x",
+          "rollback-x",
+          "cache-a"
+        ],
+        "hybrid": [
+          "conflict-a",
+          "conflict-b",
+          "rollback-a",
+          "rollback-b",
+          "rollback-x",
+          "cache-x",
+          "conflict-x",
+          "clock-a"
+        ],
+        "hybrid_cross": [
+          "conflict-b",
+          "conflict-a",
+          "rollback-b",
+          "rollback-a",
+          "conflict-x",
+          "rollback-x",
+          "cache-x",
+          "clock-a"
+        ],
+        "lexical_cross": [
+          "conflict-b",
+          "conflict-a",
+          "rollback-b",
+          "rollback-a",
+          "quota-b",
+          "rollback-x",
+          "cache-x",
+          "clock-a"
+        ],
+        "recall": [
+          "conflict-b",
+          "conflict-a",
+          "rollback-x",
+          "rollback-a",
+          "rollback-b",
+          "clock-a",
+          "cache-x",
+          "quota-b"
+        ],
+        "strict": []
+      },
+      "query": "conflict-en",
+      "scores": {
+        "dense": {
+          "budget-a": 0.3107999983646287,
+          "budget-b": 0.25465356878497486,
+          "budget-x": 0.1512359146713995,
+          "cache-a": 0.3644947218904071,
+          "cache-b": 0.10111556043995165,
+          "cache-x": 0.3814578275557704,
+          "clock-a": 0.005277914688743397,
+          "clock-b": 0.056300745481487655,
+          "clock-x": 0.07987346787103547,
+          "conflict-a": 0.6260679304999066,
+          "conflict-b": 0.6158897615530979,
+          "conflict-x": 0.573912211772994,
+          "fan-a": -0.003726233670105314,
+          "fan-b": 0.07555459651086727,
+          "fan-x": 0.04402688512942275,
+          "noise-00": 0.29574225963753226,
+          "noise-01": 0.3606101070627764,
+          "noise-02": 0.14103576727922212,
+          "noise-03": 0.21735618146826186,
+          "noise-04": 0.19809122214422542,
+          "noise-05": 0.14752406729832993,
+          "noise-06": 0.21340832159981316,
+          "noise-07": 0.32132496664860755,
+          "noise-08": 0.135066883669428,
+          "noise-09": 0.31246502999515746,
+          "noise-10": 0.29822578935234123,
+          "noise-11": 0.29631132193684095,
+          "quota-a": 0.35581605321964194,
+          "quota-b": 0.3428916251424152,
+          "quota-x": 0.27002157180637937,
+          "rollback-a": 0.4168830214931112,
+          "rollback-b": 0.4499339630654149,
+          "rollback-x": 0.36987186016499424,
+          "source-a": 0.309080066143336,
+          "source-b": 0.2588516206006334,
+          "source-x": 0.17151328136814958
+        },
+        "hybrid_cross": {
+          "cache-x": -7.451085090637207,
+          "clock-a": -8.818892478942871,
+          "conflict-a": -2.3490958213806152,
+          "conflict-b": 0.8943264484405518,
+          "conflict-x": -6.025837421417236,
+          "rollback-a": -4.150704383850098,
+          "rollback-b": -3.402247428894043,
+          "rollback-x": -6.118269443511963
+        },
+        "lexical_cross": {
+          "cache-x": -8.10201644897461,
+          "clock-a": -8.898611068725586,
+          "conflict-a": -2.478046417236328,
+          "conflict-b": 0.7393248081207275,
+          "quota-b": -6.084765434265137,
+          "rollback-a": -4.420355796813965,
+          "rollback-b": -3.280460834503174,
+          "rollback-x": -6.5966877937316895
+        }
+      }
+    },
+    {
+      "gold": [
+        "conflict-a",
+        "conflict-b"
+      ],
+      "lang": "ru",
+      "latency_ns": {
+        "dense": 8022665,
+        "hybrid_cross": 63503506,
+        "lexical_cross": 49247737,
+        "recall": 1161493,
+        "strict": 556477
+      },
+      "orders": {
+        "dense": [
+          "conflict-a",
+          "conflict-x",
+          "conflict-b",
+          "rollback-b",
+          "rollback-a",
+          "cache-x",
+          "rollback-x",
+          "noise-01"
+        ],
+        "hybrid": [
+          "conflict-a",
+          "rollback-a",
+          "conflict-b",
+          "rollback-b",
+          "rollback-x",
+          "conflict-x",
+          "cache-x",
+          "noise-01"
+        ],
+        "hybrid_cross": [
+          "conflict-b",
+          "conflict-a",
+          "rollback-a",
+          "rollback-b",
+          "conflict-x",
+          "rollback-x",
+          "noise-01",
+          "cache-x"
+        ],
+        "lexical_cross": [
+          "conflict-b",
+          "conflict-a",
+          "rollback-b",
+          "rollback-a",
+          "rollback-x"
+        ],
+        "recall": [
+          "conflict-a",
+          "rollback-a",
+          "rollback-x",
+          "rollback-b",
+          "conflict-b"
+        ],
+        "strict": []
+      },
+      "query": "conflict-ru",
+      "scores": {
+        "dense": {
+          "budget-a": 0.23947306485727804,
+          "budget-b": 0.14253315419697432,
+          "budget-x": 0.1255721851319842,
+          "cache-a": 0.28882735467405274,
+          "cache-b": 0.13932385365287184,
+          "cache-x": 0.4745494066530612,
+          "clock-a": -0.016532724760588778,
+          "clock-b": -0.003400614023836873,
+          "clock-x": 0.003556750795757943,
+          "conflict-a": 0.65932224205574,
+          "conflict-b": 0.5946892599841009,
+          "conflict-x": 0.6171715757135704,
+          "fan-a": 0.03908101198699629,
+          "fan-b": 0.11874949211138963,
+          "fan-x": 0.11657392543162556,
+          "noise-00": 0.32078803372873227,
+          "noise-01": 0.3479130415111153,
+          "noise-02": 0.1447869086677757,
+          "noise-03": 0.18307823933468736,
+          "noise-04": 0.1398160795725291,
+          "noise-05": 0.1073140730122269,
+          "noise-06": 0.28544745162625906,
+          "noise-07": 0.11299159938915322,
+          "noise-08": 0.14257392780937894,
+          "noise-09": 0.2911227112610934,
+          "noise-10": 0.10830665246753968,
+          "noise-11": 0.28338652018919913,
+          "quota-a": 0.2546078766251688,
+          "quota-b": 0.27485865972214174,
+          "quota-x": 0.24376143285433077,
+          "rollback-a": 0.5207543312070148,
+          "rollback-b": 0.5470533700321732,
+          "rollback-x": 0.4426216114143186,
+          "source-a": 0.25537731573368144,
+          "source-b": 0.2791510191780608,
+          "source-x": 0.1475283365728076
+        },
+        "hybrid_cross": {
+          "cache-x": -5.40059757232666,
+          "conflict-a": -0.6008980870246887,
+          "conflict-b": 2.134169101715088,
+          "conflict-x": -2.247513771057129,
+          "noise-01": -4.981833457946777,
+          "rollback-a": -1.7132889032363892,
+          "rollback-b": -2.0337438583374023,
+          "rollback-x": -4.02562952041626
+        },
+        "lexical_cross": {
+          "conflict-a": -1.0276089906692505,
+          "conflict-b": 2.1793975830078125,
+          "rollback-a": -2.0373096466064453,
+          "rollback-b": -1.6790937185287476,
+          "rollback-x": -3.8187344074249268
+        }
+      }
+    },
+    {
+      "gold": [
+        "source-a",
+        "source-b"
+      ],
+      "lang": "en",
+      "latency_ns": {
+        "dense": 8057890,
+        "hybrid_cross": 62273218,
+        "lexical_cross": 68215963,
+        "recall": 1499071,
+        "strict": 581423
+      },
+      "orders": {
+        "dense": [
+          "noise-01",
+          "noise-09",
+          "source-a",
+          "source-b",
+          "noise-11",
+          "conflict-a",
+          "source-x",
+          "cache-a"
+        ],
+        "hybrid": [
+          "noise-09",
+          "source-a",
+          "noise-01",
+          "source-x",
+          "cache-a",
+          "noise-03",
+          "source-b",
+          "fan-x"
+        ],
+        "hybrid_cross": [
+          "source-x",
+          "noise-09",
+          "cache-a",
+          "source-a",
+          "source-b",
+          "noise-01",
+          "noise-03",
+          "fan-x"
+        ],
+        "lexical_cross": [
+          "source-x",
+          "noise-09",
+          "cache-b",
+          "noise-01",
+          "cache-a",
+          "source-a",
+          "noise-03",
+          "fan-x"
+        ],
+        "recall": [
+          "noise-09",
+          "source-a",
+          "source-x",
+          "noise-03",
+          "fan-x",
+          "cache-a",
+          "noise-01",
+          "cache-b"
+        ],
+        "strict": []
+      },
+      "query": "source-en",
+      "scores": {
+        "dense": {
+          "budget-a": 0.27998150891601903,
+          "budget-b": 0.18927883188409023,
+          "budget-x": 0.1316440350185752,
+          "cache-a": 0.3129058334095256,
+          "cache-b": 0.2490798446552034,
+          "cache-x": 0.26275931290626564,
+          "clock-a": 0.054367022858615804,
+          "clock-b": 0.08970440726923533,
+          "clock-x": 0.10145969427772286,
+          "conflict-a": 0.39121955863096314,
+          "conflict-b": 0.25147521138965695,
+          "conflict-x": 0.24221884403098676,
+          "fan-a": 0.004463537518149151,
+          "fan-b": 0.1547350591885433,
+          "fan-x": 0.051474885560552935,
+          "noise-00": 0.297520164151642,
+          "noise-01": 0.518852103193651,
+          "noise-02": 0.12105457260980576,
+          "noise-03": 0.25520893781526766,
+          "noise-04": 0.13402078312858812,
+          "noise-05": 0.13304579473061467,
+          "noise-06": 0.2665042659870256,
+          "noise-07": 0.1466238469922212,
+          "noise-08": 0.18787536695710808,
+          "noise-09": 0.48165202795871265,
+          "noise-10": 0.16648917380512654,
+          "noise-11": 0.41757100294779353,
+          "quota-a": 0.2395000549728901,
+          "quota-b": 0.28937841793763774,
+          "quota-x": 0.2971481128423843,
+          "rollback-a": 0.1166529169267552,
+          "rollback-b": 0.2161426758447507,
+          "rollback-x": 0.1279299161874644,
+          "source-a": 0.45606927089022037,
+          "source-b": 0.4252579142353601,
+          "source-x": 0.3399729429589149
+        },
+        "hybrid_cross": {
+          "cache-a": -6.379122734069824,
+          "fan-x": -8.701470375061035,
+          "noise-01": -6.793999195098877,
+          "noise-03": -8.098679542541504,
+          "noise-09": -4.6557698249816895,
+          "source-a": -6.380390167236328,
+          "source-b": -6.6802873611450195,
+          "source-x": -3.9683539867401123
+        },
+        "lexical_cross": {
+          "cache-a": -6.605706214904785,
+          "cache-b": -5.489985942840576,
+          "fan-x": -8.85113525390625,
+          "noise-01": -6.6042985916137695,
+          "noise-03": -7.527365207672119,
+          "noise-09": -4.857816696166992,
+          "source-a": -6.6699628829956055,
+          "source-x": -3.5632059574127197
+        }
+      }
+    },
+    {
+      "gold": [
+        "source-a",
+        "source-b"
+      ],
+      "lang": "ru",
+      "latency_ns": {
+        "dense": 8455978,
+        "hybrid_cross": 75461558,
+        "lexical_cross": 0,
+        "recall": 891870,
+        "strict": 557820
+      },
+      "orders": {
+        "dense": [
+          "noise-01",
+          "conflict-a",
+          "noise-11",
+          "cache-a",
+          "source-a",
+          "noise-09",
+          "quota-b",
+          "quota-x"
+        ],
+        "hybrid": [
+          "noise-01",
+          "conflict-a",
+          "noise-11",
+          "cache-a",
+          "source-a",
+          "noise-09",
+          "quota-b",
+          "quota-x"
+        ],
+        "hybrid_cross": [
+          "noise-01",
+          "noise-09",
+          "source-a",
+          "quota-x",
+          "conflict-a",
+          "quota-b",
+          "cache-a",
+          "noise-11"
+        ],
+        "lexical_cross": [],
+        "recall": [],
+        "strict": []
+      },
+      "query": "source-ru",
+      "scores": {
+        "dense": {
+          "budget-a": 0.26300870053201386,
+          "budget-b": 0.22426080150116579,
+          "budget-x": 0.07752777178822755,
+          "cache-a": 0.3918830462183768,
+          "cache-b": 0.1007325098074095,
+          "cache-x": 0.29467676236104323,
+          "clock-a": 0.14563455522209912,
+          "clock-b": 0.07537028921139133,
+          "clock-x": 0.2210610491423654,
+          "conflict-a": 0.4748123649053733,
+          "conflict-b": 0.2702822549689575,
+          "conflict-x": 0.29906933378847844,
+          "fan-a": 0.05612818255502616,
+          "fan-b": 0.0589098817461532,
+          "fan-x": 0.12392998049407183,
+          "noise-00": 0.2346123652870257,
+          "noise-01": 0.4836593416387456,
+          "noise-02": 0.19737751493405625,
+          "noise-03": 0.22516138129672758,
+          "noise-04": 0.1431288288662325,
+          "noise-05": 0.11178594370994448,
+          "noise-06": 0.18808563272154882,
+          "noise-07": 0.2004783918772354,
+          "noise-08": 0.3123109678949533,
+          "noise-09": 0.3703319933844962,
+          "noise-10": 0.3347442204037735,
+          "noise-11": 0.42011049155633773,
+          "quota-a": 0.32655398310120376,
+          "quota-b": 0.3418083583645051,
+          "quota-x": 0.3358094466440864,
+          "rollback-a": 0.08644616388971635,
+          "rollback-b": 0.19897016344479942,
+          "rollback-x": 0.13226383002523545,
+          "source-a": 0.39101887148314296,
+          "source-b": 0.3284236216982014,
+          "source-x": 0.1535969600886276
+        },
+        "hybrid_cross": {
+          "cache-a": -6.01704740524292,
+          "conflict-a": -4.496147632598877,
+          "noise-01": -3.529324531555176,
+          "noise-09": -3.5523359775543213,
+          "noise-11": -6.302955627441406,
+          "quota-b": -4.677938461303711,
+          "quota-x": -4.120705604553223,
+          "source-a": -3.96687650680542
+        },
+        "lexical_cross": {}
+      }
+    },
+    {
+      "gold": [
+        "fan-a",
+        "fan-b"
+      ],
+      "lang": "en",
+      "latency_ns": {
+        "dense": 8937208,
+        "hybrid_cross": 67518125,
+        "lexical_cross": 74126036,
+        "recall": 1717029,
+        "strict": 578548
+      },
+      "orders": {
+        "dense": [
+          "fan-a",
+          "noise-05",
+          "fan-b",
+          "cache-x",
+          "conflict-a",
+          "noise-06",
+          "noise-11",
+          "rollback-x"
+        ],
+        "hybrid": [
+          "noise-05",
+          "noise-11",
+          "fan-b",
+          "fan-a",
+          "noise-04",
+          "cache-x",
+          "noise-01",
+          "cache-a"
+        ],
+        "hybrid_cross": [
+          "noise-05",
+          "fan-a",
+          "noise-11",
+          "cache-x",
+          "noise-04",
+          "cache-a",
+          "fan-b",
+          "noise-01"
+        ],
+        "lexical_cross": [
+          "noise-05",
+          "cache-b",
+          "noise-01",
+          "noise-11",
+          "noise-04",
+          "fan-b",
+          "cache-a",
+          "rollback-b"
+        ],
+        "recall": [
+          "noise-05",
+          "noise-11",
+          "noise-04",
+          "noise-01",
+          "cache-a",
+          "fan-b",
+          "cache-b",
+          "rollback-b"
+        ],
+        "strict": []
+      },
+      "query": "fan-en",
+      "scores": {
+        "dense": {
+          "budget-a": 0.14895934304228411,
+          "budget-b": -0.035937237043849976,
+          "budget-x": -0.022965726352020415,
+          "cache-a": 0.08193560990834538,
+          "cache-b": 0.0747431227870203,
+          "cache-x": 0.27605976311840097,
+          "clock-a": 0.03877964136988091,
+          "clock-b": 0.04584902511867904,
+          "clock-x": 0.046231783236869786,
+          "conflict-a": 0.20673790449222962,
+          "conflict-b": 0.15581974587216085,
+          "conflict-x": 0.06686777317904181,
+          "fan-a": 0.498779597830667,
+          "fan-b": 0.3398046444839173,
+          "fan-x": 0.06276886173376836,
+          "noise-00": 0.06266525843257796,
+          "noise-01": 0.12098412595666926,
+          "noise-02": 0.09025213199443052,
+          "noise-03": -0.041109267476178366,
+          "noise-04": 0.060624736686926375,
+          "noise-05": 0.37018237034353485,
+          "noise-06": 0.19903656706410466,
+          "noise-07": 0.062262114446894876,
+          "noise-08": 0.04895148444325019,
+          "noise-09": 0.10079326653741091,
+          "noise-10": 0.09482925572728754,
+          "noise-11": 0.19352727933114733,
+          "quota-a": 0.11486872276255826,
+          "quota-b": 0.1124884634011113,
+          "quota-x": 0.15031676305912844,
+          "rollback-a": 0.16803198544658832,
+          "rollback-b": 0.07039373965809625,
+          "rollback-x": 0.18808570539403063,
+          "source-a": 0.13390423791981604,
+          "source-b": 0.11594240526666438,
+          "source-x": 0.16494704576345592
+        },
+        "hybrid_cross": {
+          "cache-a": -6.653633117675781,
+          "cache-x": -6.294292449951172,
+          "fan-a": -5.451364517211914,
+          "fan-b": -6.663883209228516,
+          "noise-01": -6.821061611175537,
+          "noise-04": -6.452115535736084,
+          "noise-05": -5.178746700286865,
+          "noise-11": -6.226019382476807
+        },
+        "lexical_cross": {
+          "cache-a": -7.022976398468018,
+          "cache-b": -5.6631760597229,
+          "fan-b": -6.942867755889893,
+          "noise-01": -6.109896659851074,
+          "noise-04": -6.424600124359131,
+          "noise-05": -4.989816665649414,
+          "noise-11": -6.258735656738281,
+          "rollback-b": -7.56973934173584
+        }
+      }
+    },
+    {
+      "gold": [
+        "fan-a",
+        "fan-b"
+      ],
+      "lang": "ru",
+      "latency_ns": {
+        "dense": 7681013,
+        "hybrid_cross": 69011623,
+        "lexical_cross": 0,
+        "recall": 941336,
+        "strict": 578949
+      },
+      "orders": {
+        "dense": [
+          "noise-05",
+          "fan-a",
+          "cache-x",
+          "rollback-x",
+          "noise-11",
+          "conflict-a",
+          "noise-06",
+          "quota-a"
+        ],
+        "hybrid": [
+          "noise-05",
+          "fan-a",
+          "cache-x",
+          "rollback-x",
+          "noise-11",
+          "conflict-a",
+          "noise-06",
+          "quota-a"
+        ],
+        "hybrid_cross": [
+          "cache-x",
+          "noise-05",
+          "conflict-a",
+          "rollback-x",
+          "fan-a",
+          "quota-a",
+          "noise-06",
+          "noise-11"
+        ],
+        "lexical_cross": [],
+        "recall": [],
+        "strict": []
+      },
+      "query": "fan-ru",
+      "scores": {
+        "dense": {
+          "budget-a": 0.21025309158635916,
+          "budget-b": -0.025070337939117233,
+          "budget-x": 0.03806011877608781,
+          "cache-a": 0.16418961267977045,
+          "cache-b": 0.005565040562389573,
+          "cache-x": 0.3122528513642211,
+          "clock-a": 0.09848155060701091,
+          "clock-b": 0.04533700290308488,
+          "clock-x": 0.058036073788591824,
+          "conflict-a": 0.29654128870112934,
+          "conflict-b": 0.21557343575293336,
+          "conflict-x": 0.1490267607973092,
+          "fan-a": 0.3769435737185459,
+          "fan-b": 0.22855594656017494,
+          "fan-x": 0.11182924057300514,
+          "noise-00": 0.1889156286037204,
+          "noise-01": 0.16796974609469714,
+          "noise-02": 0.24630108556987287,
+          "noise-03": 0.07168428808575833,
+          "noise-04": 0.10912529202111168,
+          "noise-05": 0.3789443799614028,
+          "noise-06": 0.27236133340400864,
+          "noise-07": 0.11360335174642287,
+          "noise-08": 0.1398903623423718,
+          "noise-09": 0.13295184223627204,
+          "noise-10": 0.18966966036755806,
+          "noise-11": 0.29971802364035316,
+          "quota-a": 0.2595640800244623,
+          "quota-b": 0.14889380348025455,
+          "quota-x": 0.14163868111825006,
+          "rollback-a": 0.2506663270956832,
+          "rollback-b": 0.16380518858964793,
+          "rollback-x": 0.3010937312715547,
+          "source-a": 0.15360825536969264,
+          "source-b": 0.22127725142782215,
+          "source-x": 0.24301434744655948
+        },
+        "hybrid_cross": {
+          "cache-x": -3.6029880046844482,
+          "conflict-a": -4.632199764251709,
+          "fan-a": -4.6726274490356445,
+          "noise-05": -4.4651713371276855,
+          "noise-06": -4.831792831420898,
+          "noise-11": -5.547398567199707,
+          "quota-a": -4.718686580657959,
+          "rollback-x": -4.660823345184326
+        },
+        "lexical_cross": {}
+      }
+    },
+    {
+      "gold": [
+        "quota-a",
+        "quota-b"
+      ],
+      "lang": "en",
+      "latency_ns": {
+        "dense": 8599486,
+        "hybrid_cross": 68757770,
+        "lexical_cross": 76082428,
+        "recall": 1681826,
+        "strict": 580973
+      },
+      "orders": {
+        "dense": [
+          "conflict-a",
+          "noise-10",
+          "noise-11",
+          "noise-00",
+          "conflict-b",
+          "budget-a",
+          "quota-b",
+          "noise-06"
+        ],
+        "hybrid": [
+          "noise-10",
+          "quota-b",
+          "conflict-a",
+          "noise-02",
+          "quota-a",
+          "noise-11",
+          "noise-00",
+          "noise-04"
+        ],
+        "hybrid_cross": [
+          "quota-b",
+          "quota-a",
+          "noise-04",
+          "noise-02",
+          "noise-10",
+          "conflict-a",
+          "noise-00",
+          "noise-11"
+        ],
+        "lexical_cross": [
+          "quota-b",
+          "quota-a",
+          "source-b",
+          "noise-01",
+          "noise-02",
+          "noise-04",
+          "noise-10",
+          "rollback-a"
+        ],
+        "recall": [
+          "noise-02",
+          "quota-a",
+          "quota-b",
+          "noise-04",
+          "noise-10",
+          "rollback-a",
+          "noise-01",
+          "source-b"
+        ],
+        "strict": []
+      },
+      "query": "quota-en",
+      "scores": {
+        "dense": {
+          "budget-a": 0.3492227060418962,
+          "budget-b": 0.13825457636303456,
+          "budget-x": 0.1554171120886779,
+          "cache-a": 0.2941664151758081,
+          "cache-b": 0.057625961751874635,
+          "cache-x": 0.2988667184769801,
+          "clock-a": 0.15415506667893822,
+          "clock-b": 0.0946565474287662,
+          "clock-x": 0.1654215267202032,
+          "conflict-a": 0.4640080486751057,
+          "conflict-b": 0.3565002542026986,
+          "conflict-x": 0.27720095129335404,
+          "fan-a": -0.04421200906562453,
+          "fan-b": 0.060641510941260614,
+          "fan-x": 0.20727974393673218,
+          "noise-00": 0.3712986812761148,
+          "noise-01": 0.17348031283588267,
+          "noise-02": 0.3156233944091552,
+          "noise-03": 0.12649617212583186,
+          "noise-04": 0.27340438768589376,
+          "noise-05": 0.10198683657067743,
+          "noise-06": 0.34387634083965346,
+          "noise-07": 0.2452795789681777,
+          "noise-08": 0.23834646685201208,
+          "noise-09": 0.10219803919634472,
+          "noise-10": 0.4562887766697939,
+          "noise-11": 0.4478252133453321,
+          "quota-a": 0.2951100256432335,
+          "quota-b": 0.34884707713372004,
+          "quota-x": 0.3316984957472624,
+          "rollback-a": 0.13245619028851935,
+          "rollback-b": 0.15356245974759306,
+          "rollback-x": 0.13084254020518332,
+          "source-a": 0.2627783207006545,
+          "source-b": 0.2618270325991993,
+          "source-x": 0.1750492966341524
+        },
+        "hybrid_cross": {
+          "conflict-a": -7.412016868591309,
+          "noise-00": -7.52993106842041,
+          "noise-02": -6.188786029815674,
+          "noise-04": -6.033082962036133,
+          "noise-10": -7.282664775848389,
+          "noise-11": -7.693515300750732,
+          "quota-a": -5.124073505401611,
+          "quota-b": -4.575212478637695
+        },
+        "lexical_cross": {
+          "noise-01": -5.692882537841797,
+          "noise-02": -5.97410774230957,
+          "noise-04": -6.179540157318115,
+          "noise-10": -7.275150775909424,
+          "quota-a": -5.4287004470825195,
+          "quota-b": -4.306482791900635,
+          "rollback-a": -8.533835411071777,
+          "source-b": -5.637732982635498
+        }
+      }
+    },
+    {
+      "gold": [
+        "quota-a",
+        "quota-b"
+      ],
+      "lang": "ru",
+      "latency_ns": {
+        "dense": 13331982,
+        "hybrid_cross": 80181884,
+        "lexical_cross": 0,
+        "recall": 907813,
+        "strict": 586384
+      },
+      "orders": {
+        "dense": [
+          "quota-a",
+          "noise-11",
+          "budget-a",
+          "noise-10",
+          "noise-06",
+          "cache-a",
+          "quota-x",
+          "conflict-a"
+        ],
+        "hybrid": [
+          "quota-a",
+          "noise-11",
+          "budget-a",
+          "noise-10",
+          "noise-06",
+          "cache-a",
+          "quota-x",
+          "conflict-a"
+        ],
+        "hybrid_cross": [
+          "cache-a",
+          "quota-a",
+          "conflict-a",
+          "noise-06",
+          "budget-a",
+          "quota-x",
+          "noise-10",
+          "noise-11"
+        ],
+        "lexical_cross": [],
+        "recall": [],
+        "strict": []
+      },
+      "query": "quota-ru",
+      "scores": {
+        "dense": {
+          "budget-a": 0.3906275943634756,
+          "budget-b": 0.21937387495852267,
+          "budget-x": 0.1799190457077508,
+          "cache-a": 0.3592597156062671,
+          "cache-b": 0.08125936924299265,
+          "cache-x": 0.3091812392876394,
+          "clock-a": 0.1881720560849387,
+          "clock-b": 0.13677324089528312,
+          "clock-x": 0.16046443816358086,
+          "conflict-a": 0.34771687106927784,
+          "conflict-b": 0.2434734441132988,
+          "conflict-x": 0.17644869148605224,
+          "fan-a": -0.03345471413860504,
+          "fan-b": 0.08904356716483462,
+          "fan-x": 0.20072589066466429,
+          "noise-00": 0.2765857226052659,
+          "noise-01": 0.24965557897098078,
+          "noise-02": 0.24061891111558886,
+          "noise-03": 0.21105254932368295,
+          "noise-04": 0.18893868091461433,
+          "noise-05": 0.16844348894484568,
+          "noise-06": 0.37695133394981023,
+          "noise-07": 0.27730027112060207,
+          "noise-08": 0.19081603087573756,
+          "noise-09": 0.17178767597329953,
+          "noise-10": 0.38816787288134513,
+          "noise-11": 0.43047196455525816,
+          "quota-a": 0.5420896456708507,
+          "quota-b": 0.3286814435208978,
+          "quota-x": 0.3525980226735074,
+          "rollback-a": 0.1064090424051578,
+          "rollback-b": 0.11302315024596243,
+          "rollback-x": 0.13660032034887212,
+          "source-a": 0.324451012410217,
+          "source-b": 0.22236830568961108,
+          "source-x": 0.15772998835376945
+        },
+        "hybrid_cross": {
+          "budget-a": -5.2922043800354,
+          "cache-a": -2.90981388092041,
+          "conflict-a": -4.3793463706970215,
+          "noise-06": -5.254267692565918,
+          "noise-10": -5.799652576446533,
+          "noise-11": -6.112010955810547,
+          "quota-a": -3.195564031600952,
+          "quota-x": -5.352269172668457
+        },
+        "lexical_cross": {}
+      }
+    },
+    {
+      "gold": [
+        "source-b"
+      ],
+      "lang": "control",
+      "latency_ns": {
+        "dense": 5341931,
+        "hybrid_cross": 52904537,
+        "lexical_cross": 24125930,
+        "recall": 997961,
+        "strict": 570344
+      },
+      "orders": {
+        "dense": [
+          "source-b",
+          "source-x",
+          "noise-00",
+          "noise-03",
+          "noise-01",
+          "budget-a",
+          "conflict-a",
+          "conflict-b"
+        ],
+        "hybrid": [
+          "source-b",
+          "source-x",
+          "noise-03",
+          "noise-00",
+          "noise-01",
+          "budget-a",
+          "conflict-a",
+          "conflict-b"
+        ],
+        "hybrid_cross": [
+          "source-b",
+          "noise-00",
+          "conflict-a",
+          "noise-03",
+          "source-x",
+          "noise-01",
+          "budget-a",
+          "conflict-b"
+        ],
+        "lexical_cross": [
+          "source-b",
+          "source-x",
+          "noise-03"
+        ],
+        "recall": [
+          "source-b",
+          "source-x",
+          "noise-03"
+        ],
+        "strict": [
+          "source-b"
+        ]
+      },
+      "query": "exact",
+      "scores": {
+        "dense": {
+          "budget-a": 0.23108307531162228,
+          "budget-b": 0.08128592388318726,
+          "budget-x": 0.1896463883312508,
+          "cache-a": 0.09809188078728145,
+          "cache-b": 0.09570818460909152,
+          "cache-x": 0.16106958960912748,
+          "clock-a": 0.12199045584299242,
+          "clock-b": 0.08471475103891532,
+          "clock-x": 0.026621269043966465,
+          "conflict-a": 0.21314142704786843,
+          "conflict-b": 0.20259866647668684,
+          "conflict-x": 0.09225408986547098,
+          "fan-a": -0.052545503370444516,
+          "fan-b": 0.07615558771471934,
+          "fan-x": 0.14957622704594625,
+          "noise-00": 0.2911160089947659,
+          "noise-01": 0.2514540898643073,
+          "noise-02": 0.0919884161435643,
+          "noise-03": 0.2832931167085795,
+          "noise-04": 0.189943500215435,
+          "noise-05": 0.08251472205748367,
+          "noise-06": 0.1691121577301165,
+          "noise-07": 0.09861937608256068,
+          "noise-08": 0.17328539764352113,
+          "noise-09": 0.1890269157916696,
+          "noise-10": 0.16893233339235197,
+          "noise-11": 0.11436672709297727,
+          "quota-a": 0.05811051215713768,
+          "quota-b": 0.11351187529092595,
+          "quota-x": 0.05063969820360702,
+          "rollback-a": 0.01916908118237962,
+          "rollback-b": 0.1469034541823604,
+          "rollback-x": 0.006454184423700084,
+          "source-a": 0.17843693459125243,
+          "source-b": 0.5942743059172637,
+          "source-x": 0.32360407856657136
+        },
+        "hybrid_cross": {
+          "budget-a": -8.04049301147461,
+          "conflict-a": -7.449461460113525,
+          "conflict-b": -8.701862335205078,
+          "noise-00": -7.36307430267334,
+          "noise-01": -7.734119415283203,
+          "noise-03": -7.482457160949707,
+          "source-b": 0.2702915370464325,
+          "source-x": -7.563415050506592
+        },
+        "lexical_cross": {
+          "noise-03": -8.175926208496094,
+          "source-b": 0.14686545729637146,
+          "source-x": -7.512805938720703
+        }
+      }
+    },
+    {
+      "gold": [],
+      "lang": "control",
+      "latency_ns": {
+        "dense": 6956633,
+        "hybrid_cross": 59810746,
+        "lexical_cross": 0,
+        "recall": 848633,
+        "strict": 555916
+      },
+      "orders": {
+        "dense": [
+          "source-b",
+          "noise-01",
+          "noise-09",
+          "noise-11",
+          "clock-a",
+          "rollback-x",
+          "source-a",
+          "noise-08"
+        ],
+        "hybrid": [
+          "source-b",
+          "noise-01",
+          "noise-09",
+          "noise-11",
+          "clock-a",
+          "rollback-x",
+          "source-a",
+          "noise-08"
+        ],
+        "hybrid_cross": [
+          "source-a",
+          "noise-01",
+          "clock-a",
+          "noise-08",
+          "noise-09",
+          "source-b",
+          "noise-11",
+          "rollback-x"
+        ],
+        "lexical_cross": [],
+        "recall": [],
+        "strict": []
+      },
+      "query": "absent",
+      "scores": {
+        "dense": {
+          "budget-a": -0.008753518298494668,
+          "budget-b": 0.030900764718884248,
+          "budget-x": -0.07798454952952683,
+          "cache-a": 0.052420705212077756,
+          "cache-b": -0.038059104200093674,
+          "cache-x": 0.04190679235079753,
+          "clock-a": 0.0911311338074077,
+          "clock-b": 0.06692802845057061,
+          "clock-x": 0.06807818608635893,
+          "conflict-a": 0.0722879040587335,
+          "conflict-b": 0.028875240025555002,
+          "conflict-x": 0.04803376029797956,
+          "fan-a": -0.042654050618259776,
+          "fan-b": 0.031280887459605125,
+          "fan-x": -0.06636780160014262,
+          "noise-00": 0.042724315813193164,
+          "noise-01": 0.19101878090482038,
+          "noise-02": 0.01047287952182168,
+          "noise-03": -0.02191068958086883,
+          "noise-04": -0.10167990064647564,
+          "noise-05": -0.015046594043321662,
+          "noise-06": -0.04120903373574332,
+          "noise-07": 0.012132155700676037,
+          "noise-08": 0.08528151687419318,
+          "noise-09": 0.1193574103306139,
+          "noise-10": 0.05856246395270301,
+          "noise-11": 0.11394205425458588,
+          "quota-a": 0.03626780419388542,
+          "quota-b": -0.04563425989566079,
+          "quota-x": -0.016332954451026286,
+          "rollback-a": 0.06750834836467648,
+          "rollback-b": 0.03528770959108235,
+          "rollback-x": 0.08788919483519714,
+          "source-a": 0.08768751996089907,
+          "source-b": 0.19938382086560524,
+          "source-x": 0.05041208811707122
+        },
+        "hybrid_cross": {
+          "clock-a": -5.037008762359619,
+          "noise-01": -4.90186071395874,
+          "noise-08": -5.5527544021606445,
+          "noise-09": -6.0401129722595215,
+          "noise-11": -6.477960586547852,
+          "rollback-x": -7.424684047698975,
+          "source-a": -4.485522270202637,
+          "source-b": -6.122718334197998
+        },
+        "lexical_cross": {}
+      }
+    }
+  ],
+  "schema": "multilingual-ranking-v1"
+}
