@@ -91,3 +91,9 @@ ranking. Next compare against translated/planned lexical queries on
 a new held-out set, and test the same downstream agent receiving
 each candidate packet with equal context budget. Do not select or
 deploy production embeddings from this authored diagnostic.
+
+Historical runner summary remains unmodified in result/summary.json.
+Corrected summary-v2.json excludes the exact control from engineering
+aggregates and uses math.fsum for portable MRR computation. Verification
+requires all seven original baseline controls to pass. The independent
+engineering audit and reported counts above are unchanged.

@@ -1,0 +1,764 @@
+{
+  "all": {
+    "dense": {
+      "1": {
+        "complete": 0,
+        "hits": 7,
+        "mrr": 0.4375,
+        "noise": 9,
+        "queries": 16,
+        "required": 32,
+        "returned": 16,
+        "text_bytes": 1078
+      },
+      "3": {
+        "complete": 3,
+        "hits": 12,
+        "mrr": 0.4895833333333333,
+        "noise": 36,
+        "queries": 16,
+        "required": 32,
+        "returned": 48,
+        "text_bytes": 3380
+      },
+      "5": {
+        "complete": 6,
+        "hits": 18,
+        "mrr": 0.5302083333333333,
+        "noise": 62,
+        "queries": 16,
+        "required": 32,
+        "returned": 80,
+        "text_bytes": 5679
+      },
+      "8": {
+        "complete": 8,
+        "hits": 22,
+        "mrr": 0.5469494047619048,
+        "noise": 106,
+        "queries": 16,
+        "required": 32,
+        "returned": 128,
+        "text_bytes": 9177
+      }
+    },
+    "hybrid": {
+      "1": {
+        "complete": 0,
+        "hits": 7,
+        "mrr": 0.4375,
+        "noise": 9,
+        "queries": 16,
+        "required": 32,
+        "returned": 16,
+        "text_bytes": 1130
+      },
+      "3": {
+        "complete": 3,
+        "hits": 14,
+        "mrr": 0.5520833333333334,
+        "noise": 34,
+        "queries": 16,
+        "required": 32,
+        "returned": 48,
+        "text_bytes": 3401
+      },
+      "5": {
+        "complete": 6,
+        "hits": 20,
+        "mrr": 0.5927083333333333,
+        "noise": 60,
+        "queries": 16,
+        "required": 32,
+        "returned": 80,
+        "text_bytes": 5663
+      },
+      "8": {
+        "complete": 9,
+        "hits": 23,
+        "mrr": 0.5927083333333333,
+        "noise": 105,
+        "queries": 16,
+        "required": 32,
+        "returned": 128,
+        "text_bytes": 9055
+      }
+    },
+    "hybrid_cross": {
+      "1": {
+        "complete": 0,
+        "hits": 7,
+        "mrr": 0.4375,
+        "noise": 9,
+        "queries": 16,
+        "required": 32,
+        "returned": 16,
+        "text_bytes": 1258
+      },
+      "3": {
+        "complete": 4,
+        "hits": 16,
+        "mrr": 0.5729166666666666,
+        "noise": 32,
+        "queries": 16,
+        "required": 32,
+        "returned": 48,
+        "text_bytes": 3452
+      },
+      "5": {
+        "complete": 7,
+        "hits": 21,
+        "mrr": 0.6010416666666667,
+        "noise": 59,
+        "queries": 16,
+        "required": 32,
+        "returned": 80,
+        "text_bytes": 5682
+      },
+      "8": {
+        "complete": 9,
+        "hits": 23,
+        "mrr": 0.6010416666666667,
+        "noise": 105,
+        "queries": 16,
+        "required": 32,
+        "returned": 128,
+        "text_bytes": 9055
+      }
+    },
+    "lexical_cross": {
+      "1": {
+        "complete": 0,
+        "hits": 5,
+        "mrr": 0.3125,
+        "noise": 4,
+        "queries": 16,
+        "required": 32,
+        "returned": 9,
+        "text_bytes": 726
+      },
+      "3": {
+        "complete": 3,
+        "hits": 10,
+        "mrr": 0.3541666666666667,
+        "noise": 17,
+        "queries": 16,
+        "required": 32,
+        "returned": 27,
+        "text_bytes": 1933
+      },
+      "5": {
+        "complete": 4,
+        "hits": 11,
+        "mrr": 0.3541666666666667,
+        "noise": 33,
+        "queries": 16,
+        "required": 32,
+        "returned": 44,
+        "text_bytes": 3112
+      },
+      "8": {
+        "complete": 4,
+        "hits": 13,
+        "mrr": 0.375,
+        "noise": 52,
+        "queries": 16,
+        "required": 32,
+        "returned": 65,
+        "text_bytes": 4608
+      }
+    },
+    "recall": {
+      "1": {
+        "complete": 0,
+        "hits": 4,
+        "mrr": 0.25,
+        "noise": 5,
+        "queries": 16,
+        "required": 32,
+        "returned": 9,
+        "text_bytes": 653
+      },
+      "3": {
+        "complete": 2,
+        "hits": 8,
+        "mrr": 0.3125,
+        "noise": 19,
+        "queries": 16,
+        "required": 32,
+        "returned": 27,
+        "text_bytes": 1858
+      },
+      "5": {
+        "complete": 3,
+        "hits": 10,
+        "mrr": 0.325,
+        "noise": 34,
+        "queries": 16,
+        "required": 32,
+        "returned": 44,
+        "text_bytes": 3074
+      },
+      "8": {
+        "complete": 4,
+        "hits": 13,
+        "mrr": 0.3443452380952381,
+        "noise": 52,
+        "queries": 16,
+        "required": 32,
+        "returned": 65,
+        "text_bytes": 4608
+      }
+    },
+    "strict": {
+      "1": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 16,
+        "required": 32,
+        "returned": 0,
+        "text_bytes": 0
+      },
+      "3": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 16,
+        "required": 32,
+        "returned": 0,
+        "text_bytes": 0
+      },
+      "5": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 16,
+        "required": 32,
+        "returned": 0,
+        "text_bytes": 0
+      },
+      "8": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 16,
+        "required": 32,
+        "returned": 0,
+        "text_bytes": 0
+      }
+    }
+  },
+  "en": {
+    "dense": {
+      "1": {
+        "complete": 0,
+        "hits": 4,
+        "mrr": 0.5,
+        "noise": 4,
+        "queries": 8,
+        "required": 16,
+        "returned": 8,
+        "text_bytes": 530
+      },
+      "3": {
+        "complete": 2,
+        "hits": 7,
+        "mrr": 0.5416666666666666,
+        "noise": 17,
+        "queries": 8,
+        "required": 16,
+        "returned": 24,
+        "text_bytes": 1714
+      },
+      "5": {
+        "complete": 4,
+        "hits": 10,
+        "mrr": 0.5729166666666666,
+        "noise": 30,
+        "queries": 8,
+        "required": 16,
+        "returned": 40,
+        "text_bytes": 2867
+      },
+      "8": {
+        "complete": 5,
+        "hits": 13,
+        "mrr": 0.6063988095238095,
+        "noise": 51,
+        "queries": 8,
+        "required": 16,
+        "returned": 64,
+        "text_bytes": 4667
+      }
+    },
+    "hybrid": {
+      "1": {
+        "complete": 0,
+        "hits": 4,
+        "mrr": 0.5,
+        "noise": 4,
+        "queries": 8,
+        "required": 16,
+        "returned": 8,
+        "text_bytes": 582
+      },
+      "3": {
+        "complete": 2,
+        "hits": 9,
+        "mrr": 0.6666666666666666,
+        "noise": 15,
+        "queries": 8,
+        "required": 16,
+        "returned": 24,
+        "text_bytes": 1728
+      },
+      "5": {
+        "complete": 4,
+        "hits": 12,
+        "mrr": 0.6979166666666666,
+        "noise": 28,
+        "queries": 8,
+        "required": 16,
+        "returned": 40,
+        "text_bytes": 2851
+      },
+      "8": {
+        "complete": 6,
+        "hits": 14,
+        "mrr": 0.6979166666666666,
+        "noise": 50,
+        "queries": 8,
+        "required": 16,
+        "returned": 64,
+        "text_bytes": 4545
+      }
+    },
+    "hybrid_cross": {
+      "1": {
+        "complete": 0,
+        "hits": 4,
+        "mrr": 0.5,
+        "noise": 4,
+        "queries": 8,
+        "required": 16,
+        "returned": 8,
+        "text_bytes": 634
+      },
+      "3": {
+        "complete": 2,
+        "hits": 9,
+        "mrr": 0.6666666666666666,
+        "noise": 15,
+        "queries": 8,
+        "required": 16,
+        "returned": 24,
+        "text_bytes": 1730
+      },
+      "5": {
+        "complete": 4,
+        "hits": 12,
+        "mrr": 0.6979166666666666,
+        "noise": 28,
+        "queries": 8,
+        "required": 16,
+        "returned": 40,
+        "text_bytes": 2910
+      },
+      "8": {
+        "complete": 6,
+        "hits": 14,
+        "mrr": 0.6979166666666666,
+        "noise": 50,
+        "queries": 8,
+        "required": 16,
+        "returned": 64,
+        "text_bytes": 4545
+      }
+    },
+    "lexical_cross": {
+      "1": {
+        "complete": 0,
+        "hits": 4,
+        "mrr": 0.5,
+        "noise": 4,
+        "queries": 8,
+        "required": 16,
+        "returned": 8,
+        "text_bytes": 633
+      },
+      "3": {
+        "complete": 2,
+        "hits": 8,
+        "mrr": 0.5833333333333334,
+        "noise": 16,
+        "queries": 8,
+        "required": 16,
+        "returned": 24,
+        "text_bytes": 1718
+      },
+      "5": {
+        "complete": 3,
+        "hits": 9,
+        "mrr": 0.5833333333333334,
+        "noise": 30,
+        "queries": 8,
+        "required": 16,
+        "returned": 39,
+        "text_bytes": 2774
+      },
+      "8": {
+        "complete": 3,
+        "hits": 11,
+        "mrr": 0.625,
+        "noise": 49,
+        "queries": 8,
+        "required": 16,
+        "returned": 60,
+        "text_bytes": 4270
+      }
+    },
+    "recall": {
+      "1": {
+        "complete": 0,
+        "hits": 3,
+        "mrr": 0.375,
+        "noise": 5,
+        "queries": 8,
+        "required": 16,
+        "returned": 8,
+        "text_bytes": 604
+      },
+      "3": {
+        "complete": 2,
+        "hits": 7,
+        "mrr": 0.5,
+        "noise": 17,
+        "queries": 8,
+        "required": 16,
+        "returned": 24,
+        "text_bytes": 1686
+      },
+      "5": {
+        "complete": 2,
+        "hits": 8,
+        "mrr": 0.525,
+        "noise": 31,
+        "queries": 8,
+        "required": 16,
+        "returned": 39,
+        "text_bytes": 2736
+      },
+      "8": {
+        "complete": 3,
+        "hits": 11,
+        "mrr": 0.5636904761904762,
+        "noise": 49,
+        "queries": 8,
+        "required": 16,
+        "returned": 60,
+        "text_bytes": 4270
+      }
+    },
+    "strict": {
+      "1": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 0,
+        "text_bytes": 0
+      },
+      "3": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 0,
+        "text_bytes": 0
+      },
+      "5": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 0,
+        "text_bytes": 0
+      },
+      "8": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 0,
+        "text_bytes": 0
+      }
+    }
+  },
+  "ru": {
+    "dense": {
+      "1": {
+        "complete": 0,
+        "hits": 3,
+        "mrr": 0.375,
+        "noise": 5,
+        "queries": 8,
+        "required": 16,
+        "returned": 8,
+        "text_bytes": 548
+      },
+      "3": {
+        "complete": 1,
+        "hits": 5,
+        "mrr": 0.4375,
+        "noise": 19,
+        "queries": 8,
+        "required": 16,
+        "returned": 24,
+        "text_bytes": 1666
+      },
+      "5": {
+        "complete": 2,
+        "hits": 8,
+        "mrr": 0.4875,
+        "noise": 32,
+        "queries": 8,
+        "required": 16,
+        "returned": 40,
+        "text_bytes": 2812
+      },
+      "8": {
+        "complete": 3,
+        "hits": 9,
+        "mrr": 0.4875,
+        "noise": 55,
+        "queries": 8,
+        "required": 16,
+        "returned": 64,
+        "text_bytes": 4510
+      }
+    },
+    "hybrid": {
+      "1": {
+        "complete": 0,
+        "hits": 3,
+        "mrr": 0.375,
+        "noise": 5,
+        "queries": 8,
+        "required": 16,
+        "returned": 8,
+        "text_bytes": 548
+      },
+      "3": {
+        "complete": 1,
+        "hits": 5,
+        "mrr": 0.4375,
+        "noise": 19,
+        "queries": 8,
+        "required": 16,
+        "returned": 24,
+        "text_bytes": 1673
+      },
+      "5": {
+        "complete": 2,
+        "hits": 8,
+        "mrr": 0.4875,
+        "noise": 32,
+        "queries": 8,
+        "required": 16,
+        "returned": 40,
+        "text_bytes": 2812
+      },
+      "8": {
+        "complete": 3,
+        "hits": 9,
+        "mrr": 0.4875,
+        "noise": 55,
+        "queries": 8,
+        "required": 16,
+        "returned": 64,
+        "text_bytes": 4510
+      }
+    },
+    "hybrid_cross": {
+      "1": {
+        "complete": 0,
+        "hits": 3,
+        "mrr": 0.375,
+        "noise": 5,
+        "queries": 8,
+        "required": 16,
+        "returned": 8,
+        "text_bytes": 624
+      },
+      "3": {
+        "complete": 2,
+        "hits": 7,
+        "mrr": 0.4791666666666667,
+        "noise": 17,
+        "queries": 8,
+        "required": 16,
+        "returned": 24,
+        "text_bytes": 1722
+      },
+      "5": {
+        "complete": 3,
+        "hits": 9,
+        "mrr": 0.5041666666666667,
+        "noise": 31,
+        "queries": 8,
+        "required": 16,
+        "returned": 40,
+        "text_bytes": 2772
+      },
+      "8": {
+        "complete": 3,
+        "hits": 9,
+        "mrr": 0.5041666666666667,
+        "noise": 55,
+        "queries": 8,
+        "required": 16,
+        "returned": 64,
+        "text_bytes": 4510
+      }
+    },
+    "lexical_cross": {
+      "1": {
+        "complete": 0,
+        "hits": 1,
+        "mrr": 0.125,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 1,
+        "text_bytes": 93
+      },
+      "3": {
+        "complete": 1,
+        "hits": 2,
+        "mrr": 0.125,
+        "noise": 1,
+        "queries": 8,
+        "required": 16,
+        "returned": 3,
+        "text_bytes": 215
+      },
+      "5": {
+        "complete": 1,
+        "hits": 2,
+        "mrr": 0.125,
+        "noise": 3,
+        "queries": 8,
+        "required": 16,
+        "returned": 5,
+        "text_bytes": 338
+      },
+      "8": {
+        "complete": 1,
+        "hits": 2,
+        "mrr": 0.125,
+        "noise": 3,
+        "queries": 8,
+        "required": 16,
+        "returned": 5,
+        "text_bytes": 338
+      }
+    },
+    "recall": {
+      "1": {
+        "complete": 0,
+        "hits": 1,
+        "mrr": 0.125,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 1,
+        "text_bytes": 49
+      },
+      "3": {
+        "complete": 0,
+        "hits": 1,
+        "mrr": 0.125,
+        "noise": 2,
+        "queries": 8,
+        "required": 16,
+        "returned": 3,
+        "text_bytes": 172
+      },
+      "5": {
+        "complete": 1,
+        "hits": 2,
+        "mrr": 0.125,
+        "noise": 3,
+        "queries": 8,
+        "required": 16,
+        "returned": 5,
+        "text_bytes": 338
+      },
+      "8": {
+        "complete": 1,
+        "hits": 2,
+        "mrr": 0.125,
+        "noise": 3,
+        "queries": 8,
+        "required": 16,
+        "returned": 5,
+        "text_bytes": 338
+      }
+    },
+    "strict": {
+      "1": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 0,
+        "text_bytes": 0
+      },
+      "3": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 0,
+        "text_bytes": 0
+      },
+      "5": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 0,
+        "text_bytes": 0
+      },
+      "8": {
+        "complete": 0,
+        "hits": 0,
+        "mrr": 0.0,
+        "noise": 0,
+        "queries": 8,
+        "required": 16,
+        "returned": 0,
+        "text_bytes": 0
+      }
+    }
+  }
+}

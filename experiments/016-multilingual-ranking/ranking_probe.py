@@ -123,18 +123,28 @@ def run(model_dir):
             results.append(dict(query=q["id"],gold=q["gold"],lang=q["lang"],orders=orders,
                 scores=dict(dense=dict(zip(ids,ds)),lexical_cross=dict(zip(lexical,ls)),hybrid_cross=dict(zip(hybrid,hs))),
                 latency_ns=dict(strict=sn,recall=ln,dense=dn,lexical_cross=lcn,hybrid_cross=hcn)))
+    baseline=base.run_benchmark()
+    require_baseline(baseline)
     return dict(schema="multilingual-ranking-v1",models=MODELS,docs=docs,queries=queries,
                 init_ns=dict(dense=di,cross=ci),index_ns=index_ns,results=results,
-                baseline003=base.run_benchmark())
+                baseline003=baseline)
+
+def require_baseline(baseline):
+    if (baseline.get("overall")!="PASS" or baseline.get("case_count")!=7
+        or baseline.get("pass_count")!=7 or len(baseline.get("cases",[]))!=7
+        or any(c.get("pass") is not True for c in baseline["cases"])):
+        raise ValueError("baseline003 control failed")
+
 
 def summarize(data):
+    require_baseline(data["baseline003"])
     arms=("strict","recall","dense","hybrid","lexical_cross","hybrid_cross")
     docs={d["id"]:d["text"] for d in data["docs"]}
     qs={q["id"]:q for q in data["queries"]}
     if [r["query"] for r in data["results"]]!=list(qs):raise ValueError("query roster")
     out={}
     for lang in ("en","ru","all"):
-        rows=[r for r in data["results"] if r["gold"] and (lang=="all" or r["lang"]==lang)]
+        rows=[r for r in data["results"] if r["lang"] in ("en","ru") and (lang=="all" or r["lang"]==lang)]
         out[lang]={}
         for a in arms:
             out[lang][a]={}
@@ -143,7 +153,7 @@ def summarize(data):
                 out[lang][a][str(k)]=dict(queries=len(rows),hits=sum(m["hits"] for m in ms),required=sum(m["required"] for m in ms),
                     complete=sum(m["complete"] for m in ms),noise=sum(m["noise"] for m in ms),
                     returned=sum(m["returned"] for m in ms),
-                    mrr=sum(1/m["first_rank"] if m["first_rank"] else 0 for m in ms)/len(ms),
+                    mrr=math.fsum(1/m["first_rank"] if m["first_rank"] else 0 for m in ms)/len(ms),
                     text_bytes=sum(len(docs[i].encode()) for r in rows for i in r["orders"][a][:k]))
     for r in data["results"]:
         if r["gold"]!=qs[r["query"]]["gold"] or r["lang"]!=qs[r["query"]]["lang"]:raise ValueError("gold roster")

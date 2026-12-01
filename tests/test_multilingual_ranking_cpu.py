@@ -30,10 +30,21 @@ class RankingTest(unittest.TestCase):
         import subprocess
         receipt=P/"result/receipt.json"
         self.assertEqual(subprocess.check_output([sys.executable,"-B",str(P/"ranking_probe.py"),"verify",str(receipt)]),
-                         (P/"result/summary.json").read_bytes())
+                         (P/"summary-v2.json").read_bytes())
         self.assertEqual(subprocess.check_output([sys.executable,"-B",str(P/"independent.py")]),
                          (P/"audit.json").read_bytes())
         data=json.loads((P/"audit.json").read_bytes())
         self.assertEqual(data["counts"]["hybrid_cross"]["5"]["hits"],21)
         self.assertEqual(data["counts"]["recall"]["5"]["hits"],10)
         self.assertEqual(len(data["controls"]["absent"]["hybrid_cross"]),8)
+
+    def test_engineering_aggregate_and_failed_baseline(self):
+        import json
+        from ranking_probe import summarize
+        data=json.loads((P/"result/receipt.json").read_bytes())
+        result=summarize(data)
+        self.assertEqual(result["all"]["recall"]["5"]["required"],32)
+        self.assertEqual(result["all"]["recall"]["5"]["queries"],16)
+        data["baseline003"]["overall"]="FAIL"
+        with self.assertRaises(ValueError):
+            summarize(data)
