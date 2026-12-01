@@ -1,0 +1,2066 @@
+{
+  "anchored": {
+    "3": {
+      "metrics": {
+        "harrier": {
+          "absent": 4,
+          "absent_hits": 12,
+          "candidate_count": 60,
+          "complete": 10,
+          "contradiction": 13,
+          "hard": 21,
+          "noise": 22,
+          "positive": 16,
+          "support": 13,
+          "text_bytes": 7309
+        },
+        "nemotron": {
+          "absent": 4,
+          "absent_hits": 12,
+          "candidate_count": 60,
+          "complete": 13,
+          "contradiction": 14,
+          "hard": 19,
+          "noise": 19,
+          "positive": 16,
+          "support": 15,
+          "text_bytes": 7156
+        },
+        "policy": {
+          "absent": 4,
+          "absent_hits": 0,
+          "candidate_count": 44,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 12,
+          "noise": 12,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 5700
+        },
+        "recall": {
+          "absent": 4,
+          "absent_hits": 12,
+          "candidate_count": 60,
+          "complete": 6,
+          "contradiction": 10,
+          "hard": 24,
+          "noise": 26,
+          "positive": 16,
+          "support": 12,
+          "text_bytes": 6425
+        }
+      },
+      "receipts": {
+        "backup-en": {
+          "candidates": [
+            "backup-a",
+            "backup-e",
+            "backup-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "backup-ru": {
+          "candidates": [
+            "backup-b",
+            "backup-e",
+            "backup-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "budget-en": {
+          "candidates": [
+            "budget-a",
+            "budget-e",
+            "budget-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "budget-ru": {
+          "candidates": [
+            "budget-b",
+            "budget-e",
+            "budget-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "index-en": {
+          "candidates": [
+            "index-b",
+            "index-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "index-ru": {
+          "candidates": [
+            "index-a",
+            "index-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "lease-en": {
+          "candidates": [
+            "lease-b",
+            "lease-a",
+            "lease-e"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "lease-ru": {
+          "candidates": [
+            "lease-a",
+            "lease-e",
+            "lease-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "missing-en1": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "missing-en2": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "missing-ru1": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "missing-ru2": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "parser-en": {
+          "candidates": [
+            "parser-a",
+            "parser-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "parser-ru": {
+          "candidates": [
+            "parser-b",
+            "parser-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "queue-en": {
+          "candidates": [
+            "queue-b",
+            "queue-a",
+            "queue-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "queue-ru": {
+          "candidates": [
+            "queue-a",
+            "queue-d",
+            "queue-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "schema-en": {
+          "candidates": [
+            "schema-a",
+            "schema-e",
+            "schema-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "schema-ru": {
+          "candidates": [
+            "schema-b",
+            "schema-e",
+            "schema-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "thermal-en": {
+          "candidates": [
+            "thermal-a",
+            "thermal-e",
+            "thermal-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "thermal-ru": {
+          "candidates": [
+            "thermal-b",
+            "thermal-e",
+            "thermal-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        }
+      }
+    },
+    "5": {
+      "metrics": {
+        "harrier": {
+          "absent": 4,
+          "absent_hits": 20,
+          "candidate_count": 100,
+          "complete": 15,
+          "contradiction": 16,
+          "hard": 38,
+          "noise": 49,
+          "positive": 16,
+          "support": 15,
+          "text_bytes": 11956
+        },
+        "nemotron": {
+          "absent": 4,
+          "absent_hits": 20,
+          "candidate_count": 100,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 46,
+          "noise": 48,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 10512
+        },
+        "policy": {
+          "absent": 4,
+          "absent_hits": 0,
+          "candidate_count": 44,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 12,
+          "noise": 12,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 5700
+        },
+        "recall": {
+          "absent": 4,
+          "absent_hits": 20,
+          "candidate_count": 100,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 39,
+          "noise": 48,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 10804
+        }
+      },
+      "receipts": {
+        "backup-en": {
+          "candidates": [
+            "backup-a",
+            "backup-e",
+            "backup-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "backup-ru": {
+          "candidates": [
+            "backup-b",
+            "backup-e",
+            "backup-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "budget-en": {
+          "candidates": [
+            "budget-a",
+            "budget-e",
+            "budget-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "budget-ru": {
+          "candidates": [
+            "budget-b",
+            "budget-e",
+            "budget-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "index-en": {
+          "candidates": [
+            "index-b",
+            "index-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "index-ru": {
+          "candidates": [
+            "index-a",
+            "index-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "lease-en": {
+          "candidates": [
+            "lease-b",
+            "lease-a",
+            "lease-e"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "lease-ru": {
+          "candidates": [
+            "lease-a",
+            "lease-e",
+            "lease-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "missing-en1": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "missing-en2": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "missing-ru1": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "missing-ru2": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "parser-en": {
+          "candidates": [
+            "parser-a",
+            "parser-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "parser-ru": {
+          "candidates": [
+            "parser-b",
+            "parser-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "queue-en": {
+          "candidates": [
+            "queue-b",
+            "queue-a",
+            "queue-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "queue-ru": {
+          "candidates": [
+            "queue-a",
+            "queue-d",
+            "queue-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "schema-en": {
+          "candidates": [
+            "schema-a",
+            "schema-e",
+            "schema-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "schema-ru": {
+          "candidates": [
+            "schema-b",
+            "schema-e",
+            "schema-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "thermal-en": {
+          "candidates": [
+            "thermal-a",
+            "thermal-e",
+            "thermal-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "thermal-ru": {
+          "candidates": [
+            "thermal-b",
+            "thermal-e",
+            "thermal-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        }
+      }
+    },
+    "8": {
+      "metrics": {
+        "harrier": {
+          "absent": 4,
+          "absent_hits": 32,
+          "candidate_count": 160,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 44,
+          "noise": 96,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 18881
+        },
+        "nemotron": {
+          "absent": 4,
+          "absent_hits": 32,
+          "candidate_count": 160,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 47,
+          "noise": 96,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 16976
+        },
+        "policy": {
+          "absent": 4,
+          "absent_hits": 0,
+          "candidate_count": 44,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 12,
+          "noise": 12,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 5700
+        },
+        "recall": {
+          "absent": 4,
+          "absent_hits": 32,
+          "candidate_count": 157,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 46,
+          "noise": 93,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 17033
+        }
+      },
+      "receipts": {
+        "backup-en": {
+          "candidates": [
+            "backup-a",
+            "backup-e",
+            "backup-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "backup-ru": {
+          "candidates": [
+            "backup-b",
+            "backup-e",
+            "backup-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "budget-en": {
+          "candidates": [
+            "budget-a",
+            "budget-e",
+            "budget-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "budget-ru": {
+          "candidates": [
+            "budget-b",
+            "budget-e",
+            "budget-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "index-en": {
+          "candidates": [
+            "index-b",
+            "index-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "index-ru": {
+          "candidates": [
+            "index-a",
+            "index-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "lease-en": {
+          "candidates": [
+            "lease-b",
+            "lease-a",
+            "lease-e"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "lease-ru": {
+          "candidates": [
+            "lease-a",
+            "lease-e",
+            "lease-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "missing-en1": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "missing-en2": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "missing-ru1": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "missing-ru2": {
+          "candidates": [],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "SCOPE_NOT_OBSERVED"
+        },
+        "parser-en": {
+          "candidates": [
+            "parser-a",
+            "parser-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "parser-ru": {
+          "candidates": [
+            "parser-b",
+            "parser-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "queue-en": {
+          "candidates": [
+            "queue-b",
+            "queue-a",
+            "queue-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "queue-ru": {
+          "candidates": [
+            "queue-a",
+            "queue-d",
+            "queue-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "schema-en": {
+          "candidates": [
+            "schema-a",
+            "schema-e",
+            "schema-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "schema-ru": {
+          "candidates": [
+            "schema-b",
+            "schema-e",
+            "schema-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "thermal-en": {
+          "candidates": [
+            "thermal-a",
+            "thermal-e",
+            "thermal-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        },
+        "thermal-ru": {
+          "candidates": [
+            "thermal-b",
+            "thermal-e",
+            "thermal-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "recall",
+            "literal_scope_filter"
+          ],
+          "scope": "LITERAL_MATCH_ONLY",
+          "status": "DISCOVERY"
+        }
+      }
+    }
+  },
+  "paraphrase": {
+    "3": {
+      "metrics": {
+        "harrier": {
+          "absent": 4,
+          "absent_hits": 12,
+          "candidate_count": 60,
+          "complete": 6,
+          "contradiction": 11,
+          "hard": 15,
+          "noise": 26,
+          "positive": 16,
+          "support": 11,
+          "text_bytes": 8151
+        },
+        "harrier_azure": {
+          "absent": 4,
+          "absent_hits": 12,
+          "candidate_count": 60,
+          "complete": 8,
+          "contradiction": 10,
+          "hard": 13,
+          "noise": 25,
+          "positive": 16,
+          "support": 13,
+          "text_bytes": 7827
+        },
+        "nemotron": {
+          "absent": 4,
+          "absent_hits": 12,
+          "candidate_count": 60,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 16,
+          "noise": 16,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 7549
+        },
+        "policy": {
+          "absent": 4,
+          "absent_hits": 12,
+          "candidate_count": 60,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 16,
+          "noise": 16,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 7549
+        },
+        "recall": {
+          "absent": 4,
+          "absent_hits": 7,
+          "candidate_count": 55,
+          "complete": 0,
+          "contradiction": 6,
+          "hard": 10,
+          "noise": 35,
+          "positive": 16,
+          "support": 7,
+          "text_bytes": 6837
+        }
+      },
+      "receipts": {
+        "backup-en": {
+          "candidates": [
+            "backup-a",
+            "backup-c",
+            "backup-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "backup-ru": {
+          "candidates": [
+            "backup-c",
+            "backup-a",
+            "backup-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "budget-en": {
+          "candidates": [
+            "budget-a",
+            "budget-c",
+            "budget-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "budget-ru": {
+          "candidates": [
+            "budget-a",
+            "budget-b",
+            "budget-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "index-en": {
+          "candidates": [
+            "index-a",
+            "index-b",
+            "index-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "index-ru": {
+          "candidates": [
+            "index-a",
+            "index-b",
+            "index-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "lease-en": {
+          "candidates": [
+            "lease-b",
+            "lease-c",
+            "lease-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "lease-ru": {
+          "candidates": [
+            "lease-b",
+            "lease-a",
+            "lease-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-one-en": {
+          "candidates": [
+            "queue-a",
+            "parser-a",
+            "lease-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-one-ru": {
+          "candidates": [
+            "index-a",
+            "backup-d",
+            "queue-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-two-en": {
+          "candidates": [
+            "backup-a",
+            "backup-b",
+            "index-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-two-ru": {
+          "candidates": [
+            "backup-b",
+            "backup-a",
+            "backup-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "parser-en": {
+          "candidates": [
+            "parser-a",
+            "parser-c",
+            "parser-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "parser-ru": {
+          "candidates": [
+            "parser-b",
+            "parser-a",
+            "parser-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "queue-en": {
+          "candidates": [
+            "queue-c",
+            "queue-a",
+            "queue-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "queue-ru": {
+          "candidates": [
+            "queue-a",
+            "queue-b",
+            "queue-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "schema-en": {
+          "candidates": [
+            "schema-c",
+            "schema-a",
+            "schema-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "schema-ru": {
+          "candidates": [
+            "schema-c",
+            "schema-a",
+            "schema-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "thermal-en": {
+          "candidates": [
+            "thermal-a",
+            "thermal-b",
+            "thermal-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "thermal-ru": {
+          "candidates": [
+            "thermal-b",
+            "thermal-a",
+            "thermal-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        }
+      }
+    },
+    "5": {
+      "metrics": {
+        "harrier": {
+          "absent": 4,
+          "absent_hits": 20,
+          "candidate_count": 100,
+          "complete": 10,
+          "contradiction": 13,
+          "hard": 22,
+          "noise": 54,
+          "positive": 16,
+          "support": 13,
+          "text_bytes": 13533
+        },
+        "harrier_azure": {
+          "absent": 4,
+          "absent_hits": 20,
+          "candidate_count": 100,
+          "complete": 11,
+          "contradiction": 12,
+          "hard": 22,
+          "noise": 53,
+          "positive": 16,
+          "support": 15,
+          "text_bytes": 12787
+        },
+        "nemotron": {
+          "absent": 4,
+          "absent_hits": 20,
+          "candidate_count": 100,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 34,
+          "noise": 48,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 11382
+        },
+        "policy": {
+          "absent": 4,
+          "absent_hits": 20,
+          "candidate_count": 100,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 34,
+          "noise": 48,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 11382
+        },
+        "recall": {
+          "absent": 4,
+          "absent_hits": 11,
+          "candidate_count": 91,
+          "complete": 0,
+          "contradiction": 7,
+          "hard": 13,
+          "noise": 66,
+          "positive": 16,
+          "support": 7,
+          "text_bytes": 11243
+        }
+      },
+      "receipts": {
+        "backup-en": {
+          "candidates": [
+            "backup-a",
+            "backup-c",
+            "backup-b",
+            "schema-a",
+            "backup-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "backup-ru": {
+          "candidates": [
+            "backup-c",
+            "backup-a",
+            "backup-b",
+            "backup-e",
+            "backup-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "budget-en": {
+          "candidates": [
+            "budget-a",
+            "budget-c",
+            "budget-b",
+            "queue-a",
+            "budget-e"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "budget-ru": {
+          "candidates": [
+            "budget-a",
+            "budget-b",
+            "budget-c",
+            "budget-d",
+            "queue-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "index-en": {
+          "candidates": [
+            "index-a",
+            "index-b",
+            "index-c",
+            "backup-a",
+            "lease-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "index-ru": {
+          "candidates": [
+            "index-a",
+            "index-b",
+            "index-c",
+            "lease-b",
+            "backup-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "lease-en": {
+          "candidates": [
+            "lease-b",
+            "lease-c",
+            "lease-a",
+            "lease-d",
+            "backup-e"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "lease-ru": {
+          "candidates": [
+            "lease-b",
+            "lease-a",
+            "lease-c",
+            "lease-d",
+            "queue-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-one-en": {
+          "candidates": [
+            "queue-a",
+            "parser-a",
+            "lease-b",
+            "lease-c",
+            "lease-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-one-ru": {
+          "candidates": [
+            "index-a",
+            "backup-d",
+            "queue-a",
+            "parser-d",
+            "lease-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-two-en": {
+          "candidates": [
+            "backup-a",
+            "backup-b",
+            "index-b",
+            "lease-b",
+            "backup-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-two-ru": {
+          "candidates": [
+            "backup-b",
+            "backup-a",
+            "backup-d",
+            "index-a",
+            "index-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "parser-en": {
+          "candidates": [
+            "parser-a",
+            "parser-c",
+            "parser-b",
+            "parser-d",
+            "queue-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "parser-ru": {
+          "candidates": [
+            "parser-b",
+            "parser-a",
+            "parser-c",
+            "parser-d",
+            "queue-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "queue-en": {
+          "candidates": [
+            "queue-c",
+            "queue-a",
+            "queue-b",
+            "queue-e",
+            "queue-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "queue-ru": {
+          "candidates": [
+            "queue-a",
+            "queue-b",
+            "queue-c",
+            "queue-d",
+            "parser-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "schema-en": {
+          "candidates": [
+            "schema-c",
+            "schema-a",
+            "schema-b",
+            "backup-c",
+            "schema-e"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "schema-ru": {
+          "candidates": [
+            "schema-c",
+            "schema-a",
+            "schema-b",
+            "backup-c",
+            "schema-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "thermal-en": {
+          "candidates": [
+            "thermal-a",
+            "thermal-b",
+            "thermal-c",
+            "thermal-e",
+            "thermal-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "thermal-ru": {
+          "candidates": [
+            "thermal-b",
+            "thermal-a",
+            "thermal-d",
+            "thermal-c",
+            "thermal-e"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        }
+      }
+    },
+    "8": {
+      "metrics": {
+        "harrier": {
+          "absent": 4,
+          "absent_hits": 32,
+          "candidate_count": 160,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 27,
+          "noise": 96,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 21036
+        },
+        "harrier_azure": {
+          "absent": 4,
+          "absent_hits": 32,
+          "candidate_count": 160,
+          "complete": 15,
+          "contradiction": 16,
+          "hard": 23,
+          "noise": 97,
+          "positive": 16,
+          "support": 15,
+          "text_bytes": 21329
+        },
+        "nemotron": {
+          "absent": 4,
+          "absent_hits": 32,
+          "candidate_count": 160,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 43,
+          "noise": 96,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 18278
+        },
+        "policy": {
+          "absent": 4,
+          "absent_hits": 32,
+          "candidate_count": 160,
+          "complete": 16,
+          "contradiction": 16,
+          "hard": 43,
+          "noise": 96,
+          "positive": 16,
+          "support": 16,
+          "text_bytes": 18278
+        },
+        "recall": {
+          "absent": 4,
+          "absent_hits": 17,
+          "candidate_count": 140,
+          "complete": 1,
+          "contradiction": 8,
+          "hard": 17,
+          "noise": 108,
+          "positive": 16,
+          "support": 7,
+          "text_bytes": 16594
+        }
+      },
+      "receipts": {
+        "backup-en": {
+          "candidates": [
+            "backup-a",
+            "backup-c",
+            "backup-b",
+            "schema-a",
+            "backup-d",
+            "schema-c",
+            "backup-e",
+            "schema-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "backup-ru": {
+          "candidates": [
+            "backup-c",
+            "backup-a",
+            "backup-b",
+            "backup-e",
+            "backup-d",
+            "schema-c",
+            "schema-b",
+            "schema-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "budget-en": {
+          "candidates": [
+            "budget-a",
+            "budget-c",
+            "budget-b",
+            "queue-a",
+            "budget-e",
+            "queue-c",
+            "backup-e",
+            "budget-d"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "budget-ru": {
+          "candidates": [
+            "budget-a",
+            "budget-b",
+            "budget-c",
+            "budget-d",
+            "queue-a",
+            "budget-e",
+            "backup-a",
+            "parser-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "index-en": {
+          "candidates": [
+            "index-a",
+            "index-b",
+            "index-c",
+            "backup-a",
+            "lease-b",
+            "backup-b",
+            "backup-d",
+            "index-e"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "index-ru": {
+          "candidates": [
+            "index-a",
+            "index-b",
+            "index-c",
+            "lease-b",
+            "backup-b",
+            "backup-a",
+            "backup-d",
+            "schema-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "lease-en": {
+          "candidates": [
+            "lease-b",
+            "lease-c",
+            "lease-a",
+            "lease-d",
+            "backup-e",
+            "backup-a",
+            "parser-a",
+            "index-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "lease-ru": {
+          "candidates": [
+            "lease-b",
+            "lease-a",
+            "lease-c",
+            "lease-d",
+            "queue-a",
+            "schema-a",
+            "queue-e",
+            "index-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-one-en": {
+          "candidates": [
+            "queue-a",
+            "parser-a",
+            "lease-b",
+            "lease-c",
+            "lease-d",
+            "index-a",
+            "parser-c",
+            "index-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-one-ru": {
+          "candidates": [
+            "index-a",
+            "backup-d",
+            "queue-a",
+            "parser-d",
+            "lease-b",
+            "backup-a",
+            "backup-b",
+            "lease-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-two-en": {
+          "candidates": [
+            "backup-a",
+            "backup-b",
+            "index-b",
+            "lease-b",
+            "backup-d",
+            "backup-c",
+            "queue-c",
+            "queue-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "missing-two-ru": {
+          "candidates": [
+            "backup-b",
+            "backup-a",
+            "backup-d",
+            "index-a",
+            "index-b",
+            "backup-c",
+            "thermal-d",
+            "schema-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "parser-en": {
+          "candidates": [
+            "parser-a",
+            "parser-c",
+            "parser-b",
+            "parser-d",
+            "queue-b",
+            "lease-a",
+            "parser-e",
+            "queue-c"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "parser-ru": {
+          "candidates": [
+            "parser-b",
+            "parser-a",
+            "parser-c",
+            "parser-d",
+            "queue-c",
+            "lease-a",
+            "parser-e",
+            "queue-b"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "queue-en": {
+          "candidates": [
+            "queue-c",
+            "queue-a",
+            "queue-b",
+            "queue-e",
+            "queue-d",
+            "parser-b",
+            "parser-c",
+            "parser-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "queue-ru": {
+          "candidates": [
+            "queue-a",
+            "queue-b",
+            "queue-c",
+            "queue-d",
+            "parser-b",
+            "queue-e",
+            "lease-a",
+            "parser-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "schema-en": {
+          "candidates": [
+            "schema-c",
+            "schema-a",
+            "schema-b",
+            "backup-c",
+            "schema-e",
+            "backup-a",
+            "schema-d",
+            "index-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "schema-ru": {
+          "candidates": [
+            "schema-c",
+            "schema-a",
+            "schema-b",
+            "backup-c",
+            "schema-d",
+            "backup-a",
+            "schema-e",
+            "index-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "thermal-en": {
+          "candidates": [
+            "thermal-a",
+            "thermal-b",
+            "thermal-c",
+            "thermal-e",
+            "thermal-d",
+            "lease-c",
+            "lease-b",
+            "lease-e"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        },
+        "thermal-ru": {
+          "candidates": [
+            "thermal-b",
+            "thermal-a",
+            "thermal-d",
+            "thermal-c",
+            "thermal-e",
+            "backup-d",
+            "parser-b",
+            "index-a"
+          ],
+          "evidence": "UNADJUDICATED",
+          "operations": [
+            "dense"
+          ],
+          "scope": "UNRESOLVED",
+          "status": "DISCOVERY"
+        }
+      }
+    }
+  }
+}
