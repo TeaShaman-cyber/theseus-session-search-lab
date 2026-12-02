@@ -246,3 +246,22 @@ ThreeSumApsp dependency context FOUND. It concerns a min-plus matrix product
 lower bound; it is a useful analogous algebra, not a proof of this model.
 The interval formula above follows directly from monotonicity of max and
 addition. No new theorem dependency or Lean certification claimed.
+
+### Outer timing follow-up
+
+Existing Arcade SDK operator route (Cloud Shell #4) successfully reads the
+Tool Executions count, list and per-execution attempt metadata. The earlier
+raw HTTP 403 was route-specific; exact transport cause is unknown. Four
+records in the bounded control interval, ordered chronologically, each had
+one successful attempt; timestamp differences were 2, 1, 1 and 1 seconds
+(second-resolution timestamps). The corresponding host wall measurements
+were 5670, 8421, 5022 and 5958ms. This is chronological matching, not an
+exact cross-system request-ID join. The observations support a substantial
+residual outside the recorded attempt, but cannot distinguish host,
+pre-execution gateway and post-execution transport delays. No retry
+occurred in these four records. See #386 for provenance. No credentials,
+payloads or personal identifiers are included.
+
+The model rejects waves lacking any zero start offset: offsets are defined
+relative to the earliest observed dispatch, not the parent request start.
+An intentionally shifted copy of the witness now fails validation.

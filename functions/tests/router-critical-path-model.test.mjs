@@ -57,6 +57,7 @@ test('critical path can switch when the database or residual is improved', () =>
   });
   assert.throws(() => replayWave([{ ...rows[0], dbMs: 101 }]));
   assert.throws(() => replayWave([rows[0], rows[0]]));
+  assert.throws(() => replayWave(rows.map(r => ({ ...r, offsetMs: r.offsetMs + 5 }))));
 });
 
 test('seven frozen observed waves preserve max-plus and nonnegative handler residual', () => {

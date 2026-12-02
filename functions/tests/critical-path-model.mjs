@@ -22,6 +22,7 @@ export function replayWave(rows) {
     if (![r.offsetMs, r.dispatchMs, r.dbMs].every(x => Number.isFinite(x) && x >= 0)
         || r.dbMs > r.dispatchMs) throw new Error('INVALID_OBSERVATION');
   }
+  if (!rows.some(r => r.offsetMs === 0)) throw new Error('INVALID_WAVE_ORIGIN');
   function evaluate(cost) {
     const totals = rows.map(r => r.offsetMs + cost(r));
     const elapsed = Math.max(...totals);
