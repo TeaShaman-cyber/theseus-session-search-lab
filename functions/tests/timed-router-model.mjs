@@ -13,8 +13,16 @@ const reasons = {
   'not-ready': 'NOT_READY', timeout: 'TIMEOUT', stale: 'STALE_GENERATION', error: 'QUERY_FAILED',
 };
 
-function wave(inputs, deadline, mode) {
-  const states = inputs.map(input => localOutcome(input, deadline));
+function wave(inputs, deadline, mode, retryOnTimeout = false) {
+  const first = inputs.map(input => localOutcome(input, deadline));
+  const retries = retryOnTimeout
+    ? first.flatMap((state, i) => state.terminal === 'timeout' ? [i] : [])
+    : [];
+  const states = first.map((state, i) => {
+    if (!retries.includes(i)) return state;
+    const second = localOutcome(inputs[i].retry ?? inputs[i], deadline);
+    return { terminal: second.terminal, elapsed: state.elapsed + second.elapsed };
+  });
   const queried = [];
   const unavailable = [];
   const hits = [];
@@ -26,14 +34,14 @@ function wave(inputs, deadline, mode) {
   return {
     status: unavailable.length ? 'PARTIAL' : hits.length ? 'FOUND' : 'NO_SIGNAL',
     queried, unavailable, hits, elapsed: Math.max(0, ...states.map(s => s.elapsed)),
-    effectiveMode: mode, dispatches: queried.map(i => [i, mode]),
+    effectiveMode: mode, dispatches: [...queried, ...retries].map(i => [i, mode]),
   };
 }
 
-export function modelRequest({ mode, strict, recall, deadline }) {
-  const first = wave(strict, deadline, mode === 'auto' ? 'strict' : mode);
+export function modelRequest({ mode, strict, recall, deadline, retryOnTimeout = false }) {
+  const first = wave(strict, deadline, mode === 'auto' ? 'strict' : mode, retryOnTimeout);
   if (mode !== 'auto' || first.status !== 'NO_SIGNAL') return first;
-  const second = wave(recall, deadline, 'recall');
+  const second = wave(recall, deadline, 'recall', retryOnTimeout);
   return {
     ...second, elapsed: first.elapsed + second.elapsed,
     dispatches: [...first.dispatches, ...second.dispatches],

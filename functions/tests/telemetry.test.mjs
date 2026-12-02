@@ -614,3 +614,47 @@ test('MCP session_coverage emits bounded semantic coverage classification', asyn
     },
   }]);
 });
+
+test('timeout retry emits separate dispatch spans and retains one successful search outcome', async () => {
+  const { telemetry, spanExporter } = runtime();
+  try {
+    const shard = {
+      shard_id: 'synthetic-0001', provider: 'synthetic', generation_id: 'a'.repeat(64),
+      state: 'READY', url: 'https://synthetic.test/search',
+    };
+    const dispatchIds = [];
+    const handler = makeRouterHandler({
+      catalog: [shard], telemetry, shardTimeoutMs: 10,
+      fetchImpl: async (_url, init) => {
+        dispatchIds.push(new Headers(init.headers).get('x-session-search-dispatch-span-id'));
+        if (dispatchIds.length === 1) {
+          return { ok: true, json: () => new Promise(() => {}) };
+        }
+        return Response.json({
+          generation_binding: 'router_pinned_v1', generation_id: shard.generation_id,
+          provider: shard.provider, shard_id: shard.shard_id,
+          status: 'NO_SIGNAL', grouping: 'exact_text_v1', candidate_count: 0,
+          returned_group_count: 0, groups: [],
+        });
+      },
+    });
+    const response = await handler.fetch(new Request('https://router.test/search', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query: 'synthetic', search_mode: 'strict' }),
+    }));
+    const result = await response.json();
+    assert.equal(result.status, 'NO_SIGNAL');
+    assert.deepEqual(result.queried_shards, [shard.shard_id]);
+    assert.deepEqual(result.unavailable_shards, []);
+    const spans = spanExporter.getFinishedSpans();
+    const parent = spans.find(s => s.name === 'session_search.search');
+    const attempts = spans.filter(s => s.name === 'session_search.shard_dispatch');
+    assert.equal(attempts.length, 2);
+    assert.deepEqual(attempts.map(s => s.attributes['session_search.error_class']), ['timeout', 'none']);
+    assert.deepEqual(attempts.map(s => s.spanContext().spanId), dispatchIds);
+    assert.equal(new Set(dispatchIds).size, 2);
+    assert.ok(attempts.every(s => s.parentSpanContext?.spanId === parent.spanContext().spanId));
+  } finally {
+    await telemetry.shutdown();
+  }
+});

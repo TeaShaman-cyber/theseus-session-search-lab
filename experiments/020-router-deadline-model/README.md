@@ -443,3 +443,23 @@ the unauthenticated control request are reported by sanitized error class.
 The earlier live receipts describe their respective historical source
 versions, not the current observer implementation. Regression tests
 cover timer registration, censoring, and failure sanitization.
+
+### Minimal reliability intervention
+
+Following the owner decision in #386, the candidate router change retries
+a timed-out search shard once, using the existing 5s attempt timeout.
+The same input and pinned generation are sent with a fresh abort controller
+and a separate existing dispatch span. Successful responses (including
+NO_SIGNAL), non-timeout errors, unready shards, and binding failures do
+not trigger a retry. The final attempt outcome enters the existing merge
+once; a late response from the first attempt cannot replace it. Auto
+recall remains conditional on a complete strict miss. Browse and feedback
+are unchanged. Nominal waiting is at most 10s per wave (20s for two waves),
+not a hard elapsed-time guarantee. Server work may continue after abort;
+the retry therefore may duplicate read-only work. Existing Grafana dispatch
+counts now count attempts rather than unique shard/wave combinations.
+Compare those with terminal parent outcomes; a recovered timeout is not
+a failed search. No adaptive policy, new service, or heartbeat change.
+The timed model retains its original no-retry baseline for historical
+bounds and separately checks the actual retry policy. This is a source
+change, not evidence of deployment or measured production recovery.
