@@ -1,0 +1,222 @@
+{
+  "by_cell": {
+    "D1_authored": {
+      "cjk_bigrams": {
+        "complete": 3,
+        "groups": 30,
+        "hits": 3,
+        "no_hits": 3,
+        "queries": 6,
+        "required": 6
+      },
+      "native": {
+        "complete": 0,
+        "groups": 30,
+        "hits": 0,
+        "no_hits": 6,
+        "queries": 6,
+        "required": 6
+      },
+      "unicode_bm25": {
+        "complete": 0,
+        "groups": 30,
+        "hits": 0,
+        "no_hits": 6,
+        "queries": 6,
+        "required": 6
+      }
+    },
+    "D1_native": {
+      "cjk_bigrams": {
+        "complete": 0,
+        "groups": 30,
+        "hits": 0,
+        "no_hits": 6,
+        "queries": 6,
+        "required": 6
+      },
+      "native": {
+        "complete": 0,
+        "groups": 27,
+        "hits": 0,
+        "no_hits": 6,
+        "queries": 6,
+        "required": 6
+      },
+      "unicode_bm25": {
+        "complete": 0,
+        "groups": 27,
+        "hits": 0,
+        "no_hits": 6,
+        "queries": 6,
+        "required": 6
+      }
+    },
+    "D2_authored": {
+      "cjk_bigrams": {
+        "complete": 1,
+        "groups": 30,
+        "hits": 4,
+        "no_hits": 4,
+        "queries": 6,
+        "required": 18
+      },
+      "native": {
+        "complete": 0,
+        "groups": 30,
+        "hits": 1,
+        "no_hits": 5,
+        "queries": 6,
+        "required": 18
+      },
+      "unicode_bm25": {
+        "complete": 0,
+        "groups": 30,
+        "hits": 1,
+        "no_hits": 5,
+        "queries": 6,
+        "required": 18
+      }
+    },
+    "D2_native": {
+      "cjk_bigrams": {
+        "complete": 0,
+        "groups": 30,
+        "hits": 4,
+        "no_hits": 3,
+        "queries": 6,
+        "required": 55
+      },
+      "native": {
+        "complete": 0,
+        "groups": 24,
+        "hits": 5,
+        "no_hits": 4,
+        "queries": 6,
+        "required": 55
+      },
+      "unicode_bm25": {
+        "complete": 0,
+        "groups": 25,
+        "hits": 5,
+        "no_hits": 4,
+        "queries": 6,
+        "required": 55
+      }
+    },
+    "D3_authored": {
+      "cjk_bigrams": {
+        "complete": 1,
+        "groups": 30,
+        "hits": 3,
+        "no_hits": 4,
+        "queries": 6,
+        "required": 21
+      },
+      "native": {
+        "complete": 0,
+        "groups": 25,
+        "hits": 0,
+        "no_hits": 6,
+        "queries": 6,
+        "required": 21
+      },
+      "unicode_bm25": {
+        "complete": 0,
+        "groups": 25,
+        "hits": 0,
+        "no_hits": 6,
+        "queries": 6,
+        "required": 21
+      }
+    },
+    "D3_native": {
+      "cjk_bigrams": {
+        "complete": 0,
+        "groups": 10,
+        "hits": 2,
+        "no_hits": 1,
+        "queries": 2,
+        "required": 76
+      },
+      "native": {
+        "complete": 0,
+        "groups": 7,
+        "hits": 0,
+        "no_hits": 2,
+        "queries": 2,
+        "required": 76
+      },
+      "unicode_bm25": {
+        "complete": 0,
+        "groups": 7,
+        "hits": 0,
+        "no_hits": 2,
+        "queries": 2,
+        "required": 76
+      }
+    }
+  },
+  "counts": {
+    "L1": 1374,
+    "anchor_unverified": 111,
+    "cut_or_scope_mismatch": 20,
+    "eligible": 1243
+  },
+  "eligible_strata": {
+    "D1_authored": 491,
+    "D1_native": 246,
+    "D2_authored": 148,
+    "D2_native": 241,
+    "D3_authored": 115,
+    "D3_native": 2
+  },
+  "masked_gold_occurrences": 0,
+  "masked_message_occurrences": 57,
+  "masked_queries": 0,
+  "metrics": {
+    "cjk_bigrams": {
+      "complete": 5,
+      "groups": 160,
+      "hits": 16,
+      "no_hits": 21,
+      "queries": 32,
+      "required": 182
+    },
+    "native": {
+      "complete": 0,
+      "groups": 143,
+      "hits": 6,
+      "no_hits": 29,
+      "queries": 32,
+      "required": 182
+    },
+    "unicode_bm25": {
+      "complete": 0,
+      "groups": 144,
+      "hits": 6,
+      "no_hits": 29,
+      "queries": 32,
+      "required": 182
+    }
+  },
+  "oracle_top5": {
+    "complete_possible": 28,
+    "max_hits": 81
+  },
+  "prefix_max": 2555,
+  "prefix_min": 139,
+  "prefix_occurrences": 24270,
+  "sample_count": 32,
+  "sample_digest": "35d815e9e120a2d95d22ec918f41c27fef427394c86ea896119f58274d273302",
+  "sample_groups": 21,
+  "source_revision": "a2f96cdc11087b4f8c18a2ebb2cab76f3ab77e4e",
+  "source_sha256": {
+    "contexts.json": "e92559be90323cbee2a2d5eacab8cab8c8c7938d345728c0388424140fbcfb9f",
+    "contexts_en.json": "f22b0e33be42fb69fdf4e4dcd80c90c7de61ace8d1be7e1ea1780b41032bfe2a",
+    "cutoffs.json": "467ee0cea8e3c486e93b1727f696cfde36307ca100ee40f8d1c5b52f4db3cb9e",
+    "dataset_meta.json": "ca07b64d848160439b9ae82bfb8983e7aca50b754c77f0f599ef44b5dbb29905",
+    "items.jsonl": "3bfea2e0ec259b0eaf7681ffb622b736aff17b62e3422e8c65ffd17dce0f3ad8",
+    "items_full.jsonl": "6364f1b3ec16c4b31b36e222bd50e618b23051f876a08007b4603abc13602a8a"
+  }
+}
