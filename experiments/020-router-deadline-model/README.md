@@ -1,0 +1,175 @@
+# Timed abstract model of federated Session Search (#386 / #359)
+
+Research-only. No production deadline, schema, auth, heartbeat or deployment
+change. Reuses the existing Node test and router outcome matrix approach.
+
+## Abstraction and traceability
+
+Reference: accepted main 89df786cf72d1c0ce85372bf5419761928cd7e80,
+`functions/router/handler.mjs`, `core.mjs`, `session-browse.mjs`;
+MCP strict/recall/auto contract, and #386 cold/warm trace observations.
+The model is independent of the router source; it imports no production
+implementation. The differential test imports the actual handler and merge.
+
+Selected catalog is static, nonempty, with unique shard identities and pinned
+generations. Each shard independently starts in READY or NOT_READY. READY
+dispatch is abstracted to one of:
+
+* EMPTY (valid complete miss), HIT (valid nonempty response),
+* STALE (wrong generation), ERROR (transport/body failure),
+* TIMEOUT (no accepted response before deadline).
+
+NOT_READY dispatches no request. For each of the four finite reply kinds,
+the time relation to the deadline is partitioned into BEFORE, EQUAL with
+reply first, EQUAL with timer first, AFTER. A never-returning request is
+separate. That gives 18 local input classes, six terminal classes.
+We model completed body parsing, not just HTTP headers. All other validation
+classes remain covered by the preexisting outcome matrix; duplicate groups,
+ranking, dynamic catalog changes, simultaneous client requests, retries at
+the gateway and provider internals are outside this model.
+
+In the ideal logical clock, accepted response at t wins when t < D or when
+t = D and its event executes first. Otherwise TIMEOUT at D; a late completion
+cannot change the published result. The wave time is the maximum of terminal
+times, not their sum. The terminal result is PARTIAL if any selected shard is
+unavailable, FOUND if complete with hits, otherwise NO_SIGNAL. Healthy results
+retain exact shard/generation provenance even on PARTIAL. AUTO may run recall
+only after a complete strict NO_SIGNAL, and only once. Browse uses the same
+time partition; failure must not advance the cursor.
+
+## Exhaustive finite checks
+
+Run `node --test functions/tests/router-timed-model.test.mjs` under Node 22
+after the repo's normal dependency installation.
+
+* All 6^6 = 46,656 **labelled terminal combinations** of six shards, not just
+  one-failure-at-a-time or random permutations: actual grouped merge equals
+  reference for status, exact unavailable set, queried set and healthy
+  representative provenance. Distinct synthetic texts, limit >= 6.
+* 18^2 x 3 + 17^2 = 1,261 actual two-shard handler traces, all initial pairs
+  in strict, recall and auto; all reachable second-wave local input pairs
+  after a representative complete strict miss (static readiness excludes
+  NOT_READY in wave two). No claim of exhaustive six-shard timed
+  interleavings. A deterministic virtual event scheduler drains promise
+  jobs after each event; both tie orders, delayed and never-resolving body,
+  exact generation, dispatch mode/count and logical finish time checked.
+* 18 actual browse traces, including both tie orders and delayed cursor.
+* Integer feasibility interval checked against brute-force small domains.
+* 4,428 reachable two-shard candidate-policy cases across horizons 10/15/20
+  (cap 10); no horizon overflow or false complete miss on exhausted budget.
+  This is a model of a **candidate**, not a conformance claim for deployed
+  code. The nominal logical timer assumes event-loop progress. A separate
+  handler witness delays timer delivery by two logical units: deadline 10,
+  body at 11, timer at 12, actual valid reply completes at 11. Thus the
+  nominal timer alone is not a hard elapsed-time bound.
+
+These are finite-domain model/conformance checks plus an algebraic timing
+argument, not a proof of arbitrary real execution, network latency or
+provider availability.
+
+## Parametric result, not timeout tuning
+
+Let B be the outer budget, H a **proven bound** on aggregate non-modelled
+overhead (including event-loop delay, setup, serialization, telemetry flush,
+outer transport; do not double count dispatch delivery), U a **proven bound**
+on complete valid shard delivery within each wave, D the fixed per-wave
+deadline. With ideal clocks and strict margin at ties, a sufficient guarantee
+for two waves is:
+
+    U < D
+    2D + H < B
+
+For integer milliseconds the feasible set is exactly
+[U + 1, floor((B - H - 1)/2)], intersected with positive integers, or empty.
+This follows directly by solving the two inequalities. The guarantee is
+worst-case under the stated independent bounds; it is not necessary for
+every individual successful request. Browse and strict-only use one wave,
+so their analogous upper constraint is D + H < B.
+
+For the observed Arcade worker configuration B=30000 (configured, not a
+verified end-to-end hard bound):
+
+| D (ms) | Necessary reserve constraint for this guarantee |
+| ---: | --- |
+| 5000 | H < 20000, U < 5000 |
+| 10000 | H < 10000, U < 10000 |
+| 12000 | H < 6000, U < 12000 |
+| 14000 | H < 2000, U < 14000 |
+
+No proof of U or H from production yet. The four historical cold incidents
+give only estimates to DB-client completion, up to 9348.6ms, not complete
+delivery upper bounds. The measured ordinary cold/warm trace is a sample.
+The delayed timer counterexample excludes any unconditional hard bound
+from setTimeout alone. No finite deadline can guarantee accepting all
+arbitrarily slow finite responses while also guaranteeing bounded completion.
+
+## Candidate policy: shared logical horizon
+
+Instead of independently spending D twice, reserve H and a strict boundary
+margin from B; let horizon = B-H-1. First wave deadline is min(cap, horizon);
+a second wave is admitted only after complete strict miss and receives
+min(cap, horizon-firstElapsed). A skipped recall on exhausted horizon must
+remain explicitly incomplete, not complete NO_SIGNAL. The abstract reason
+RECALL_BUDGET_EXHAUSTED is not a proposed API code acceptance yet. No retry
+of PARTIAL and no extension of generation authority.
+
+For the **hypothetical** B=30000, H=3000, cap=15000:
+* strict empty at 500, recall hit at 14500: fixed 12000 returns PARTIAL,
+  shared horizon returns FOUND after 15000 logical ms.
+* strict empty at 14000, recall hit at 14000: fixed 15000 returns FOUND
+  at 28000, potentially exceeds 30000 with H. Shared horizon returns
+  explicit PARTIAL by 26999.
+* If strict finishes exactly at the horizon, recall must not claim a complete
+  miss. Counterexample included in the test.
+
+Proof within model: each wave finishes no later than its assigned deadline;
+the second is bounded by the residual horizon. Summing yields elapsed <=
+horizon. This is conditional on a bound on external overhead and timely
+timer delivery (or a validated absolute deadline mechanism). The policy
+cannot resolve an unbounded environment or promise every shard answer.
+
+Decision: keep production unchanged. Establish B/H/timer-progress evidence
+and test the chosen shared-budget policy against actual implementation
+and isolated runtime before considering promotion. Compare strict, auto,
+browse and late/stale/cold/hung outcomes separately; preserve PARTIAL.
+
+## Verification receipt
+
+On the isolated research branch, all seven new tests pass, and five targeted
+single source mutants were each rejected by assertion failure: auto escalates
+PARTIAL, grouped merge ignores generation mismatch, search omits timeout
+race, search omits abort signal, browse omits timeout race. Mutants were
+restored and the production source diff was empty before canonical QA.
+Abort signal verification is not proof of cancellation of upstream SQL.
+Canonical dev check: 892 Python / 183 Node tests, DEV_CHECK_PASS.
+
+## Refinement: path-sensitive fixed-deadline bound
+
+The conservative 2D + H condition above treats both waves as spending D.
+If independently justified bounds Us and Ur exist for all valid complete
+strict and recall deliveries, respectively, a tighter conditional result
+follows from the control flow, not a latency distribution.
+
+Assume D > max(Us, Ur). The first wave alone finishes by D (including a
+hung shard). A second wave is reachable only after strict NO_SIGNAL, hence
+all first-wave replies were valid complete misses and its elapsed time
+was at most Us. Recall can still hang and spend D. Therefore the exact
+worst-case model bound, when those extremes are admissible, is Us + D + H,
+not 2D + H. Integer feasible range:
+
+    [max(Us, Ur) + 1, B - H - Us - 1]
+
+The independent small-domain trace enumeration verifies the interval
+against all successful strict/recall completion times and either wave's
+hang. This strengthens the sufficient guarantee without permitting false
+NO_SIGNAL, but depends on a bound on complete strict delivery, not merely
+its typical runtime.
+
+Hypothetical B=30000, H=3000, Us=Ur=10000 gives D in [10001,16999],
+compared with conservative [10001,13499]. If Us=1000 and Ur=14000, the
+path-sensitive range is [14001,25999]. Neither set of U/H assumptions
+has been established for the actual Neon/Arcade environment. Do not select
+production D from these examples. Without a verified Us, retain the
+conservative two-wave budget or shared-horizon policy with explicit
+incompleteness. The model now has eight tests; this refinement does not
+modify production.
