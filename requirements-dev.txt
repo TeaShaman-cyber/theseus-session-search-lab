@@ -1,1 +1,3 @@
 pglast==8.7
+
+-r requirements-embedding-telemetry.txt
