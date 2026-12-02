@@ -31,6 +31,7 @@ function routeFor(request, url) {
 export function makeRouterHandler({
   catalog,
   fetchImpl = fetch,
+  // Per attempt: search permits one TIMEOUT retry; browse remains single-attempt.
   shardTimeoutMs = 5000,
   telemetry = createNoopTelemetry(),
   authToken,
@@ -69,7 +70,7 @@ export function makeRouterHandler({
     const candidateBudget = grouped
       ? (input.candidate_budget ?? Math.min(300, input.limit * 3))
       : null;
-    const outcomes = await Promise.all(selected.map(async (shard) => telemetry.withDispatch(
+    const dispatchOnce = (shard) => telemetry.withDispatch(
       requestContext,
       shard,
       { 'content-type': 'application/json', authorization: 'Bearer ' + shardAuthToken },
@@ -132,7 +133,11 @@ export function makeRouterHandler({
           clearTimeout(timeoutId);
         }
       },
-    )));
+    );
+    const outcomes = await Promise.all(selected.map(async (shard) => {
+      const first = await dispatchOnce(shard);
+      return first.reason === 'TIMEOUT' ? dispatchOnce(shard) : first;
+    }));
 
     return grouped
       ? mergeGroupedShardOutcomes(selected, outcomes, input.limit)

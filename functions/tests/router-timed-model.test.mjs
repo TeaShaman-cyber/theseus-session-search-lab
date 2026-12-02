@@ -146,9 +146,11 @@ async function compareHandler(clock, mode, first, recall) {
     fetchImpl: async (url, init) => {
       const i = catalog.findIndex(s => s.url === url);
       const input = JSON.parse(init.body);
-      const planned = mode === 'auto' && input.search_mode === 'recall' ? recall[i] : first[i];
+      const initial = mode === 'auto' && input.search_mode === 'recall' ? recall[i] : first[i];
+      const previous = calls.find(c => c.i === i && c.mode === input.search_mode);
+      const planned = previous ? (initial.retry ?? initial) : initial;
       calls.push({ i, mode: input.search_mode, generation: input.generation_id });
-      signals.push({ signal: init.signal, planned });
+      signals.push({ signal: init.signal, planned, body: init.body, initiallyAborted: init.signal.aborted });
       // Headers arrive immediately; deadline still covers body parsing.
       // Ignore abort intentionally: a late body must not change the result.
       return {
@@ -169,7 +171,7 @@ async function compareHandler(clock, mode, first, recall) {
     body: JSON.stringify({ query: 'synthetic', search_mode: mode, limit: 8 }),
   })).then(response => response.json());
   const { result, finishedAt } = await clock.run(resultPromise);
-  const expected = modelRequest({ mode, strict: first, recall, deadline: DEADLINE });
+  const expected = modelRequest({ mode, strict: first, recall, deadline: DEADLINE, retryOnTimeout: true });
   assertWave(result, expected, catalog);
   assert.equal(result.retrieval.effective_mode, expected.effectiveMode);
   assert.equal(finishedAt, expected.elapsed);
@@ -177,8 +179,15 @@ async function compareHandler(clock, mode, first, recall) {
     i, mode: phase, generation: catalog[i].generation_id,
   }));
   assert.deepEqual(calls, expectedCalls);
-  for (const { signal, planned } of signals) {
+  for (const [index, { signal, planned, body, initiallyAborted }] of signals.entries()) {
+    assert.equal(initiallyAborted, false);
     assert.equal(signal.aborted, localOutcome(planned, DEADLINE).terminal === 'timeout');
+    const original = calls.findIndex(c => c.i === calls[index].i && c.mode === calls[index].mode);
+    if (original !== index) {
+      assert.equal(signals[original].signal.aborted, true);
+      assert.notEqual(signal, signals[original].signal);
+      assert.equal(body, signals[original].body);
+    }
   }
 }
 
@@ -373,4 +382,24 @@ test('path-sensitive fixed deadline uses complete strict miss time, not two full
   assert.deepEqual(pathSensitiveDeadlineRange(30000, 3000, 10000, 10000), [10001, 16999]);
   assert.deepEqual(pathSensitiveDeadlineRange(30000, 3000, 1000, 14000), [14001, 25999]);
   assert.equal(pathSensitiveDeadlineRange(30000, 3000, 15000, 14000), null);
+});
+
+test('retry recovers only timed-out shards, keeps the pin, and discards late first responses', async t => {
+  const clock = virtualClock(t);
+  const empty = { kind: 'empty', at: 2 };
+  const hit = { kind: 'hit', at: 2 };
+  // First body arrives after timeout, after the second response has already won.
+  const lateHit = { kind: 'hit', at: 18, retry: empty };
+  const lateEmpty = { kind: 'empty', at: 18, retry: hit };
+  for (const mode of ['strict', 'recall', 'auto']) {
+    await compareHandler(clock, mode, [hit, lateEmpty], [empty, empty]);
+    await compareHandler(clock, mode, [empty, lateHit], [empty, hit]);
+    for (const kind of ['timeout', 'error', 'stale']) {
+      await compareHandler(clock, mode,
+        [hit, { kind: 'timeout', retry: { kind, at: 2 } }], [empty, empty]);
+    }
+  }
+  await compareHandler(clock, 'auto',
+    [{ kind: 'timeout', retry: empty }, empty],
+    [hit, { kind: 'timeout', retry: hit }]);
 });
