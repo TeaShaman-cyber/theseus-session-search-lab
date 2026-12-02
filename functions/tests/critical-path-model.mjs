@@ -37,3 +37,24 @@ export function replayWave(rows) {
     criticalWithoutResidual: noResidual.critical,
   };
 }
+
+// Bounds for the count of valid deliveries strictly before a finite horizon.
+// Infinity is allowed only as the upper endpoint (unknown or no completion).
+// Sharp on a rectangular set; correlations may narrow, not widen, the bounds.
+export function strictDeliveryCountBounds(intervals, deadline) {
+  if (!Array.isArray(intervals) || !Number.isFinite(deadline) || deadline < 0) {
+    throw new Error('INVALID_HORIZON');
+  }
+  let guaranteed = 0;
+  let possible = 0;
+  for (const interval of intervals) {
+    if (!Array.isArray(interval) || interval.length !== 2
+        || !Number.isFinite(interval[0]) || interval[0] < 0
+        || typeof interval[1] !== 'number' || !(interval[1] >= interval[0])) {
+      throw new Error('INVALID_INTERVAL');
+    }
+    if (interval[1] < deadline) guaranteed++;
+    if (interval[0] < deadline) possible++;
+  }
+  return [guaranteed, possible];
+}

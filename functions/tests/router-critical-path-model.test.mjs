@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { waveBounds, replayWave } from './critical-path-model.mjs';
+import { waveBounds, replayWave, strictDeliveryCountBounds } from './critical-path-model.mjs';
 
 const intervals = [[0, 0], [0, 1], [0, 2], [1, 1], [1, 2], [2, 2]];
 function* tuples(alphabet, n) {
@@ -86,4 +86,52 @@ test('seven frozen observed waves preserve max-plus and nonnegative handler resi
     'gemini-0001', 'xai-0001', 'chatgpt-0002', 'xai-0001',
     'chatgpt-0003', 'deepseek-0001', 'chatgpt-0001',
   ]);
+});
+
+test('strict completion-count envelope equals exhaustive rectangular assignments', () => {
+  let cases = 0;
+  let points = 0;
+  for (const box of tuples(intervals, 3)) {
+    for (let deadline = 0; deadline <= 3; deadline++) {
+      const counts = [];
+      for (const point of integerPoints(box)) {
+        counts.push(point.filter(x => x < deadline).length);
+        points++;
+      }
+      assert.deepEqual(strictDeliveryCountBounds(box, deadline),
+        [Math.min(...counts), Math.max(...counts)]);
+      cases++;
+    }
+  }
+  assert.equal(cases, 864);
+  assert.equal(points, 4000);
+});
+
+test('censored late server work gives no guaranteed additional delivery', () => {
+  const fixture = JSON.parse(readFileSync(new URL(
+    '../../experiments/020-router-deadline-model/late-shard-observed.json', import.meta.url), 'utf8'));
+  const { nominalDeadlineMs, witnesses } = fixture;
+  assert.equal(witnesses.length, 5);
+  assert.equal(witnesses.filter(x => x.serverResult === 'FOUND').length, 1);
+  assert.equal(witnesses.filter(x => x.handlerMs === null).length, 1);
+  for (const x of witnesses) {
+    assert.ok(x.dispatchMs >= nominalDeadlineMs);
+    if (x.handlerMs !== null) assert.ok(x.handlerMs >= x.dbMs);
+  }
+  // Conditional unchanged-work/ideal-clock replay. A server completion is
+  // a lower-bound witness, never an accepted delivery or finite upper bound.
+  const possible = witnesses.map(x =>
+    [Math.max(nominalDeadlineMs, x.handlerMs ?? 0), Infinity]);
+  for (const [deadline, upper] of [[5000, 0], [6000, 3], [8000, 4],
+    [9000, 5], [10000, 5], [12000, 5]]) {
+    assert.deepEqual(strictDeliveryCountBounds(possible, deadline), [0, upper]);
+  }
+  assert.deepEqual(strictDeliveryCountBounds([[1, 1], [1, Infinity]], 2), [1, 2]);
+  assert.deepEqual(strictDeliveryCountBounds([[2, 2]], 2), [0, 0]);
+  assert.deepEqual(strictDeliveryCountBounds([], 5), [0, 0]);
+  for (const [bad, deadline] of [[[[1, 0]], 2], [[[0, '2']], 2],
+    [[[0, NaN]], 2], [[[Infinity, Infinity]], 2], [[[-1, 1]], 2],
+    [[[0, 1]], Infinity], [[[0, 1]], -1], [[[0, 1]], NaN]]) {
+    assert.throws(() => strictDeliveryCountBounds(bad, deadline));
+  }
 });

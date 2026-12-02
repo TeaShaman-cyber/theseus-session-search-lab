@@ -265,3 +265,100 @@ payloads or personal identifiers are included.
 The model rejects waves lacking any zero start offset: offsets are defined
 relative to the earliest observed dispatch, not the parent request start.
 An intentionally shifted copy of the witness now fails validation.
+
+## Late server completion and partial identification (2026-12-02)
+
+The five timeout dispatches in the bounded Nov 30–Dec 2 observation window
+are preserved in `late-shard-observed.json`. Four have an explicit
+router-dispatch-ID join to the DB-client span and its shard search parent.
+Each matched parent reports 2xx and error_class=none; one FOUND and three
+NO_SIGNAL. The fifth has no joined parent evidence, not a proven failed SQL.
+Source trace provenance and cross-clock estimates are in #386.
+
+The two xAI handler durations (7739.383 and 8889.228 ms) exceed the nominal
+5s router deadline even without subtracting timestamps from different
+clocks. This shows useful server-side work can outlast the router wait.
+A shard's completed FOUND is not a delivered result, nor proof that a
+particular group would enter the merged global top-k. No accepted HTTP
+delivery after a timeout is observed.
+
+For a **conditional, unchanged-work replay with ideal timer progress**, let
+L_i be the possible time of valid complete delivery after dispatch. The
+nominal timeout and observed handler duration give the model interval
+
+    L_i in [max(D_old, handler_duration_i), +infinity]
+
+where missing handler evidence contributes no extra lower bound. This is
+not an unconditional causal bound on a different deployment: abort,
+warming, scheduling, and changed timeout policy may alter the path. Do
+not use cross-service timestamp differences as exact elapsed times. A
+server parent ending is not an upper bound on delivery.
+
+For any rectangular set of delivery intervals [l_i,u_i], the number C of
+deliveries strictly before D is bounded by
+
+    sum_i 1(u_i < D) <= C <= sum_i 1(l_i < D).
+
+Each indicator is monotone in latency; all-upper and all-lower assignments
+attain the extrema on the rectangular model. Correlations can only narrow
+the envelope. Strict admission deliberately excludes deadline ties; it
+does not assert that the existing runtime always rejects ties.
+
+| Candidate D | Guaranteed recoverable | Possibly recoverable |
+| --- | ---: | ---: |
+| 5s | 0 | 0 |
+| 6s | 0 | 3 |
+| 8s | 0 | 4 |
+| 9s | 0 | 5 |
+| 10s | 0 | 5 |
+| 12s | 0 | 5 |
+
+These are sharp conditional bounds for the five observed censored
+dispatches, **not estimates of future recovery rate**, nor proof that
+raising a deadline causes additional results. The unknown fifth and
+all unobserved transport tails remain unbounded. The new tests enumerate
+864 interval/deadline cases and 4000 feasible assignments, plus the
+frozen witnesses and invalid inputs. Existing timer-race conformance
+tests remain unchanged.
+
+### Preregistered next live measurement (not yet executed)
+
+Prefer an existing authenticated operator route that preserves credentials.
+If unavailable, use the already documented issue-tracked disposable
+sanitized diagnostic pattern (runbook and #331), on a dedicated isolated
+target, never the canonical worker or a retained rollback asset.
+The current router project has 10 branches and the organization is on Free;
+the published Free limit is 10 branches/project
+(https://neon.com/blog/neon-free-plan-1-gb-per-project). Do not create an
+11th branch, delete a historical candidate, change billing, or copy runtime
+secrets to work around this. Current native CLI supports list/get/deploy
+but no authenticated invoke command. Resolve the isolated target and
+its lifetime/rollback ownership before deployment.
+
+Protocol:
+- Compare the current 5s decision against a separate bounded 15s observation
+  horizon on the same invocation; don't issue duplicate shard requests
+  just to compare deadlines. 15s is an experimental cap, not a proposed
+  production policy. Never expose a diagnostic route publicly without
+  existing authorization controls; do not broaden existing permissions.
+- Observe monotonic dispatch-to-valid-body completion time, completion
+  class, nominal 5s decision, actual terminal time, and exact generation
+  validation. Emit only approved aggregate timing/status metadata, not
+  text, credentials, or payloads. No feedback writes.
+- Stratify by passive observed active/idle state and strict/recall mode;
+  record unknown state as unknown. Do not force production compute
+  suspension or change the heartbeat. Start with one bounded read-only
+  control per mode and expand only within verified resource limits.
+- Preserve right censoring at 15s; late success must pass full generation
+  and response validation. Failed/invalid replies are not valid deliveries.
+  Record monotonic timings at the observer, with native phase logs and
+  trace correlation for mechanism attribution.
+- Separate direct diagnostic timings from Arcade attempt time and ChatGPT
+  host time; this target does not prove an outer-budget bound. Accept a
+  pilot only after observing an authenticated end-to-end control, no
+  production identity/config changes, and independent cleanup/readback of
+  temporary resources. If no late complete delivery is observed, report
+  the experiment inconclusive for that tail.
+
+No live extended-horizon request, resource provisioning or deadline
+change is claimed by this extension.
