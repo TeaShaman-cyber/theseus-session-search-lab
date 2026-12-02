@@ -255,6 +255,29 @@ class SemanticTransportTest(unittest.TestCase):
             )
         self.assertEqual(len(result['vectors']), 1)
 
+    def test_timed_out_qdrant_write_has_no_inflight_worker_after_return(self):
+        class BlockingOpen:
+            def __init__(self):
+                self.active = False
+
+            def open(self, request, timeout):
+                self.active = True
+                try:
+                    time.sleep(1.5)
+                    return FakeResponse({'status': 'ok', 'result': {'status': 'completed'}})
+                finally:
+                    self.active = False
+
+        opener = BlockingOpen()
+        transport = QdrantHTTPTransport(
+            'https://qdrant.example/collections/demo',
+            opener=opener,
+            timeout=1,
+        )
+        with self.assertRaisesRegex(RuntimeError, '^QDRANT_HTTP_TRANSPORT$'):
+            transport('PUT', '/points?wait=true', {'points': []})
+        self.assertFalse(opener.active)
+
     def test_embedding_deadline_starts_before_response_headers_arrive(self):
         class SlowOpen:
             def open(self, request, timeout):

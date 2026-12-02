@@ -32,9 +32,11 @@ Required for refresh and status:
     SESSION_SEARCH_SEMANTIC_RECEIPT_DIR=/private/semantic-ready
     SESSION_SEARCH_QDRANT_COLLECTION_URL=https://qdrant.example/collections/existing-collection
 
-The receipt directory must be outside the corpus and mode 0700. On first
-creation, each new directory entry is fsynced through its parent before READY
-can be reported. READY files and the refresh lock are mode 0600. The CLI never
+The receipt directory must be outside the corpus and mode 0700. Path traversal
+uses directory file descriptors with O_NOFOLLOW, rejects unsafe writable parent
+directories, and validates final ownership/mode before use. On first creation,
+each new directory entry is fsynced through its parent before READY can be
+reported. READY files and the refresh lock are mode 0600. The CLI never
 creates, deletes, resizes or
 reconfigures a Qdrant collection; the supplied URL must already bind exactly
 one collection. If direct Qdrant authentication is required,
@@ -118,8 +120,9 @@ or QDRANT_HTTP_403. Numeric loopback embedding endpoints bypass environment
 proxies so the bearer token and private source text cannot be diverted through
 HTTP_PROXY. The configured timeout is one total request deadline beginning
 before response status/headers are opened and continuing through the bounded
-body read, so header or body trickling cannot hold the refresh lock indefinitely.
-Arbitrary remote bodies, secret values,
+body read. The POSIX operator enforces that deadline in the calling thread, so
+a timed-out mutating Qdrant request cannot keep running in a detached worker
+after the refresh lock is released. Arbitrary remote bodies, secret values,
 source text and filesystem exception messages are not emitted by the CLI
 diagnostic path.
 

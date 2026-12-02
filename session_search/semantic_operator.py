@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 from contextlib import contextmanager
 try:
     import fcntl
@@ -33,50 +34,66 @@ TELEMETRY_SCOPE = "session_search.semantic_operator"
 
 
 def _receipt_location(path, corpus):
-    path = Path(path).expanduser()
+    path = Path(os.path.abspath(Path(path).expanduser()))
     corpus = Path(corpus).expanduser().resolve(strict=True)
-    target = path.resolve(strict=False)
-    if target == corpus or target.is_relative_to(corpus):
+    if path == corpus or path.is_relative_to(corpus):
         raise ValueError("SEMANTIC_RECEIPT_LOCATION")
-    if path.is_symlink():
-        raise ValueError("SEMANTIC_RECEIPT_SYMLINK")
     return path
 
 
-def _fsync_directory(path):
-    flags = os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_CLOEXEC", 0)
-    fd = os.open(path, flags)
+def _safe_parent(st):
+    mode = stat.S_IMODE(st.st_mode)
+    return not (mode & 0o022) or bool(mode & stat.S_ISVTX)
+
+
+def _open_receipt_dir(path, corpus, *, create):
+    path = _receipt_location(path, corpus)
+    flags = (
+        os.O_RDONLY
+        | os.O_DIRECTORY
+        | getattr(os, "O_CLOEXEC", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+    )
+    fd = os.open("/", flags)
     try:
-        os.fsync(fd)
+        for index, part in enumerate(path.parts[1:]):
+            parent_st = os.fstat(fd)
+            if not _safe_parent(parent_st):
+                raise ValueError("SEMANTIC_RECEIPT_PARENT_UNSAFE")
+            try:
+                child = os.open(part, flags, dir_fd=fd)
+            except FileNotFoundError:
+                if not create:
+                    return None
+                os.mkdir(part, mode=0o700, dir_fd=fd)
+                os.fsync(fd)
+                child = os.open(part, flags, dir_fd=fd)
+            except OSError as exc:
+                if exc.errno in (errno.ELOOP, errno.ENOTDIR):
+                    raise ValueError("SEMANTIC_RECEIPT_SYMLINK") from None
+                raise ValueError("SEMANTIC_RECEIPT_PATH") from None
+            os.close(fd)
+            fd = child
+        final = os.fstat(fd)
+        if not stat.S_ISDIR(final.st_mode):
+            raise ValueError("SEMANTIC_RECEIPT_NOT_PRIVATE")
+        if final.st_uid != os.getuid() or stat.S_IMODE(final.st_mode) & 0o077:
+            raise ValueError("SEMANTIC_RECEIPT_NOT_PRIVATE")
+        observed = path.resolve(strict=True)
+        corpus = Path(corpus).expanduser().resolve(strict=True)
+        if observed == corpus or observed.is_relative_to(corpus):
+            raise ValueError("SEMANTIC_RECEIPT_LOCATION")
+        return observed
     finally:
         os.close(fd)
 
 
 def _private_dir(path, corpus):
-    path = _receipt_location(path, corpus)
-    missing = []
-    current = path
-    while not current.exists():
-        missing.append(current)
-        parent = current.parent
-        if parent == current:
-            break
-        current = parent
-    path.mkdir(parents=True, mode=0o700, exist_ok=True)
-    for created in reversed(missing):
-        _fsync_directory(created.parent)
-    if not path.is_dir() or stat.S_IMODE(path.stat().st_mode) & 0o077:
-        raise ValueError("SEMANTIC_RECEIPT_NOT_PRIVATE")
-    return path.resolve(strict=True)
+    return _open_receipt_dir(path, corpus, create=True)
 
 
 def _existing_private_dir(path, corpus):
-    path = _receipt_location(path, corpus)
-    if not path.exists():
-        return None
-    if not path.is_dir() or stat.S_IMODE(path.stat().st_mode) & 0o077:
-        raise ValueError("SEMANTIC_RECEIPT_NOT_PRIVATE")
-    return path.resolve(strict=True)
+    return _open_receipt_dir(path, corpus, create=False)
 
 
 def ready_receipt_path(receipt_dir, generation):

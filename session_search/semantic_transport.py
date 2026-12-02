@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import json
-import queue
 import re
 import struct
 import time
+import signal
 import threading
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -80,43 +80,37 @@ def _read_json(response, code, timeout):
 
 
 def _request_json(opener, request, timeout, code):
-    deadline = time.monotonic() + timeout
-    result = queue.Queue(maxsize=1)
-    response_box = []
+    if (
+        not hasattr(signal, "setitimer")
+        or threading.current_thread() is not threading.main_thread()
+    ):
+        raise RuntimeError(code + "_DEADLINE_UNAVAILABLE")
+    previous_handler = signal.getsignal(signal.SIGALRM)
+    previous_timer = signal.getitimer(signal.ITIMER_REAL)
+    started = time.monotonic()
+    deadline = started + timeout
 
-    def worker():
-        try:
+    def expired(signum, frame):
+        raise TimeoutError(code + "_DEADLINE")
+
+    signal.signal(signal.SIGALRM, expired)
+    signal.setitimer(signal.ITIMER_REAL, timeout)
+    try:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError(code + "_DEADLINE")
+        with opener.open(request, timeout=remaining) as response:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError(code + "_DEADLINE")
-            with opener.open(request, timeout=remaining) as response:
-                response_box.append(response)
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise TimeoutError(code + "_DEADLINE")
-                value = _read_json(response, code, remaining)
-            result.put((True, value))
-        except BaseException as exc:
-            result.put((False, exc))
-
-    thread = threading.Thread(target=worker, daemon=True)
-    thread.start()
-    remaining = deadline - time.monotonic()
-    thread.join(max(0.0, remaining))
-    if thread.is_alive():
-        for response in response_box:
-            try:
-                response.close()
-            except Exception:
-                pass
-        thread.join(0.05)
-        raise TimeoutError(code + "_DEADLINE")
-    if result.empty():
-        raise RuntimeError(code + "_TRANSPORT")
-    ok, value = result.get_nowait()
-    if ok:
-        return value
-    raise value
+            return _read_json(response, code, remaining)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous_handler)
+        if previous_timer[0] > 0:
+            elapsed = time.monotonic() - started
+            remaining = max(0.001, previous_timer[0] - elapsed)
+            signal.setitimer(signal.ITIMER_REAL, remaining, previous_timer[1])
 
 
 def _endpoint(value, expected_path, code, *, allow_loopback_http=False):

@@ -393,23 +393,27 @@ class SemanticOperatorTest(unittest.TestCase):
             operator_refresh(self.corpus, self.receipts, self.index, self.encode)
         self.assertEqual(self.transport.points, {})
 
+    def test_receipt_directory_rejects_intermediate_symlink(self):
+        attacker = self.root / 'attacker'
+        attacker.mkdir(mode=0o700)
+        parent = self.root / 'receipt-parent'
+        parent.mkdir(mode=0o700)
+        (parent / 'swapped').symlink_to(attacker, target_is_directory=True)
+        requested = parent / 'swapped' / 'private-receipts'
+
+        with self.assertRaisesRegex(ValueError, 'SEMANTIC_RECEIPT_SYMLINK'):
+            _private_dir(requested, self.corpus)
+
+        self.assertFalse((attacker / 'private-receipts').exists())
+
     def test_new_receipt_directory_fsyncs_each_created_parent_entry(self):
         nested = self.root / 'new-parent' / 'private-receipts'
-        real_open = os.open
-        opened = []
-
-        def tracking_open(path, flags, *args):
-            opened.append(Path(path).resolve())
-            return real_open(path, flags, *args)
-
-        with mock.patch('session_search.semantic_operator.os.open', side_effect=tracking_open), mock.patch(
+        with mock.patch(
             'session_search.semantic_operator.os.fsync', wraps=os.fsync
         ) as fsync:
             directory = _private_dir(nested, self.corpus)
 
         self.assertEqual(directory, nested.resolve())
-        self.assertIn(self.root.resolve(), opened)
-        self.assertIn((self.root / 'new-parent').resolve(), opened)
         self.assertGreaterEqual(fsync.call_count, 2)
 
     def test_refresh_lock_is_nonblocking_and_private(self):
