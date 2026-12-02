@@ -54,8 +54,8 @@ class ArcadeGrafanaContract(unittest.TestCase):
     def test_combined_dashboard_is_separate_and_scoped(self):
         dashboard = json.loads((ROOT / "session-search-observability.json").read_text())
         self.assertEqual(dashboard["uid"], "session-search-observability")
-        self.assertEqual(len(dashboard["panels"]), 8)
-        self.assertEqual(len({p["id"] for p in dashboard["panels"]}), 8)
+        self.assertEqual(len(dashboard["panels"]), 9)
+        self.assertEqual(len({p["id"] for p in dashboard["panels"]}), 9)
         self.assertEqual({p["datasource"]["uid"] for p in dashboard["panels"]},
                          {"grafanacloud-prom", "grafanacloud-traces"})
         for panel in dashboard["panels"]:
@@ -74,3 +74,13 @@ class ArcadeGrafanaContract(unittest.TestCase):
             if panel["datasource"]["type"] == "tempo":
                 for target in panel["targets"]:
                     self.assertNotIn("quantile_over_time(duration, .5, .95)", target["query"])
+
+        outcome = next(p for p in dashboard["panels"] if p["id"] == 9)
+        self.assertEqual(len(outcome["targets"]), 1)
+        self.assertEqual(outcome["targets"][0]["query"],
+                         '{resource.service.name="session-search-router" && '
+                         'resource.deployment.environment.name="issue137-candidate" && '
+                         'name="session_search.mcp" && '
+                         'span.session_search.result_status =~ "FOUND|NO_SIGNAL|PARTIAL"} '
+                         '| count_over_time() by (span.session_search.result_status)')
+        self.assertIn("observed", outcome["description"].lower())
