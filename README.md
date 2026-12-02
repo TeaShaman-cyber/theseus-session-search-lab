@@ -500,6 +500,13 @@ commit: fab484e1e22c982229d2aab2d80c933f4c5c1d93
 
 The Wiki now contains `Home`, `Terminology`, `Architecture`, `Capture-Adapters`, `Session-Artifact-Contract`, `Session-Search-Contract`, `Experiment-Traceability`, and `Research-Lifecycle`. Wiki remains a human navigation layer; canonical contracts, experiments, receipts, tests, and source history remain in the main repository.
 
+## Optional local semantic discovery (USER2)
+
+The existing lexical CLI remains the default. The separate opt-in
+`session_search.local_semantic` command uses a private, snapshot-bound
+SQLite sidecar and a local CPU model. See [local semantic CLI](docs/local-semantic-cli.md)
+for installation, build/search, coverage and current limitations.
+
 ## Verification
 
 Canonical development QA:

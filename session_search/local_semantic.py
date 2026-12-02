@@ -1,0 +1,234 @@
+"""Opt-in, snapshot-bound local semantic discovery. Source remains authoritative."""
+from __future__ import annotations
+
+import argparse
+from contextlib import closing, contextmanager
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import sqlite3
+import struct
+import tempfile
+
+from .search import group_exact_search_rows
+
+DIM = 384
+MAX_TEXTS = 2048
+RECIPE = 'deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1'
+FORMAT = 'local-semantic-v1'
+SCOPES = "search_class IN ('dialogue','evidence') AND length(CAST(text AS BLOB))>0"
+
+
+def require(ok, code):
+    if not ok:
+        raise ValueError(code)
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def file_digest(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def source_identity(path):
+    for suffix in ('-wal', '-journal', '-shm'):
+        require(not Path(str(path)+suffix).exists(), 'SOURCE_NOT_QUIESCENT')
+    def stamp():
+        st = path.stat()
+        return st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns
+    before = stamp()
+    sha = file_digest(path)
+    require(before == stamp(), 'SOURCE_CHANGED')
+    for suffix in ('-wal','-journal','-shm'):
+        require(not Path(str(path)+suffix).exists(), 'SOURCE_NOT_QUIESCENT')
+    return sha
+
+
+@contextmanager
+def readonly(path):
+    with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro', uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute('PRAGMA query_only=ON')
+        yield db
+
+
+def scope_clause(session_id):
+    if session_id is None:
+        return SCOPES, ()
+    require(isinstance(session_id, str) and 0 < len(session_id) <= 512, 'SESSION_INVALID')
+    return SCOPES+' AND session_id=?', (session_id,)
+
+
+def roster(db, session_id, cap):
+    clause, params = scope_clause(session_id)
+    if session_id is not None:
+        require(db.execute('SELECT 1 FROM sessions WHERE session_id=?', params).fetchone(), 'SESSION_NOT_FOUND')
+    found = {}
+    for r in db.execute('SELECT row_id,text FROM messages WHERE '+clause+' ORDER BY row_id', params):
+        t = r['text']
+        if t in found:
+            continue
+        if len(found) == cap:
+            return list(found.items()), 'PARTIAL'
+        found[t] = r['row_id']
+    return list(found.items()), 'COMPLETE_PROJECTION'
+
+
+def vector_blob(values):
+    require(len(values) == DIM, 'VECTOR_DIMENSION')
+    require(all(math.isfinite(x) for x in values), 'VECTOR_NONFINITE')
+    require(abs(math.hypot(*values)-1) < .001, 'VECTOR_NORM')
+    return struct.pack('<384f', *values)
+
+
+def unpack(raw):
+    require(len(raw) == 4*DIM, 'VECTOR_DIMENSION')
+    values = struct.unpack('<384f', raw)
+    vector_blob(values)
+    return values
+
+
+def private_index(path, corpus):
+    require(not path.resolve().is_relative_to(corpus.resolve()), 'INDEX_INSIDE_SOURCE')
+    require(not path.is_symlink() and path.parent.is_dir(), 'INDEX_PATH_INVALID')
+    require(path.parent.stat().st_mode & 0o077 == 0, 'INDEX_PARENT_NOT_PRIVATE')
+    if path.exists():
+        require(path.is_file() and path.stat().st_mode & 0o077 == 0, 'INDEX_NOT_PRIVATE')
+
+
+def build(corpus, index, encoder, *, max_texts, session_id=None):
+    corpus, index = Path(corpus), Path(index)
+    require(type(max_texts) is int and 1 <= max_texts <= MAX_TEXTS, 'INDEX_LIMIT_INVALID')
+    private_index(index, corpus)
+    require(not index.exists(), 'INDEX_EXISTS')
+    source = corpus / 'corpus.sqlite3'
+    identity = source_identity(source)
+    with readonly(source) as db:
+        rows, coverage = roster(db, session_id, max_texts)
+    metadata = dict(format=FORMAT, recipe=RECIPE, source_sha256=identity,
+                    session=json.dumps(session_id), coverage=coverage,
+                    cap=str(max_texts), count=str(len(rows)))
+    fd, name = tempfile.mkstemp(prefix='.semantic-', suffix='.sqlite3', dir=index.parent)
+    os.close(fd)
+    tmp = Path(name)
+    try:
+        with closing(sqlite3.connect(tmp)) as db:
+            db.execute('CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+            db.execute('CREATE TABLE vectors(row_id INTEGER PRIMARY KEY, text_sha TEXT NOT NULL, vector BLOB NOT NULL, vector_sha TEXT NOT NULL)')
+            db.executemany('INSERT INTO meta VALUES (?,?)', metadata.items())
+            for offset in range(0, len(rows), 8):
+                batch = rows[offset:offset+8]
+                vectors = encoder.encode([t for t, _ in batch], query=False)
+                require(len(vectors) == len(batch), 'VECTOR_ROSTER')
+                for (text, row_id), vector in zip(batch, vectors, strict=True):
+                    raw = vector_blob(vector)
+                    db.execute('INSERT INTO vectors VALUES (?,?,?,?)', (row_id,digest(text.encode()),raw,digest(raw)))
+            db.commit()
+        require(source_identity(source) == identity, 'SOURCE_CHANGED')
+        # Atomic create, never replace an existing index (including concurrent builders).
+        try:
+            os.link(tmp, index)
+        except FileExistsError:
+            raise ValueError('INDEX_EXISTS') from None
+    finally:
+        tmp.unlink(missing_ok=True)
+    return dict(coverage=coverage, indexed_texts=len(rows), scope='session' if session_id is not None else 'global', evidence_status='UNADJUDICATED')
+
+
+def checked_meta(db, identity):
+    meta = dict(db.execute('SELECT key,value FROM meta'))
+    require(meta.get('format') == FORMAT, 'INDEX_FORMAT')
+    require(meta.get('recipe') == RECIPE, 'RECIPE_MISMATCH')
+    require(meta.get('source_sha256') == identity, 'SOURCE_MISMATCH')
+    require(set(meta) == {'format','recipe','source_sha256','session','coverage','cap','count'}, 'INDEX_META')
+    return meta
+
+
+def ranked_rows(index_db, rows, query):
+    by_id = {i: t for t, i in rows}
+    seen = set()
+    ranks = []
+    for r in index_db.execute('SELECT row_id,text_sha,vector,vector_sha FROM vectors'):
+        i = r['row_id']
+        require(i in by_id and digest(by_id[i].encode()) == r['text_sha'], 'INDEX_ROSTER')
+        require(digest(r['vector']) == r['vector_sha'], 'VECTOR_DIGEST')
+        v = unpack(r['vector'])
+        ranks.append((math.fsum(a*b for a,b in zip(v,query,strict=True)),i))
+        seen.add(i)
+    require(seen == set(by_id), 'INDEX_ROSTER')
+    return sorted(ranks, key=lambda x: (-x[0],x[1]))
+
+
+def source_groups(db, selected, session_id):
+    if not selected:
+        return []
+    clause, params = scope_clause(session_id)
+    scores = dict(selected)
+    placeholders = ','.join('?' for _ in selected)
+    sql = ('SELECT m.session_id,s.title AS session_title,s.coverage_state AS session_coverage,'
+           'm.ordinal,m.message_id,m.role,m.content_type,m.search_class,m.create_time,m.text '
+           'FROM messages m JOIN sessions s ON m.session_id=s.session_id WHERE '+
+           clause.replace('session_id=?','m.session_id=?')+' AND m.text IN ('+placeholders+') ORDER BY m.session_id,m.ordinal')
+    rows = [dict(r, score=scores[r['text']]) for r in db.execute(sql, (*params,*scores))]
+    groups = {g['text']:g for g in group_exact_search_rows(rows)}
+    require(set(groups)==set(scores), 'SOURCE_READBACK')
+    return [groups[text] for text,_ in selected]
+
+
+def retrieve(corpus, index, encoder, query, *, limit=8):
+    require(isinstance(query,str) and 0 < len(query.strip()) and len(query) <= 8192, 'QUERY_INVALID')
+    require(type(limit) is int and 1 <= limit <= 20, 'RESULT_LIMIT_INVALID')
+    corpus,index = Path(corpus),Path(index)
+    private_index(index, corpus)
+    source = corpus / 'corpus.sqlite3'
+    identity = source_identity(source)
+    with readonly(index) as idx, readonly(source) as db:
+        meta = checked_meta(idx,identity)
+        session_id = json.loads(meta['session'])
+        cap = int(meta['cap'])
+        require(1 <= cap <= MAX_TEXTS, 'INDEX_LIMIT_INVALID')
+        rows,coverage = roster(db,session_id,cap)
+        require(meta['coverage'] == coverage and int(meta['count']) == len(rows), 'INDEX_COVERAGE')
+        vectors = encoder.encode([query],query=True)
+        require(len(vectors)==1,'VECTOR_ROSTER')
+        ranks = ranked_rows(idx,rows,unpack(vector_blob(vectors[0])))
+        by_id = {i:t for t,i in rows}
+        groups = source_groups(db,[(by_id[i],score) for score,i in ranks[:limit]],session_id)
+    require(source_identity(source)==identity,'SOURCE_CHANGED')
+    return dict(coverage=coverage,indexed_texts=len(rows),scope='session' if session_id is not None else 'global',evidence_status='UNADJUDICATED',groups=groups)
+
+
+def main(argv=None):
+    from .local_user2 import User2Encoder
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--corpus',type=Path,required=True)
+    parser.add_argument('--index',type=Path,required=True)
+    parser.add_argument('--model',type=Path,required=True)
+    sub = parser.add_subparsers(dest='command',required=True)
+    b = sub.add_parser('build')
+    b.add_argument('--max-texts',type=int,required=True)
+    b.add_argument('--session')
+    s = sub.add_parser('search')
+    s.add_argument('query')
+    s.add_argument('--limit',type=int,default=8)
+    args = parser.parse_args(argv)
+    try:
+        encoder = User2Encoder(args.model)
+        if args.command=='build':
+            result = build(args.corpus,args.index,encoder,max_texts=args.max_texts,session_id=args.session)
+        else:
+            result = retrieve(args.corpus,args.index,encoder,args.query,limit=args.limit)
+    except (ValueError,OSError,sqlite3.Error,RuntimeError,ImportError) as exc:
+        # No model exceptions, source data, paths or query texts in diagnostics.
+        parser.exit(1,'LOCAL_SEMANTIC_FAILED: '+type(exc).__name__+'\n')
+    print(json.dumps(result,ensure_ascii=False))
+    return 0
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

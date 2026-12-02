@@ -1,0 +1,75 @@
+# Local semantic discovery (first CLI slice, #405)
+
+This is an opt-in candidate-discovery path, not memory authority or a new
+lexical default. The accepted artifacts/ledger and original projection remain
+unchanged. No Neon changes, service, network inference or automatic download.
+Use a quiescent, already accepted SQLite snapshot; the sidecar binds the exact
+SQLite file bytes, not live-source freshness or full accepted-ledger verification.
+
+## Setup
+
+In a private directory outside the corpus and Git checkout, create an isolated
+Python 3.12 environment. Install `torch==2.8.0` from the official CPU wheel
+index (`https://download.pytorch.org/whl/cpu`), then `transformers==4.57.1`,
+`tokenizers==0.22.1` and `numpy==2.2.6`. Only the opt-in command needs these.
+Retrieve the five model files from `deepvk/USER2-small`, immutable revision
+`23f65b34cf7632032061f5cc66c14714e6d4cee4`: `model.safetensors`, `config.json`,
+`tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`.
+The adapter verifies the weight SHA256 and all four configuration/tokenizer
+Git blob digests before loading; no remote code, CPU FP32, two threads,
+query/document prefixes, max512 model tokens, attention-masked mean and L2,
+384-dimensional float32 vectors. Hugging Face/Transformers offline flags
+and local-files-only loading are used. This is not an OS network sandbox.
+
+## Build and search
+
+Set private paths in your shell; the index parent must be mode0700 (on POSIX),
+and the index must not already exist. Never add private index files or CLI
+search output to source control. Run from repository root with the venv Python:
+
+```sh
+python -m session_search.local_semantic --corpus "$CORPUS" --index "$INDEX" --model "$MODEL" build --max-texts 128
+python -m session_search.local_semantic --corpus "$CORPUS" --index "$INDEX" --model "$MODEL" search 'Как проверить результаты тестирования?' --limit 5
+```
+
+Optional `build --session SESSION_ID` pins one session scope. Global build
+indexes a deterministic row-ID prefix of at most `--max-texts` distinct
+nonempty dialogue/evidence texts (1–2048); it does not claim uniform or
+representative coverage. `PARTIAL` means more distinct texts exist in scope.
+`COMPLETE_PROJECTION` means every eligible distinct text in this selected
+projection scope was included, **not** that the live history is complete.
+`evidence_status=UNADJUDICATED` always; a missing hit is not absence.
+
+Each vector is stored once per exact text, with representative row ID and
+content/vector digests. Search validates the source identity, recipe, complete
+selected roster, vector lengths/digests/norms; it ranks by exact cosine and
+reads every eligible occurrence of each selected exact text from the source
+projection, preserving session/ordinal/message identity and session coverage.
+The output includes private text and occurrence metadata, as ordinary CLI
+search does. Only send it to an authorized consumer. Result limit is 1–20
+text groups, not a byte or occurrence cap. Very repeated or long texts may
+produce large responses. No hidden or trace content indexed by design.
+
+Build writes a private temporary SQLite file, then publishes using atomic
+no-clobber hard link in the same directory. Failures before publication leave
+no final index. Existing index files are never overwritten. Source changes or
+unquiescent WAL/journal reject the index; rebuild to a new explicit path.
+Source file digest checked before/after each operation; this is intentionally
+conservative and currently expensive for large snapshots. No incremental
+backfill, window embedding, hybrid routing, ANN, automatic activation, or
+full corpus qualification in this first slice. The existing lexical command
+is independent and unchanged.
+
+## Verification
+
+`python3 -m unittest tests.test_local_semantic` uses synthetic accepted
+artifacts and a deterministic fake encoder for storage/scope/failure behavior;
+real model smoke is private on exe.dev. A bounded global smoke on recovered
+#397 projection (838 sessions) indexed 128 texts in 35.07s, peak618888 KiB;
+search returned5 groups/29 occurrences, independent readback matched the
+source, source receipt unchanged. Combined occurrence readback retained exact
+output parity and took11.32s (previous12.15s). These timings include model
+loading and source hashing, not only cosine ranking. Private inputs/vectors
+not published. No semantic quality inference from this smoke. Further work:
+resumable broader coverage and cheaper generation binding, then matched
+hybrid/real-query evaluation.
