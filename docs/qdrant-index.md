@@ -69,3 +69,19 @@ retrieval and Grafana live acceptance. No automatic fallback or full
 corpus upload. No Neon changes in this slice.
 
 Provider references: https://qdrant.tech/documentation/scaling/consistency-guarantees/ and https://qdrant.tech/documentation/manage-data/quantization/ .
+
+## Staging accepted text batches
+
+`semantic_batch.stage_batch(index, execute, texts, generation)` connects the
+existing embedding request/result contract to the Qdrant cache. Given up to
+128 already accepted occurrences, it deduplicates exact UTF-8 content, reads
+cached vectors first, sends only misses in batches of at most 8 texts and
+1 MiB UTF-8, and persists each successfully verified batch. Membership is
+attached after all vectors for this batch are available. An interrupted
+encoding can leave reusable vectors without membership; replay reads these
+before requesting new inference. All source authority, occurrence identity,
+serialization, ambiguous-write reconciliation and generation readiness
+remain caller-owned. `STAGED_BATCH` is not generation READY. Counts are per
+batch (distinct/reused/encoded/occurrences), not global unique counts; the
+caller may propagate a W3C traceparent across both backends. No production
+transport or new external-data permission is implied.
