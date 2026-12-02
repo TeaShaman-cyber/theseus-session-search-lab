@@ -32,8 +32,10 @@ Required for refresh and status:
     SESSION_SEARCH_SEMANTIC_RECEIPT_DIR=/private/semantic-ready
     SESSION_SEARCH_QDRANT_COLLECTION_URL=https://qdrant.example/collections/existing-collection
 
-The receipt directory must be outside the corpus and mode 0700. READY files
-and the refresh lock are mode 0600. The CLI never creates, deletes, resizes or
+The receipt directory must be outside the corpus and mode 0700. On first
+creation, each new directory entry is fsynced through its parent before READY
+can be reported. READY files and the refresh lock are mode 0600. The CLI never
+creates, deletes, resizes or
 reconfigures a Qdrant collection; the supplied URL must already bind exactly
 one collection. If direct Qdrant authentication is required,
 SESSION_SEARCH_QDRANT_API_KEY may be injected by the runtime. The API key is
@@ -110,8 +112,10 @@ by semantic readiness: UNKNOWN_WITHOUT_SOURCE_WATERMARK remains exactly that.
 HTTP transport errors are reduced to bounded codes such as EMBEDDING_HTTP_401
 or QDRANT_HTTP_403. Numeric loopback embedding endpoints bypass environment
 proxies so the bearer token and private source text cannot be diverted through
-HTTP_PROXY. Response reads use the configured timeout as a total read deadline,
-not a per-chunk trickle allowance. Arbitrary remote bodies, secret values,
+HTTP_PROXY. The configured timeout is one total request deadline beginning
+before response status/headers are opened and continuing through the bounded
+body read, so header or body trickling cannot hold the refresh lock indefinitely.
+Arbitrary remote bodies, secret values,
 source text and filesystem exception messages are not emitted by the CLI
 diagnostic path.
 

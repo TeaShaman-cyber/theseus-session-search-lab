@@ -43,9 +43,28 @@ def _receipt_location(path, corpus):
     return path
 
 
+def _fsync_directory(path):
+    flags = os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_CLOEXEC", 0)
+    fd = os.open(path, flags)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def _private_dir(path, corpus):
     path = _receipt_location(path, corpus)
+    missing = []
+    current = path
+    while not current.exists():
+        missing.append(current)
+        parent = current.parent
+        if parent == current:
+            break
+        current = parent
     path.mkdir(parents=True, mode=0o700, exist_ok=True)
+    for created in reversed(missing):
+        _fsync_directory(created.parent)
     if not path.is_dir() or stat.S_IMODE(path.stat().st_mode) & 0o077:
         raise ValueError("SEMANTIC_RECEIPT_NOT_PRIVATE")
     return path.resolve(strict=True)

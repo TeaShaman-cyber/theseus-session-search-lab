@@ -77,7 +77,7 @@ class SemanticTransportTest(unittest.TestCase):
         self.assertEqual(second.get_method(), 'PUT')
         self.assertEqual(second.headers['Api-key'], 'secret-qdrant-key')
         self.assertEqual(json.loads(second.data), {'points': []})
-        self.assertEqual([call[1] for call in opener.calls], [7, 7])
+        self.assertTrue(all(0 < call[1] <= 7 for call in opener.calls))
 
     def test_qdrant_transport_rejects_unscoped_or_unsafe_endpoint_and_path(self):
         bad = [
@@ -134,7 +134,8 @@ class SemanticTransportTest(unittest.TestCase):
         )
         self.assertEqual(result, {'recipe': RECIPE, 'vectors': [vector(), vector()]})
         request, timeout = opener.calls[0]
-        self.assertEqual(timeout, 9)
+        self.assertGreater(timeout, 0)
+        self.assertLessEqual(timeout, 9)
         self.assertEqual(request.full_url, 'https://embed.example/v1/embeddings')
         self.assertEqual(request.get_method(), 'POST')
         self.assertEqual(request.headers['Authorization'], 'Bearer ' + token)
@@ -253,6 +254,23 @@ class SemanticTransportTest(unittest.TestCase):
                 {'recipe': RECIPE, 'kind': 'query', 'texts': ['proxy-safe']}
             )
         self.assertEqual(len(result['vectors']), 1)
+
+    def test_embedding_deadline_starts_before_response_headers_arrive(self):
+        class SlowOpen:
+            def open(self, request, timeout):
+                time.sleep(1.5)
+                return FakeResponse({'recipe': RECIPE, 'vectors': [vector()]})
+
+        client = EmbeddingHTTPClient(
+            'https://embed.example/v1/embeddings',
+            'h' * 40,
+            opener=SlowOpen(),
+            timeout=1,
+        )
+        started = time.monotonic()
+        with self.assertRaisesRegex(RuntimeError, '^EMBEDDING_HTTP_TRANSPORT$'):
+            client.execute({'recipe': RECIPE, 'kind': 'query', 'texts': ['a']})
+        self.assertLess(time.monotonic() - started, 1.3)
 
     def test_embedding_response_read_has_total_deadline(self):
         class SlowSocket:

@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import json
+import queue
 import re
 import struct
 import time
+import threading
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -75,6 +77,46 @@ def _read_json(response, code, timeout):
         return loads_strict(text)
     except (UnicodeDecodeError, StrictJsonError):
         raise RuntimeError(code + "_RESPONSE") from None
+
+
+def _request_json(opener, request, timeout, code):
+    deadline = time.monotonic() + timeout
+    result = queue.Queue(maxsize=1)
+    response_box = []
+
+    def worker():
+        try:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(code + "_DEADLINE")
+            with opener.open(request, timeout=remaining) as response:
+                response_box.append(response)
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(code + "_DEADLINE")
+                value = _read_json(response, code, remaining)
+            result.put((True, value))
+        except BaseException as exc:
+            result.put((False, exc))
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+    remaining = deadline - time.monotonic()
+    thread.join(max(0.0, remaining))
+    if thread.is_alive():
+        for response in response_box:
+            try:
+                response.close()
+            except Exception:
+                pass
+        thread.join(0.05)
+        raise TimeoutError(code + "_DEADLINE")
+    if result.empty():
+        raise RuntimeError(code + "_TRANSPORT")
+    ok, value = result.get_nowait()
+    if ok:
+        return value
+    raise value
 
 
 def _endpoint(value, expected_path, code, *, allow_loopback_http=False):
@@ -171,8 +213,12 @@ class QdrantHTTPTransport:
             headers["api-key"] = self._api_key
         request = Request(self.base + path, data=raw, method=method, headers=headers)
         try:
-            with self._opener.open(request, timeout=self._timeout) as response:
-                payload = _read_json(response, "QDRANT_HTTP", self._timeout)
+            payload = _request_json(
+                self._opener,
+                request,
+                self._timeout,
+                "QDRANT_HTTP",
+            )
         except HTTPError as exc:
             raise RuntimeError(f"QDRANT_HTTP_{exc.code}") from None
         except (URLError, OSError, TimeoutError):
@@ -245,8 +291,12 @@ class EmbeddingHTTPClient:
             headers["traceparent"] = traceparent
         request = Request(self.endpoint, data=raw, method="POST", headers=headers)
         try:
-            with self._opener.open(request, timeout=self._timeout) as response:
-                result = _read_json(response, "EMBEDDING_HTTP", self._timeout)
+            result = _request_json(
+                self._opener,
+                request,
+                self._timeout,
+                "EMBEDDING_HTTP",
+            )
         except HTTPError as exc:
             raise RuntimeError(f"EMBEDDING_HTTP_{exc.code}") from None
         except (URLError, OSError, TimeoutError):
