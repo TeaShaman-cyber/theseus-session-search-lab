@@ -1,0 +1,313 @@
+{
+  "window": "2026-12-02T10:35:00Z..2026-12-02T12:03:00Z",
+  "requests": [
+    {
+      "id": 1,
+      "handlerMs": 915.884,
+      "wallMs": null,
+      "waves": [
+        [
+          {
+            "shard": "chatgpt-0001",
+            "offsetMs": 0,
+            "dispatchMs": 845.544,
+            "dbMs": 192.583
+          },
+          {
+            "shard": "chatgpt-0002",
+            "offsetMs": 3,
+            "dispatchMs": 897.609,
+            "dbMs": 150.759
+          },
+          {
+            "shard": "chatgpt-0003",
+            "offsetMs": 4,
+            "dispatchMs": 857.259,
+            "dbMs": 117.865
+          },
+          {
+            "shard": "gemini-0001",
+            "offsetMs": 5,
+            "dispatchMs": 897.838,
+            "dbMs": 119.343
+          },
+          {
+            "shard": "deepseek-0001",
+            "offsetMs": 5,
+            "dispatchMs": 894.726,
+            "dbMs": 124.185
+          },
+          {
+            "shard": "xai-0001",
+            "offsetMs": 6,
+            "dispatchMs": 861.122,
+            "dbMs": 128.029
+          }
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "handlerMs": 1822.121,
+      "wallMs": null,
+      "waves": [
+        [
+          {
+            "shard": "chatgpt-0001",
+            "offsetMs": 0,
+            "dispatchMs": 419.992,
+            "dbMs": 41.326
+          },
+          {
+            "shard": "chatgpt-0002",
+            "offsetMs": 4,
+            "dispatchMs": 413.292,
+            "dbMs": 97.366
+          },
+          {
+            "shard": "chatgpt-0003",
+            "offsetMs": 5,
+            "dispatchMs": 414.139,
+            "dbMs": 89.827
+          },
+          {
+            "shard": "gemini-0001",
+            "offsetMs": 6,
+            "dispatchMs": 366.376,
+            "dbMs": 39.673
+          },
+          {
+            "shard": "deepseek-0001",
+            "offsetMs": 6,
+            "dispatchMs": 512.137,
+            "dbMs": 43.682
+          },
+          {
+            "shard": "xai-0001",
+            "offsetMs": 7,
+            "dispatchMs": 512.684,
+            "dbMs": 38.942
+          }
+        ],
+        [
+          {
+            "shard": "chatgpt-0001",
+            "offsetMs": 0,
+            "dispatchMs": 1243.178,
+            "dbMs": 957.777
+          },
+          {
+            "shard": "chatgpt-0002",
+            "offsetMs": 1,
+            "dispatchMs": 1288.612,
+            "dbMs": 967.405
+          },
+          {
+            "shard": "chatgpt-0003",
+            "offsetMs": 1,
+            "dispatchMs": 455.104,
+            "dbMs": 139.412
+          },
+          {
+            "shard": "xai-0001",
+            "offsetMs": 2,
+            "dispatchMs": 434.376,
+            "dbMs": 64.201
+          },
+          {
+            "shard": "deepseek-0001",
+            "offsetMs": 2,
+            "dispatchMs": 996.92,
+            "dbMs": 620.075
+          },
+          {
+            "shard": "gemini-0001",
+            "offsetMs": 2,
+            "dispatchMs": 623.268,
+            "dbMs": 111.246
+          }
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "handlerMs": 1008.017,
+      "wallMs": 5670,
+      "waves": [
+        [
+          {
+            "shard": "chatgpt-0001",
+            "offsetMs": 0,
+            "dispatchMs": 829.535,
+            "dbMs": 116.317
+          },
+          {
+            "shard": "chatgpt-0002",
+            "offsetMs": 3,
+            "dispatchMs": 792.495,
+            "dbMs": 117.217
+          },
+          {
+            "shard": "chatgpt-0003",
+            "offsetMs": 4,
+            "dispatchMs": 890.276,
+            "dbMs": 112.133
+          },
+          {
+            "shard": "deepseek-0001",
+            "offsetMs": 5,
+            "dispatchMs": 891.224,
+            "dbMs": 120.967
+          },
+          {
+            "shard": "gemini-0001",
+            "offsetMs": 5,
+            "dispatchMs": 989.598,
+            "dbMs": 164.426
+          },
+          {
+            "shard": "xai-0001",
+            "offsetMs": 6,
+            "dispatchMs": 990.245,
+            "dbMs": 52.736
+          }
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "handlerMs": 387.866,
+      "wallMs": 8421,
+      "waves": [
+        [
+          {
+            "shard": "chatgpt-0002",
+            "offsetMs": 0,
+            "dispatchMs": 311.751,
+            "dbMs": 26.25
+          },
+          {
+            "shard": "chatgpt-0003",
+            "offsetMs": 0,
+            "dispatchMs": 386.197,
+            "dbMs": 30.406
+          },
+          {
+            "shard": "chatgpt-0001",
+            "offsetMs": 0,
+            "dispatchMs": 346.721,
+            "dbMs": 32.436
+          },
+          {
+            "shard": "deepseek-0001",
+            "offsetMs": 1,
+            "dispatchMs": 348.886,
+            "dbMs": 29.503
+          },
+          {
+            "shard": "gemini-0001",
+            "offsetMs": 1,
+            "dispatchMs": 355.597,
+            "dbMs": 27.573
+          },
+          {
+            "shard": "xai-0001",
+            "offsetMs": 2,
+            "dispatchMs": 372.345,
+            "dbMs": 29.565
+          }
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "handlerMs": 489.514,
+      "wallMs": 5022,
+      "waves": [
+        [
+          {
+            "shard": "chatgpt-0001",
+            "offsetMs": 0,
+            "dispatchMs": 447.86,
+            "dbMs": 16.828
+          },
+          {
+            "shard": "chatgpt-0002",
+            "offsetMs": 1,
+            "dispatchMs": 394.848,
+            "dbMs": 33.106
+          },
+          {
+            "shard": "xai-0001",
+            "offsetMs": 1,
+            "dispatchMs": 470.899,
+            "dbMs": 32.544
+          },
+          {
+            "shard": "chatgpt-0003",
+            "offsetMs": 1,
+            "dispatchMs": 452.864,
+            "dbMs": 28.746
+          },
+          {
+            "shard": "gemini-0001",
+            "offsetMs": 1,
+            "dispatchMs": 451.936,
+            "dbMs": 29.35
+          },
+          {
+            "shard": "deepseek-0001",
+            "offsetMs": 1,
+            "dispatchMs": 487.759,
+            "dbMs": 35.009
+          }
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "handlerMs": 389.56,
+      "wallMs": 5958,
+      "waves": [
+        [
+          {
+            "shard": "gemini-0001",
+            "offsetMs": 0,
+            "dispatchMs": 382.892,
+            "dbMs": 18.035
+          },
+          {
+            "shard": "chatgpt-0002",
+            "offsetMs": 0,
+            "dispatchMs": 338.945,
+            "dbMs": 16.596
+          },
+          {
+            "shard": "deepseek-0001",
+            "offsetMs": 0,
+            "dispatchMs": 352.566,
+            "dbMs": 20.15
+          },
+          {
+            "shard": "chatgpt-0001",
+            "offsetMs": 0,
+            "dispatchMs": 388.758,
+            "dbMs": 33.849
+          },
+          {
+            "shard": "chatgpt-0003",
+            "offsetMs": 0,
+            "dispatchMs": 355.526,
+            "dbMs": 32.732
+          },
+          {
+            "shard": "xai-0001",
+            "offsetMs": 1,
+            "dispatchMs": 373.828,
+            "dbMs": 31.98
+          }
+        ]
+      ]
+    }
+  ]
+}
