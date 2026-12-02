@@ -1,0 +1,206 @@
+{
+  "document_runtime": {
+    "cap": 512,
+    "process_peak_kib": 624648,
+    "seconds": 5.907,
+    "tokens": 10959,
+    "truncated": 20,
+    "vectors": 39
+  },
+  "eligible_complete_sessions": 22,
+  "eligible_questions": {
+    "ru": 1
+  },
+  "excluded_targets": 0,
+  "independent_dense_rank_checks": 1,
+  "metrics": {
+    "all:bm25@1": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 1,
+      "session_hits": 1,
+      "text_bytes": 3757
+    },
+    "all:bm25@10": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 10,
+      "session_hits": 1,
+      "text_bytes": 32417
+    },
+    "all:bm25@5": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 5,
+      "session_hits": 1,
+      "text_bytes": 20199
+    },
+    "all:dense@1": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 1,
+      "session_hits": 1,
+      "text_bytes": 3757
+    },
+    "all:dense@10": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 10,
+      "session_hits": 1,
+      "text_bytes": 24259
+    },
+    "all:dense@5": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 5,
+      "session_hits": 1,
+      "text_bytes": 14968
+    },
+    "all:fused@1": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 1,
+      "session_hits": 1,
+      "text_bytes": 3757
+    },
+    "all:fused@10": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 10,
+      "session_hits": 1,
+      "text_bytes": 30296
+    },
+    "all:fused@5": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 5,
+      "session_hits": 1,
+      "text_bytes": 22476
+    },
+    "all:stem@1": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 1,
+      "session_hits": 1,
+      "text_bytes": 3757
+    },
+    "all:stem@10": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 10,
+      "session_hits": 1,
+      "text_bytes": 37170
+    },
+    "all:stem@5": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 5,
+      "session_hits": 1,
+      "text_bytes": 22077
+    },
+    "ru:bm25@1": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 1,
+      "session_hits": 1,
+      "text_bytes": 3757
+    },
+    "ru:bm25@10": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 10,
+      "session_hits": 1,
+      "text_bytes": 32417
+    },
+    "ru:bm25@5": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 5,
+      "session_hits": 1,
+      "text_bytes": 20199
+    },
+    "ru:dense@1": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 1,
+      "session_hits": 1,
+      "text_bytes": 3757
+    },
+    "ru:dense@10": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 10,
+      "session_hits": 1,
+      "text_bytes": 24259
+    },
+    "ru:dense@5": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 5,
+      "session_hits": 1,
+      "text_bytes": 14968
+    },
+    "ru:fused@1": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 1,
+      "session_hits": 1,
+      "text_bytes": 3757
+    },
+    "ru:fused@10": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 10,
+      "session_hits": 1,
+      "text_bytes": 30296
+    },
+    "ru:fused@5": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 5,
+      "session_hits": 1,
+      "text_bytes": 22476
+    },
+    "ru:stem@1": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 1,
+      "session_hits": 1,
+      "text_bytes": 3757
+    },
+    "ru:stem@10": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 10,
+      "session_hits": 1,
+      "text_bytes": 37170
+    },
+    "ru:stem@5": {
+      "queries": 1,
+      "reply_hits": 1,
+      "returned": 5,
+      "session_hits": 1,
+      "text_bytes": 22077
+    }
+  },
+  "pool_occurrences": 39,
+  "pool_unique_texts": 39,
+  "query_runtime": {
+    "cap": 512,
+    "process_peak_kib": 624648,
+    "seconds": 0.044,
+    "tokens": 59,
+    "truncated": 0,
+    "vectors": 1
+  },
+  "question_and_reply_readbacks": 2,
+  "scored_questions": {
+    "ru": 1
+  },
+  "selected_questions": {
+    "ru": 1
+  },
+  "source_unchanged": true,
+  "verified_returned_groups": 18,
+  "verified_returned_occurrences": 18
+}

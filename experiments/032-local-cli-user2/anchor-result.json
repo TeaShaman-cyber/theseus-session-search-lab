@@ -1,0 +1,143 @@
+{
+  "corpus_sessions": 838,
+  "distinct_texts": 106071,
+  "document_runtime": {
+    "cap": 512,
+    "process_peak_kib": 675512,
+    "seconds": 44.662,
+    "tokens": 92118,
+    "truncated": 97,
+    "vectors": 352
+  },
+  "eligible_occurrences": 206158,
+  "independent_dense_rank_checks": 5,
+  "metrics": {
+    "native_recall@1": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 5,
+      "text_bytes": 10873
+    },
+    "native_recall@10": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 48,
+      "text_bytes": 95572
+    },
+    "native_recall@5": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 25,
+      "text_bytes": 58344
+    },
+    "native_strict@1": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 0,
+      "text_bytes": 0
+    },
+    "native_strict@10": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 0,
+      "text_bytes": 0
+    },
+    "native_strict@5": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 0,
+      "text_bytes": 0
+    },
+    "pool_dense@1": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 5,
+      "text_bytes": 8857
+    },
+    "pool_dense@10": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 50,
+      "text_bytes": 94719
+    },
+    "pool_dense@5": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 25,
+      "text_bytes": 44341
+    },
+    "pool_exact@1": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 5,
+      "text_bytes": 3863
+    },
+    "pool_exact@10": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 50,
+      "text_bytes": 96176
+    },
+    "pool_exact@5": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 25,
+      "text_bytes": 51662
+    },
+    "pool_fused@1": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 5,
+      "text_bytes": 10531
+    },
+    "pool_fused@10": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 50,
+      "text_bytes": 98437
+    },
+    "pool_fused@5": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 25,
+      "text_bytes": 41568
+    },
+    "pool_morph@1": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 5,
+      "text_bytes": 12969
+    },
+    "pool_morph@10": {
+      "hits": 1,
+      "queries": 5,
+      "returned": 50,
+      "text_bytes": 118557
+    },
+    "pool_morph@5": {
+      "hits": 0,
+      "queries": 5,
+      "returned": 25,
+      "text_bytes": 63838
+    }
+  },
+  "native_search_seconds": 18.229,
+  "observed_pool_occurrences": 423,
+  "pool_sampled": 256,
+  "pool_unique_texts": 352,
+  "predeclared_queries": 6,
+  "proxy_targets": 5,
+  "queries": 5,
+  "query_runtime": {
+    "cap": 512,
+    "process_peak_kib": 675512,
+    "seconds": 0.054,
+    "tokens": 101,
+    "truncated": 0,
+    "vectors": 5
+  },
+  "source_unchanged": true,
+  "unobserved_anchors": 1,
+  "verified_returned_groups": 89,
+  "verified_returned_occurrences": 142
+}

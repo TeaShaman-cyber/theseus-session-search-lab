@@ -1,0 +1,210 @@
+{
+  "coverage_mode": "complete_and_partial",
+  "document_runtime": {
+    "cap": 512,
+    "process_peak_kib": 676524,
+    "seconds": 17.161,
+    "tokens": 36497,
+    "truncated": 44,
+    "vectors": 163
+  },
+  "eligible_questions": {
+    "ru": 34
+  },
+  "eligible_sessions": 168,
+  "excluded_targets": 0,
+  "independent_dense_rank_checks": 6,
+  "metrics": {
+    "all:bm25@1": {
+      "queries": 6,
+      "reply_hits": 0,
+      "returned": 6,
+      "session_hits": 5,
+      "text_bytes": 4277
+    },
+    "all:bm25@10": {
+      "queries": 6,
+      "reply_hits": 3,
+      "returned": 60,
+      "session_hits": 5,
+      "text_bytes": 132149
+    },
+    "all:bm25@5": {
+      "queries": 6,
+      "reply_hits": 2,
+      "returned": 30,
+      "session_hits": 5,
+      "text_bytes": 85713
+    },
+    "all:dense@1": {
+      "queries": 6,
+      "reply_hits": 3,
+      "returned": 6,
+      "session_hits": 3,
+      "text_bytes": 15049
+    },
+    "all:dense@10": {
+      "queries": 6,
+      "reply_hits": 6,
+      "returned": 60,
+      "session_hits": 6,
+      "text_bytes": 120717
+    },
+    "all:dense@5": {
+      "queries": 6,
+      "reply_hits": 6,
+      "returned": 30,
+      "session_hits": 6,
+      "text_bytes": 59847
+    },
+    "all:fused@1": {
+      "queries": 6,
+      "reply_hits": 4,
+      "returned": 6,
+      "session_hits": 5,
+      "text_bytes": 21938
+    },
+    "all:fused@10": {
+      "queries": 6,
+      "reply_hits": 6,
+      "returned": 60,
+      "session_hits": 6,
+      "text_bytes": 145422
+    },
+    "all:fused@5": {
+      "queries": 6,
+      "reply_hits": 6,
+      "returned": 30,
+      "session_hits": 6,
+      "text_bytes": 71618
+    },
+    "all:stem@1": {
+      "queries": 6,
+      "reply_hits": 0,
+      "returned": 6,
+      "session_hits": 6,
+      "text_bytes": 14436
+    },
+    "all:stem@10": {
+      "queries": 6,
+      "reply_hits": 5,
+      "returned": 60,
+      "session_hits": 6,
+      "text_bytes": 156188
+    },
+    "all:stem@5": {
+      "queries": 6,
+      "reply_hits": 5,
+      "returned": 30,
+      "session_hits": 6,
+      "text_bytes": 90911
+    },
+    "ru:bm25@1": {
+      "queries": 6,
+      "reply_hits": 0,
+      "returned": 6,
+      "session_hits": 5,
+      "text_bytes": 4277
+    },
+    "ru:bm25@10": {
+      "queries": 6,
+      "reply_hits": 3,
+      "returned": 60,
+      "session_hits": 5,
+      "text_bytes": 132149
+    },
+    "ru:bm25@5": {
+      "queries": 6,
+      "reply_hits": 2,
+      "returned": 30,
+      "session_hits": 5,
+      "text_bytes": 85713
+    },
+    "ru:dense@1": {
+      "queries": 6,
+      "reply_hits": 3,
+      "returned": 6,
+      "session_hits": 3,
+      "text_bytes": 15049
+    },
+    "ru:dense@10": {
+      "queries": 6,
+      "reply_hits": 6,
+      "returned": 60,
+      "session_hits": 6,
+      "text_bytes": 120717
+    },
+    "ru:dense@5": {
+      "queries": 6,
+      "reply_hits": 6,
+      "returned": 30,
+      "session_hits": 6,
+      "text_bytes": 59847
+    },
+    "ru:fused@1": {
+      "queries": 6,
+      "reply_hits": 4,
+      "returned": 6,
+      "session_hits": 5,
+      "text_bytes": 21938
+    },
+    "ru:fused@10": {
+      "queries": 6,
+      "reply_hits": 6,
+      "returned": 60,
+      "session_hits": 6,
+      "text_bytes": 145422
+    },
+    "ru:fused@5": {
+      "queries": 6,
+      "reply_hits": 6,
+      "returned": 30,
+      "session_hits": 6,
+      "text_bytes": 71618
+    },
+    "ru:stem@1": {
+      "queries": 6,
+      "reply_hits": 0,
+      "returned": 6,
+      "session_hits": 6,
+      "text_bytes": 14436
+    },
+    "ru:stem@10": {
+      "queries": 6,
+      "reply_hits": 5,
+      "returned": 60,
+      "session_hits": 6,
+      "text_bytes": 156188
+    },
+    "ru:stem@5": {
+      "queries": 6,
+      "reply_hits": 5,
+      "returned": 30,
+      "session_hits": 6,
+      "text_bytes": 90911
+    }
+  },
+  "pool_occurrences": 167,
+  "pool_unique_texts": 163,
+  "query_runtime": {
+    "cap": 512,
+    "process_peak_kib": 676524,
+    "seconds": 0.16,
+    "tokens": 391,
+    "truncated": 0,
+    "vectors": 6
+  },
+  "question_and_reply_readbacks": 12,
+  "scored_questions": {
+    "ru": 6
+  },
+  "selected_coverage": {
+    "PARTIAL_SESSION_SLICE": 6
+  },
+  "selected_questions": {
+    "ru": 6
+  },
+  "source_unchanged": true,
+  "verified_returned_groups": 70,
+  "verified_returned_occurrences": 72
+}
