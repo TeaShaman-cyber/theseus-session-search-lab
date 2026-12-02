@@ -433,3 +433,13 @@ not inherit another project's Function auth environment. Do not copy
 production credentials to the lab to obtain a result. Until that binding
 is independently established, production extended-horizon delivery
 remains UNKNOWN. No production deadline change is authorized by this pilot.
+
+The final observer review aligns shadow timer registration with the actual
+router: start the request (including its synchronous setup), then register
+the timer. The strict clock still starts before dispatch. A censored
+observation lasting at least 5s proves that the strict deadline was missed,
+while delivery time remains unknown. Malformed lab URLs and failures of
+the unauthenticated control request are reported by sanitized error class.
+The earlier live receipts describe their respective historical source
+versions, not the current observer implementation. Regression tests
+cover timer registration, censoring, and failure sanitization.
