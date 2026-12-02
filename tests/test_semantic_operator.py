@@ -1,7 +1,5 @@
 import contextlib
 import io
-import contextlib
-import io
 import json
 import os
 from pathlib import Path
@@ -115,6 +113,99 @@ class SemanticOperatorTest(unittest.TestCase):
         self.assertFalse(second['receipt_created'])
         self.assertEqual((second['encoded'], second['reused']), (0, 2))
         self.assertEqual(len(list(self.receipts.glob('ready-*.json'))), 1)
+
+    def test_interrupted_refresh_publishes_no_ready_and_retry_reuses_verified_vectors(self):
+        source = _write_capture(
+            self.root / 'two.zip',
+            'session-b',
+            [
+                _message('n1', 'gamma', 4.0, role='user'),
+                _message('n2', 'delta', 5.0, role='assistant'),
+            ],
+            title='Synthetic B',
+        )
+        ingest_artifact(source, self.corpus)
+        mapping = {
+            'alpha': basis(0),
+            'beta': basis(1),
+            'gamma': basis(2),
+            'delta': basis(3),
+        }
+        seen = []
+        calls = 0
+
+        def fail_second(request, *, traceparent=None):
+            nonlocal calls
+            calls += 1
+            seen.extend(request['texts'])
+            if calls == 2:
+                raise RuntimeError('SYNTHETIC_INTERRUPTION')
+            return {
+                'recipe': request['recipe'],
+                'vectors': [mapping[text] for text in request['texts']],
+            }
+
+        with self.assertRaisesRegex(RuntimeError, 'SYNTHETIC_INTERRUPTION'):
+            operator_refresh(
+                self.corpus,
+                self.receipts,
+                self.index,
+                fail_second,
+                batch_size=1,
+            )
+        self.assertEqual(list(self.receipts.glob('ready-*.json')), [])
+        stored_after_failure = set(self.transport.points)
+        self.assertEqual(len(stored_after_failure), 1)
+
+        retry_seen = []
+
+        def retry(request, *, traceparent=None):
+            retry_seen.extend(request['texts'])
+            return {
+                'recipe': request['recipe'],
+                'vectors': [mapping[text] for text in request['texts']],
+            }
+
+        result = operator_refresh(
+            self.corpus,
+            self.receipts,
+            self.index,
+            retry,
+            batch_size=1,
+        )
+        self.assertEqual(result['status'], 'READY')
+        self.assertEqual(result['encoded'], 3)
+        self.assertEqual(result['reused'], 1)
+        self.assertEqual(len(retry_seen), 3)
+        self.assertNotIn(seen[0], retry_seen)
+        self.assertEqual(len(list(self.receipts.glob('ready-*.json'))), 1)
+
+    def test_conflicting_existing_ready_receipt_is_never_overwritten(self):
+        plan = capture_generation(self.corpus)
+        directory = _private_dir(self.receipts, self.corpus)
+        path = ready_receipt_path(directory, plan.generation)
+        path.write_text(
+            json.dumps({
+                'schema': 'theseus.session-search-semantic-ready.v1',
+                'status': 'READY',
+                'generation': plan.generation,
+                'sentinel': 'do-not-overwrite',
+            }) + '\n'
+        )
+        path.chmod(0o600)
+        before = path.read_bytes()
+
+        with self.assertRaisesRegex(ValueError, 'SEMANTIC_RECEIPT_CONFLICT'):
+            operator_refresh(
+                self.corpus,
+                self.receipts,
+                self.index,
+                self.encode,
+            )
+
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(self.transport.points, {})
+        self.assertEqual(self.calls, [])
 
     def test_status_requires_current_receipt_and_exact_qdrant_membership(self):
         missing = operator_status(self.corpus, self.receipts, self.index)

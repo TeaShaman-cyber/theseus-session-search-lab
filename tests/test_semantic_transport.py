@@ -1,10 +1,21 @@
 import io
 import json
+import threading
 import unittest
+from wsgiref.simple_server import WSGIRequestHandler, make_server
 from urllib.error import HTTPError, URLError
 
+from session_search.embedding_http import EmbeddingApplication
+from session_search.embedding_service import EmbeddingService
 from session_search.local_semantic import RECIPE
 from session_search.semantic_transport import EmbeddingHTTPClient, QdrantHTTPTransport
+from opentelemetry.metrics import NoOpMeterProvider
+from opentelemetry.trace import NoOpTracerProvider
+
+
+class QuietHandler(WSGIRequestHandler):
+    def log_message(self, format, *args):
+        pass
 
 
 class FakeResponse:
@@ -158,6 +169,41 @@ class SemanticTransportTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, '^EMBEDDING_HTTP_401$') as caught:
             client.execute({'recipe': RECIPE, 'kind': 'query', 'texts': ['a']})
         self.assertNotIn(token, str(caught.exception))
+
+    def test_http_adapter_matches_local_embedding_contract_exactly(self):
+        class FrozenEncoder:
+            def encode(self, texts, *, query):
+                base = 1 if query else 0
+                return [
+                    [1.0 if i == (base + n) % 384 else 0.0 for i in range(384)]
+                    for n, _ in enumerate(texts)
+                ]
+
+        service = EmbeddingService(
+            FrozenEncoder,
+            NoOpTracerProvider().get_tracer('equivalence'),
+            NoOpMeterProvider().get_meter('equivalence'),
+        )
+        token = 'e' * 40
+        app = EmbeddingApplication(service.execute, token)
+        server = make_server('127.0.0.1', 0, app, handler_class=QuietHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(server.shutdown)
+
+        payload = {
+            'recipe': RECIPE,
+            'kind': 'document',
+            'texts': ['frozen alpha', 'frozen beta'],
+        }
+        local = service.execute(payload)
+        remote = EmbeddingHTTPClient(
+            f'http://127.0.0.1:{server.server_port}/v1/embeddings',
+            token,
+        ).execute(payload)
+        self.assertEqual(remote, local)
 
     def test_embedding_client_allows_plain_http_only_on_numeric_loopback(self):
         client = EmbeddingHTTPClient(

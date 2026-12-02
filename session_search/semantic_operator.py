@@ -196,6 +196,11 @@ def capture_status(corpus):
 def operator_refresh(corpus, receipt_dir, index, execute, *, batch_size=128):
     receipt_dir = _private_dir(receipt_dir, corpus)
     with _refresh_lock(receipt_dir):
+        preflight = capture_generation(corpus)
+        expected = _ready_record(preflight.receipt())
+        existing = ready_receipt_path(receipt_dir, preflight.generation)
+        if existing.exists() and _read_ready(existing) != expected:
+            raise ValueError("SEMANTIC_RECEIPT_CONFLICT")
         result = qualify_generation(
             corpus,
             index,
