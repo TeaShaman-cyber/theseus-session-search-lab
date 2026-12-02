@@ -1,0 +1,234 @@
+{
+  "seed": 412035,
+  "collection": "theseus-ss412-scale-035",
+  "stages": [
+    {
+      "n": 8192,
+      "added": 8192,
+      "batches": 32,
+      "upload_s": 5.393,
+      "http_median_ms": 117.643,
+      "wire_bytes": 33111266,
+      "sample_exact": 3,
+      "info": {
+        "status": "green",
+        "optimizer_status": "ok",
+        "points_count": 8192,
+        "indexed_vectors_count": 0,
+        "segments_count": 2
+      }
+    },
+    {
+      "n": 32768,
+      "added": 24576,
+      "batches": 96,
+      "upload_s": 23.148,
+      "http_median_ms": 191.725,
+      "wire_bytes": 99360249,
+      "sample_exact": 4,
+      "info": {
+        "status": "yellow",
+        "optimizer_status": "ok",
+        "points_count": 32768,
+        "indexed_vectors_count": 13568,
+        "segments_count": 4
+      }
+    },
+    {
+      "n": 106071,
+      "added": 73303,
+      "batches": 287,
+      "upload_s": 75.884,
+      "http_median_ms": 235.739,
+      "wire_bytes": 296377974,
+      "sample_exact": 4,
+      "info": {
+        "status": "yellow",
+        "optimizer_status": "ok",
+        "points_count": 106071,
+        "indexed_vectors_count": 73472,
+        "segments_count": 5
+      }
+    }
+  ],
+  "written": 106071,
+  "pending": null,
+  "benchmarks": [
+    {
+      "n": 8192,
+      "info": {
+        "status": "green",
+        "optimizer_status": "ok",
+        "points_count": 8192,
+        "indexed_vectors_count": 0,
+        "segments_count": 2
+      },
+      "arms": {
+        "exact": {
+          "queries": 16,
+          "mean_recall_at10": 1.0,
+          "min_recall_at10": 1.0,
+          "http_median_ms": 34.09533701778855,
+          "http_max_ms": 79.25134597462602,
+          "local_median_ms": 1.7823130037868395
+        },
+        "default": {
+          "queries": 16,
+          "mean_recall_at10": 1.0,
+          "min_recall_at10": 1.0,
+          "http_median_ms": 51.340475998586044,
+          "http_max_ms": 100.53013899596408,
+          "local_median_ms": 1.8188380054198205
+        }
+      }
+    },
+    {
+      "n": 32768,
+      "info": {
+        "status": "yellow",
+        "optimizer_status": "ok",
+        "points_count": 32768,
+        "indexed_vectors_count": 13568,
+        "segments_count": 4
+      },
+      "arms": {
+        "exact": {
+          "queries": 16,
+          "mean_recall_at10": 1.0,
+          "min_recall_at10": 1.0,
+          "http_median_ms": 39.443663496058434,
+          "http_max_ms": 66.17572001414374,
+          "local_median_ms": 7.65716700698249
+        },
+        "default": {
+          "queries": 16,
+          "mean_recall_at10": 1.0,
+          "min_recall_at10": 1.0,
+          "http_median_ms": 73.98845598800108,
+          "http_max_ms": 98.19654800230637,
+          "local_median_ms": 10.082568493089639
+        }
+      }
+    },
+    {
+      "n": 32768,
+      "info": {
+        "status": "green",
+        "optimizer_status": "ok",
+        "points_count": 32768,
+        "indexed_vectors_count": 32768,
+        "segments_count": 2
+      },
+      "arms": {
+        "exact": {
+          "queries": 16,
+          "mean_recall_at10": 1.0,
+          "min_recall_at10": 1.0,
+          "http_median_ms": 32.68078048131429,
+          "http_max_ms": 62.805951019981876,
+          "local_median_ms": 6.76759249472525
+        },
+        "default": {
+          "queries": 16,
+          "mean_recall_at10": 1.0,
+          "min_recall_at10": 1.0,
+          "http_median_ms": 32.19422450638376,
+          "http_max_ms": 59.611729986499995,
+          "local_median_ms": 7.73067849513609
+        }
+      }
+    },
+    {
+      "n": 106071,
+      "info": {
+        "status": "yellow",
+        "optimizer_status": "ok",
+        "points_count": 106071,
+        "indexed_vectors_count": 85504,
+        "segments_count": 5
+      },
+      "arms": {
+        "exact": {
+          "queries": 16,
+          "mean_recall_at10": 1.0,
+          "min_recall_at10": 1.0,
+          "http_median_ms": 78.19303050928283,
+          "http_max_ms": 134.19319500098936,
+          "local_median_ms": 25.696217504446395
+        },
+        "default": {
+          "queries": 16,
+          "mean_recall_at10": 1.0,
+          "min_recall_at10": 1.0,
+          "http_median_ms": 61.3594979949994,
+          "http_max_ms": 85.82749700872228,
+          "local_median_ms": 28.7695780134527
+        }
+      }
+    },
+    {
+      "n": 106071,
+      "info": {
+        "status": "green",
+        "optimizer_status": "ok",
+        "points_count": 106071,
+        "indexed_vectors_count": 106071,
+        "segments_count": 2
+      },
+      "arms": {
+        "exact": {
+          "queries": 16,
+          "mean_recall_at10": 1.0,
+          "min_recall_at10": 1.0,
+          "http_median_ms": 53.861251508351415,
+          "http_max_ms": 97.01640700222924,
+          "local_median_ms": 29.98035000928212
+        },
+        "default": {
+          "queries": 16,
+          "mean_recall_at10": 0.99375,
+          "min_recall_at10": 0.9,
+          "http_median_ms": 37.77308599092066,
+          "http_max_ms": 82.95008598361164,
+          "local_median_ms": 31.407666494487785
+        }
+      }
+    }
+  ],
+  "delta": {
+    "new": 128,
+    "retired_memberships": 128,
+    "physical": 106199,
+    "active": 106071,
+    "replay_verified": true,
+    "readback_vectors": 256,
+    "first_apply_s": 0.1070209169993177,
+    "wire_bytes": 517788,
+    "upsert_ms": 56.15351800224744,
+    "membership_ms": 38.61914499429986,
+    "info": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "points_count": 106199,
+      "indexed_vectors_count": 106071,
+      "segments_count": 2
+    }
+  },
+  "after_delta": {
+    "exact": {
+      "queries": 16,
+      "mean_recall_at10": 1.0,
+      "min_recall_at10": 1.0,
+      "http_median_ms": 61.814354005036876,
+      "http_max_ms": 93.02534000016749
+    },
+    "default": {
+      "queries": 16,
+      "mean_recall_at10": 0.9,
+      "min_recall_at10": 0.1,
+      "http_median_ms": 29.21405350207351,
+      "http_max_ms": 35.13072500936687
+    }
+  },
+  "cleanup_verified": true
+}
