@@ -25,6 +25,69 @@ TARGETS = (
 )
 
 
+# Fixed read-only query; aggregate only our serving role and known query families.
+# No query text or parameters are returned to the caller.
+SNAPSHOT_SQL = """
+WITH serving AS (
+ SELECT calls, total_exec_time, max_exec_time,
+        CASE WHEN query LIKE 'SELECT session_search.search_generation_grouped_v3(%'
+             THEN 'search'
+             WHEN query LIKE 'SELECT session_search.read_generation_session_v1(%'
+             THEN 'browse' END AS family
+ FROM pg_stat_statements
+ WHERE dbid = (SELECT oid FROM pg_database WHERE datname=current_database())
+ AND userid = (SELECT oid FROM pg_roles WHERE rolname=current_user)
+), totals AS (
+ SELECT coalesce(sum(calls) FILTER (WHERE family='search'),0) AS search_calls,
+        coalesce(sum(total_exec_time) FILTER (WHERE family='search'),0) AS search_exec_ms,
+        coalesce(max(max_exec_time) FILTER (WHERE family='search'),0) AS search_max_ms,
+        coalesce(sum(calls) FILTER (WHERE family='browse'),0) AS browse_calls,
+        coalesce(sum(total_exec_time) FILTER (WHERE family='browse'),0) AS browse_exec_ms,
+        coalesce(max(max_exec_time) FILTER (WHERE family='browse'),0) AS browse_max_ms
+ FROM serving
+)
+SELECT json_build_object(
+ 'probe',1,'postmaster_start',pg_postmaster_start_time(),
+ 'db_stats_reset',d.stats_reset,
+ 'statement_stats_reset',(SELECT stats_reset FROM pg_stat_statements_info),
+ 'statement_dealloc',(SELECT dealloc FROM pg_stat_statements_info),
+ 'blocks_read',d.blks_read,'blocks_hit',d.blks_hit,'temp_bytes',d.temp_bytes,
+ 'deadlocks',d.deadlocks,'sessions',d.sessions,
+ 'search_calls',t.search_calls,'search_exec_ms',t.search_exec_ms,'search_max_ms',t.search_max_ms,
+ 'browse_calls',t.browse_calls,'browse_exec_ms',t.browse_exec_ms,'browse_max_ms',t.browse_max_ms)
+FROM pg_stat_database d CROSS JOIN totals t WHERE d.datname=current_database()
+"""
+COUNT_FIELDS = ('blocks_read', 'blocks_hit', 'temp_bytes', 'deadlocks', 'sessions',
+                'search_calls', 'browse_calls', 'statement_dealloc')
+TIME_FIELDS = ('search_exec_ms', 'search_max_ms', 'browse_exec_ms', 'browse_max_ms')
+EPOCH_FIELDS = ('postmaster_start', 'db_stats_reset', 'statement_stats_reset')
+
+
+def parse_snapshot(raw):
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, dict) or set(data) != {
+                'probe', *COUNT_FIELDS, *TIME_FIELDS, *EPOCH_FIELDS}:
+            return False
+        if type(data['probe']) is not int or data['probe'] != 1:
+            return False
+        if any(type(data[k]) is not int or data[k] < 0 for k in COUNT_FIELDS):
+            return False
+        if any(type(data[k]) not in (int, float) or not math.isfinite(data[k])
+               or data[k] < 0 for k in TIME_FIELDS):
+            return False
+        for key in EPOCH_FIELDS:
+            if key == 'db_stats_reset' and data[key] is None:
+                continue
+            stamp = dt.datetime.fromisoformat(data[key])
+            if stamp.tzinfo is None:
+                return False
+            data[key] = stamp.isoformat()
+        return data
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+
 def allowed_window(now):
     return 7 <= now.astimezone(dt.timezone.utc).hour < 17
 
@@ -63,13 +126,14 @@ def query_one(uri, host):
                PGSSLMODE='verify-full', PGSSLROOTCERT='/etc/ssl/certs/ca-certificates.crt',
                PGCONNECT_TIMEOUT='5', PGAPPNAME='theseus-session-search-heartbeat',
                PGOPTIONS='-c statement_timeout=3000 -c default_transaction_read_only=on')
-    proc = subprocess.run(['/bin/psql', '-XAtw', '-v', 'ON_ERROR_STOP=1', '-c', 'SELECT 1'],
+    proc = subprocess.run(['/bin/psql', '-XAtw', '-v', 'ON_ERROR_STOP=1', '-c', SNAPSHOT_SQL],
                           env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
-    return proc.returncode == 0 and proc.stdout.strip() == '1'
+    return parse_snapshot(proc.stdout) if proc.returncode == 0 else False
 
 
 def heartbeat(target, now, read=api_read, query=query_one):
-    result = {'shard': target['name'], 'status': 'error'}
+    result = {'shard': target['name'], 'status': 'error', 'probe_version': 2}
+    start = None
     path = '/projects/' + target['project']
     try:
         project = read(path)['project']
@@ -83,16 +147,22 @@ def heartbeat(target, now, read=api_read, query=query_one):
                 or Decimal(str(endpoint.get('autoscaling_limit_min_cu'))) != FIXED_CU
                 or Decimal(str(endpoint.get('autoscaling_limit_max_cu'))) != FIXED_CU):
             return dict(result, status='target_mismatch')
+        state = endpoint.get('current_state')
+        result['pre_state'] = state if state in ('active', 'idle', 'init') else 'unknown'
         uri = read(path + '/connection_uri', {
             'branch_id': target['branch'], 'endpoint_id': target['endpoint'],
             'database_name': 'neondb', 'role_name': ROLE, 'pooled': 'false',
         })['uri']
         start = time.monotonic()
-        ok = query(uri, endpoint['host'])
-        return dict(result, status='ok' if ok else 'query_failed',
-                    elapsed_ms=round((time.monotonic() - start) * 1000, 1))
+        stats = query(uri, endpoint['host'])
+        result['elapsed_ms'] = round((time.monotonic() - start) * 1000, 1)
+        if not stats:
+            return dict(result, status='query_failed')
+        return dict(result, status='ok', db_stats=stats)
     except Exception as exc:
         # Never output provider response bodies, connection data, or SQL errors.
+        if start is not None:
+            result['elapsed_ms'] = round((time.monotonic() - start) * 1000, 1)
         return dict(result, error_type=type(exc).__name__)
 
 

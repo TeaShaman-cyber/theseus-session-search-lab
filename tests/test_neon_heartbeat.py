@@ -6,7 +6,7 @@ from contextlib import redirect_stdout
 from types import SimpleNamespace
 from unittest.mock import patch
 from pathlib import Path
-from scripts.neon_heartbeat import TARGETS, allowed_window, api_read, budget_allows, heartbeat, main, query_one
+from scripts.neon_heartbeat import TARGETS, allowed_window, api_read, budget_allows, heartbeat, main, query_one, parse_snapshot, SNAPSHOT_SQL
 
 NOW = dt.datetime(2026, 12, 1, 8, tzinfo=dt.timezone.utc)
 TARGET = {'name': 'test', 'project': 'project', 'branch': 'branch', 'endpoint': 'endpoint'}
@@ -21,7 +21,16 @@ def project(used=0):
 def endpoint():
     return {'id': 'endpoint', 'branch_id': 'branch', 'project_id': 'project',
             'autoscaling_limit_min_cu': 0.25, 'autoscaling_limit_max_cu': 0.25,
-            'disabled': False, 'type': 'read_write', 'host': 'ep-test.neon.tech'}
+            'disabled': False, 'type': 'read_write', 'host': 'ep-test.neon.tech', 'current_state': 'active'}
+
+
+def snapshot():
+    return dict(probe=1, postmaster_start='2026-12-01T07:00:00+00:00',
+                db_stats_reset=None, statement_stats_reset='2026-12-01T07:00:00+00:00',
+                blocks_read=10, blocks_hit=100, temp_bytes=0, deadlocks=0,
+                sessions=1, statement_dealloc=0, search_calls=2, search_exec_ms=5.0,
+                search_max_ms=3.0, browse_calls=1, browse_exec_ms=2.0,
+                browse_max_ms=2.0)
 
 
 class HeartbeatTests(unittest.TestCase):
@@ -81,10 +90,38 @@ class HeartbeatTests(unittest.TestCase):
             return {'project': project(100)}
         def query(uri, host):
             self.assertEqual(host, 'ep-test.neon.tech')
-            return True
+            return snapshot()
         result = heartbeat(TARGET, NOW, read, query)
         self.assertEqual(result['status'], 'ok')
         self.assertNotIn('dummy', str(result))
+        self.assertEqual(result['probe_version'], 2)
+        self.assertEqual(result['pre_state'], 'active')
+        self.assertEqual(result['db_stats']['search_calls'], 2)
+        self.assertGreaterEqual(result['elapsed_ms'], 0)
+
+    def test_timeout_keeps_elapsed_and_pre_state(self):
+        def read(path, params=None):
+            if path.endswith('/connection_uri'):
+                return {'uri': 'dummy'}
+            if '/endpoints/' in path:
+                return {'endpoint': dict(endpoint(), current_state='idle')}
+            return {'project': project()}
+        def query(*args):
+            raise TimeoutError('secret')
+        result = heartbeat(TARGET, NOW, read, query)
+        self.assertEqual(result['status'], 'error')
+        self.assertEqual(result['pre_state'], 'idle')
+        self.assertGreaterEqual(result['elapsed_ms'], 0)
+        self.assertNotIn('secret', str(result))
+
+    def test_snapshot_schema_is_fail_closed(self):
+        self.assertEqual(parse_snapshot(json.dumps(snapshot())), snapshot())
+        for data in [dict(snapshot(), query='private'), dict(snapshot(), search_calls=-1),
+                     dict(snapshot(), search_exec_ms=float('inf')),
+                     dict(snapshot(), blocks_read=True), dict(snapshot(), statement_dealloc=-1), dict(snapshot(), postmaster_start='secret')]:
+            self.assertFalse(parse_snapshot(json.dumps(data)))
+        self.assertFalse(parse_snapshot('private'))
+
 
 
 class RuntimeBoundaryTests(unittest.TestCase):
@@ -128,10 +165,10 @@ class RuntimeBoundaryTests(unittest.TestCase):
     def test_sql_boundary(self):
         uri = 'postgresql://session_search_serving:dummy@ep-test.neon.tech/neondb'
         with patch('scripts.neon_heartbeat.subprocess.run') as run:
-            run.return_value = SimpleNamespace(returncode=0, stdout='1\n')
+            run.return_value = SimpleNamespace(returncode=0, stdout=json.dumps(snapshot())+'\n')
             self.assertTrue(query_one(uri, 'ep-test.neon.tech'))
             args, kwargs = run.call_args
-            self.assertEqual(args[0][-2:], ['-c', 'SELECT 1'])
+            self.assertEqual(args[0][-2:], ['-c', SNAPSHOT_SQL])
             self.assertNotIn('dummy', str(args))
             self.assertEqual(kwargs['env']['PGSSLMODE'], 'verify-full')
             self.assertIn('default_transaction_read_only=on', kwargs['env']['PGOPTIONS'])

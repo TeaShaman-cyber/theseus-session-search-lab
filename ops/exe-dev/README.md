@@ -12,10 +12,33 @@ scale-to-zero, serving Functions, router timeout, or the database data plane.
   Stop probing that project at 85 CU-hours, on unknown/invalid usage, or on
   endpoint identity/capacity mismatch. Other shards remain independent.
 - Uses the existing exe.dev Neon management proxy and existing
-  session_search_serving role. SELECT 1 only, read-only transaction default,
+  session_search_serving role. One fixed aggregate SELECT per probe, read-only transaction default,
   verified TLS. Connection data stays in process memory, never logs or Git.
 - Report shard, status, usage and client elapsed milliseconds to the user
-  service journal. No raw search or transcript data.
+  service journal. Probe version 2 additionally captures the management API
+  endpoint state before connection (a point observation, not an atomic
+  cold/warm classification), PostgreSQL postmaster start and reset epochs,
+  database-wide blocks read/hit, temporary bytes, deadlocks and sessions,
+  and aggregate calls/total/max execution milliseconds for the serving role's
+  pinned grouped search and generation browse query families. Statement
+  deallocation is retained to flag possible eviction. Only fixed numeric
+  counters and validated timestamps are emitted; no SQL text, parameters,
+  raw search or transcript data. No new grants, polling or connections.
+- Version 2 replaces SELECT 1 with a bounded statistics snapshot, so compare
+  elapsed distributions within each probe version rather than treating them
+  as identical workloads. A failed snapshot is explicit query_failed/error,
+  never a fabricated zero-valued sample; a SQL-stage timeout retains elapsed
+  time. The existing 3s SQL / 10s subprocess bounds remain unchanged.
+- Counters are cumulative, not per-request traces. Compute interval deltas
+  only within matching shard, postmaster and reset epochs, with nondecreasing
+  counters and unchanged statement_dealloc for statement counters. A null
+  database reset timestamp is unknown reset history; even monotonic deltas
+  cannot establish that no hidden reset occurred. Max execution time is an
+  epoch maximum, not a delta. Database counters include other workload.
+  Statement stats count completed execution, not transport delivery, and
+  cannot establish an individual timed-out request's fate. I/O timing is not
+  enabled; block reads do not distinguish remote storage from local cache.
+  Correlate with Tempo and Neon start_compute operations on demand.
 - 10 hours/day at 0.25 CU is 77.5 CU-hours for a 31-day month before idle
   tail and unrelated workloads. API usage may lag; the guard is an operational
   cutoff, not an absolute billing cap. Do not upgrade the Free plan.
