@@ -83,3 +83,20 @@ provider; no speculative duplicate jobs. Unverified remaining budget fails
 closed. Actual free grant consumption, regional rates and ancillary storage/
 egress charges require provider readback. No auto-provisioning or billing
 change. See #412 and https://cloud.google.com/run/pricing .
+
+## HTTP boundary (candidate)
+
+`EmbeddingApplication(execute, credential)` is a WSGI callable on the fixed
+POST `/v1/embeddings` route. Operator-supplied high-entropy bearer credential,
+no anonymous inference; JSON body length capped before parsing, duplicate
+keys/nonfinite constants rejected, existing batch/UTF-8 budget enforced,
+response recipe and vectors validated and canonicalized. Errors are fixed
+codes, responses no-store. Only `traceparent` is passed to the encoder.
+Credential must be injected through a dedicated deployment secret, not a
+URL, Git, ARM arguments or logging. Use an authenticated TLS ingress and a
+production WSGI runtime with request/connection/concurrency/time limits,
+strict framing and disabled body/header logging. The reference WSGI server
+is for loopback tests only. Model concurrency remains one worker until
+qualified. The callable alone is not a deployed Azure endpoint or proof of
+provider credential policy. Existing Grafana OAuth is not an ingest token.
+Cloud invocation and live OTLP readback remain separate acceptance checks.
