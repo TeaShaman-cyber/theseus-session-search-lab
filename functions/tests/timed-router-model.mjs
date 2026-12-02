@@ -67,3 +67,12 @@ export function budgetedAuto({ strict, recall, cap, horizon }) {
     completedRecall: second.status !== 'PARTIAL',
   };
 }
+
+// Stronger path-sensitive result: the second wave is reachable only after
+// a valid complete strict miss, bounded by strictUpper rather than D.
+// Accept all bounded valid replies, also terminate hung requests inside B.
+export function pathSensitiveDeadlineRange(budget, overhead, strictUpper, recallUpper) {
+  const lo = Math.max(1, strictUpper + 1, recallUpper + 1);
+  const hi = budget - overhead - strictUpper - 1;
+  return lo <= hi ? [lo, hi] : null;
+}

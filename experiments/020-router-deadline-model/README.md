@@ -142,3 +142,34 @@ race, search omits abort signal, browse omits timeout race. Mutants were
 restored and the production source diff was empty before canonical QA.
 Abort signal verification is not proof of cancellation of upstream SQL.
 Canonical dev check: 892 Python / 183 Node tests, DEV_CHECK_PASS.
+
+## Refinement: path-sensitive fixed-deadline bound
+
+The conservative 2D + H condition above treats both waves as spending D.
+If independently justified bounds Us and Ur exist for all valid complete
+strict and recall deliveries, respectively, a tighter conditional result
+follows from the control flow, not a latency distribution.
+
+Assume D > max(Us, Ur). The first wave alone finishes by D (including a
+hung shard). A second wave is reachable only after strict NO_SIGNAL, hence
+all first-wave replies were valid complete misses and its elapsed time
+was at most Us. Recall can still hang and spend D. Therefore the exact
+worst-case model bound, when those extremes are admissible, is Us + D + H,
+not 2D + H. Integer feasible range:
+
+    [max(Us, Ur) + 1, B - H - Us - 1]
+
+The independent small-domain trace enumeration verifies the interval
+against all successful strict/recall completion times and either wave's
+hang. This strengthens the sufficient guarantee without permitting false
+NO_SIGNAL, but depends on a bound on complete strict delivery, not merely
+its typical runtime.
+
+Hypothetical B=30000, H=3000, Us=Ur=10000 gives D in [10001,16999],
+compared with conservative [10001,13499]. If Us=1000 and Ur=14000, the
+path-sensitive range is [14001,25999]. Neither set of U/H assumptions
+has been established for the actual Neon/Arcade environment. Do not select
+production D from these examples. Without a verified Us, retain the
+conservative two-wave budget or shared-horizon policy with explicit
+incompleteness. The model now has eight tests; this refinement does not
+modify production.

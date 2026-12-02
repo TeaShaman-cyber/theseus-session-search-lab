@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRouterHandler } from '../router/handler.mjs';
 import { mergeGroupedShardOutcomes } from '../router/core.mjs';
-import { localOutcome, modelRequest, fixedDeadlineRange, budgetedAuto } from './timed-router-model.mjs';
+import { localOutcome, modelRequest, fixedDeadlineRange, pathSensitiveDeadlineRange, budgetedAuto } from './timed-router-model.mjs';
 
 const DEADLINE = 10;
 const terminalKinds = ['empty', 'hit', 'stale', 'error', 'timeout', 'not-ready'];
@@ -341,4 +341,36 @@ test('shared horizon bounds all reachable two-wave states without false complete
   });
   assert.equal(exhausted.status, 'PARTIAL');
   assert.equal(exhausted.completedRecall, false);
+});
+
+test('path-sensitive fixed deadline uses complete strict miss time, not two full waits', () => {
+  // Independent reachable trace enumeration. Finite successful strict misses
+  // have time <= strictUpper; a hang ends the strict wave at deadline.
+  // Recall is reachable only from strict empty; successful recall can have
+  // time <= recallUpper, or it can hang. Tie is not a guaranteed success.
+  for (let budget = 1; budget <= 12; budget++) {
+    for (let overhead = 0; overhead <= budget; overhead++) {
+      for (let strictUpper = 0; strictUpper <= budget; strictUpper++) {
+        for (let recallUpper = 0; recallUpper <= budget; recallUpper++) {
+          const feasible = [];
+          for (let deadline = 1; deadline <= budget; deadline++) {
+            if (deadline <= strictUpper || deadline <= recallUpper) continue;
+            const elapsed = [deadline]; // first-wave hang
+            for (let first = 0; first <= strictUpper; first++) {
+              elapsed.push(first + deadline); // second-wave hang
+              for (let second = 0; second <= recallUpper; second++) {
+                elapsed.push(first + second);
+              }
+            }
+            if (Math.max(...elapsed) + overhead < budget) feasible.push(deadline);
+          }
+          assert.deepEqual(pathSensitiveDeadlineRange(budget, overhead, strictUpper, recallUpper),
+            feasible.length ? [feasible[0], feasible.at(-1)] : null);
+        }
+      }
+    }
+  }
+  assert.deepEqual(pathSensitiveDeadlineRange(30000, 3000, 10000, 10000), [10001, 16999]);
+  assert.deepEqual(pathSensitiveDeadlineRange(30000, 3000, 1000, 14000), [14001, 25999]);
+  assert.equal(pathSensitiveDeadlineRange(30000, 3000, 15000, 14000), null);
 });
