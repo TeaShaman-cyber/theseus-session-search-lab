@@ -31,6 +31,7 @@ function routeFor(request, url) {
 export function makeRouterHandler({
   catalog,
   fetchImpl = fetch,
+  // Per attempt: search permits one TIMEOUT retry; browse remains single-attempt.
   shardTimeoutMs = 5000,
   telemetry = createNoopTelemetry(),
   authToken,
