@@ -1,0 +1,96 @@
+"""Bounded WSGI boundary for USER2; deployment and TLS are operator-owned."""
+import hmac
+import json
+import re
+import struct
+from http import HTTPStatus
+
+from .embedding_service import MAX_BYTES, checked_batch
+from .local_semantic import RECIPE, vector_blob, require
+
+# JSON escapes can expand one UTF-8 byte into six wire bytes.
+MAX_BODY = 6 * MAX_BYTES + 4096
+ROUTE = '/v1/embeddings'
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, 'DUPLICATE_KEY')
+        result[key] = value
+    return result
+
+
+def _invalid_constant(_):
+    raise ValueError('JSON_CONSTANT')
+
+
+def _decode(raw):
+    return json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_object,
+                      parse_constant=_invalid_constant)
+
+
+def _response(start_response, status, payload):
+    body = json.dumps(payload, allow_nan=False, separators=(',', ':')).encode('utf-8')
+    start_response(f'{status} {HTTPStatus(status).phrase}', [
+        ('Content-Type', 'application/json'), ('Content-Length', str(len(body))),
+        ('Cache-Control', 'no-store'),
+    ])
+    return [body]
+
+
+def _body(environ):
+    length = environ.get('CONTENT_LENGTH', '')
+    require(isinstance(length, str) and re.fullmatch(r'[0-9]{1,10}', length), 'CONTENT_LENGTH')
+    size = int(length)
+    if size > MAX_BODY:
+        raise OverflowError('BODY_LIMIT')
+    raw = environ['wsgi.input'].read(size)
+    require(len(raw) == size, 'TRUNCATED_BODY')
+    payload = _decode(raw)
+    checked_batch(payload)
+    return payload
+
+
+def _checked_response(result, count):
+    require(isinstance(result, dict) and set(result) == {'recipe', 'vectors'}, 'ENCODER_RESPONSE')
+    require(result['recipe'] == RECIPE, 'RECIPE_MISMATCH')
+    vectors = result['vectors']
+    require(isinstance(vectors, list) and len(vectors) == count, 'VECTOR_ROSTER')
+    return {'recipe': RECIPE, 'vectors': [list(struct.unpack('<384f', vector_blob(v))) for v in vectors]}
+
+
+class EmbeddingApplication:
+    """One fixed route; credential is supplied by the deployment, never by requests."""
+    def __init__(self, execute, credential):
+        require(isinstance(credential, str) and re.fullmatch(r'[!-~]{32,256}', credential), 'CREDENTIAL_CONFIG')
+        self.execute = execute
+        self._authorization = ('Bearer ' + credential).encode('ascii')
+
+    def __call__(self, environ, start_response):
+        status, payload = self._dispatch(environ)
+        return _response(start_response, status, payload)
+
+    def _dispatch(self, environ):
+        auth = environ.get('HTTP_AUTHORIZATION', '')
+        if not isinstance(auth, str) or not hmac.compare_digest(auth.encode('utf-8'), self._authorization):
+            return 401, {'error': 'UNAUTHORIZED'}
+        if environ.get('PATH_INFO') != ROUTE:
+            return 404, {'error': 'NOT_FOUND'}
+        if environ.get('REQUEST_METHOD') != 'POST':
+            return 405, {'error': 'METHOD_NOT_ALLOWED'}
+        if environ.get('QUERY_STRING') or environ.get('HTTP_TRANSFER_ENCODING'):
+            return 400, {'error': 'INVALID_REQUEST'}
+        if environ.get('CONTENT_TYPE') != 'application/json':
+            return 415, {'error': 'UNSUPPORTED_MEDIA_TYPE'}
+        try:
+            payload = _body(environ)
+        except OverflowError:
+            return 413, {'error': 'BODY_LIMIT'}
+        except (ValueError, KeyError, RecursionError, OSError):
+            return 400, {'error': 'INVALID_REQUEST'}
+        try:
+            result = self.execute(payload, traceparent=environ.get('HTTP_TRACEPARENT'))
+            return 200, _checked_response(result, len(payload['texts']))
+        except Exception:
+            return 500, {'error': 'EMBEDDING_FAILED'}
