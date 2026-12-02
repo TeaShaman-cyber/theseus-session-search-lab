@@ -39,6 +39,8 @@ def _response(start_response, status, payload):
     ]
     if status == 401:
         headers.append(('WWW-Authenticate', 'Bearer'))
+    if status == 405:
+        headers.append(('Allow', 'POST'))
     start_response(f'{status} {HTTPStatus(status).phrase}', headers)
     return [body]
 
