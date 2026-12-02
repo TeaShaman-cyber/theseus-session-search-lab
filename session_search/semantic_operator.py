@@ -229,6 +229,7 @@ def operator_refresh(corpus, receipt_dir, index, execute, *, batch_size=128):
             index,
             execute,
             batch_size=batch_size,
+            expected_generation=generation,
         )
         record = _ready_record(result)
         with locked_generation(corpus, "semantic-ready-publish") as current:

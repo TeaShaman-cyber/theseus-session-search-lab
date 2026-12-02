@@ -168,10 +168,11 @@ def locked_generation(corpus_root, operation='semantic-generation-locked-capture
         yield _capture_generation_locked(paths)
 
 
-def qualify_generation(corpus_root, index, execute, *, batch_size=MAX_BATCH, traceparent=None):
+def qualify_generation(corpus_root, index, execute, *, batch_size=MAX_BATCH, traceparent=None, expected_generation=None):
     """Stage and verify one whole projection generation under a single-writer caller."""
     require(type(batch_size) is int and 1 <= batch_size <= MAX_BATCH, 'BATCH_SIZE')
     before = capture_generation(corpus_root)
+    require(expected_generation is None or before.generation == expected_generation, 'SOURCE_CHANGED')
     encoded = reused = batches = 0
     for start in range(0, len(before.texts), batch_size):
         result = stage_batch(

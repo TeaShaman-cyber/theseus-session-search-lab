@@ -199,6 +199,32 @@ class SemanticOperatorTest(unittest.TestCase):
         self.assertEqual(self.transport.points, {})
         self.assertEqual(self.calls, [])
 
+    def test_source_change_after_receipt_preflight_fails_before_staging(self):
+        from session_search import semantic_operator as module
+
+        source = _write_capture(
+            self.root / 'late.zip',
+            'session-late',
+            [_message('late-1', 'alpha', 9.0, role='user')],
+            title='Late',
+        )
+        real_capture = module.capture_generation
+
+        def capture_then_ingest(corpus):
+            plan = real_capture(corpus)
+            ingest_artifact(source, corpus)
+            return plan
+
+        with mock.patch.object(module, 'capture_generation', side_effect=capture_then_ingest):
+            with self.assertRaisesRegex(ValueError, '^SOURCE_CHANGED$'):
+                operator_refresh(
+                    self.corpus, self.receipts, self.index, self.encode,
+                )
+
+        self.assertEqual(self.transport.points, {})
+        self.assertEqual(self.calls, [])
+        self.assertEqual(list(self.receipts.glob('ready-*.json')), [])
+
     def test_preflight_full_text_plan_is_released_before_qualification(self):
         from session_search import semantic_operator as module
 

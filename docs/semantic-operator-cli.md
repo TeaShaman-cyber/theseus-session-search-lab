@@ -96,7 +96,9 @@ fail before any Qdrant mutation.
 Refresh uses a nonblocking POSIX file lock in the private receipt directory,
 so two operators sharing the canonical configuration cannot concurrently stage
 the same collection. The local embedding model is instantiated lazily only
-after receipt preflight and lock acquisition. The final source recapture and
+after receipt preflight and lock acquisition. The captured generation identity
+must still match at the start of staging, otherwise refresh fails before encoding
+or Qdrant access. The final source recapture and
 READY publication are performed while the corpus mutation lock is held, so a
 successful refresh cannot publish a generation that became stale in that
 window. The kernel releases the operator lock on process death. The caller must
