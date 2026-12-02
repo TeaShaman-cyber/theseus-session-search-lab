@@ -64,16 +64,9 @@ def _decode_bounded_utf8(chunk: bytes) -> str:
         return chunk[:exc.start].decode("utf-8")
 
 
-def read_session(
-    corpus_root: pathlib.Path,
-    session_id: str,
-    *,
-    limit: int = 20,
-    max_chars: int = 16000,
-    start_ordinal: int = 0,
-    cursor: str | None = None,
-) -> dict:
-    """Return a bounded next page of message segments in original session order."""
+def _validate_read_bounds(
+    session_id: str, limit: int, max_chars: int, start_ordinal: int, cursor: str | None,
+) -> None:
     if not isinstance(session_id, str) or not session_id or len(session_id) > 512:
         raise ValueError("SESSION_OUT_OF_BOUNDS")
     if type(limit) is not int or not 1 <= limit <= 100:
@@ -84,6 +77,48 @@ def read_session(
         raise ValueError("ORDINAL_OUT_OF_BOUNDS")
     if cursor is not None and start_ordinal != 0:
         raise ValueError("CURSOR_AND_START_CONFLICT")
+
+
+def _message_segment(
+    row: dict, start: int, start_byte: int, remaining: int,
+) -> tuple[dict, int]:
+    if start_byte >= row["text_total_bytes"] and start_byte != 0:
+        raise ValueError("CURSOR_INVALID")
+    text_bytes = row["text_bytes"]
+    if text_bytes is None and row["text_total_bytes"] == 0:
+        text_bytes = b""
+    if not isinstance(text_bytes, bytes):
+        raise ValueError("PROJECTION_INVALID_UTF8")
+    segment = _decode_bounded_utf8(text_bytes)[:remaining]
+    used_bytes = len(segment.encode("utf-8"))
+    if not used_bytes and start_byte < row["text_total_bytes"]:
+        raise ValueError("PROJECTION_INVALID_UTF8")
+    complete = start_byte + used_bytes >= row["text_total_bytes"]
+    return {
+        "ordinal": row["ordinal"],
+        "message_id": row["message_id"],
+        "role": row["role"],
+        "content_type": row["content_type"],
+        "search_class": row["search_class"],
+        "create_time": row["create_time"],
+        "text": segment,
+        "text_offset": start,
+        "text_total_bytes": row["text_total_bytes"],
+        "complete_message": complete,
+    }, used_bytes
+
+
+def read_session(
+    corpus_root: pathlib.Path,
+    session_id: str,
+    *,
+    limit: int = 20,
+    max_chars: int = 16000,
+    start_ordinal: int = 0,
+    cursor: str | None = None,
+) -> dict:
+    """Return a bounded next page of message segments in original session order."""
+    _validate_read_bounds(session_id, limit, max_chars, start_ordinal, cursor)
 
     db = CorpusPaths.from_root(corpus_root).db
     if not db.is_file():
@@ -131,30 +166,10 @@ def read_session(
                 break
             start = offset if row["ordinal"] == ordinal else 0
             start_byte = byte_offset if row["ordinal"] == ordinal else 0
-            if start_byte >= row["text_total_bytes"] and start_byte != 0:
-                raise ValueError("CURSOR_INVALID")
-            text_bytes = row["text_bytes"]
-            if text_bytes is None and row["text_total_bytes"] == 0:
-                text_bytes = b""
-            if not isinstance(text_bytes, bytes):
-                raise ValueError("PROJECTION_INVALID_UTF8")
-            segment = _decode_bounded_utf8(text_bytes)[:remaining]
-            used_bytes = len(segment.encode("utf-8"))
-            if not used_bytes and start_byte < row["text_total_bytes"]:
-                raise ValueError("PROJECTION_INVALID_UTF8")
-            complete = start_byte + used_bytes >= row["text_total_bytes"]
-            messages.append({
-                "ordinal": row["ordinal"],
-                "message_id": row["message_id"],
-                "role": row["role"],
-                "content_type": row["content_type"],
-                "search_class": row["search_class"],
-                "create_time": row["create_time"],
-                "text": segment,
-                "text_offset": start,
-                "text_total_bytes": row["text_total_bytes"],
-                "complete_message": complete,
-            })
+            message, used_bytes = _message_segment(dict(row), start, start_byte, remaining)
+            messages.append(message)
+            segment = message["text"]
+            complete = message["complete_message"]
             remaining -= len(segment)
             ordinal = row["ordinal"] + (1 if complete else 0)
             offset = 0 if complete else start + len(segment)
