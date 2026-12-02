@@ -37,3 +37,12 @@ class RumbaTest(unittest.TestCase):
         self.assertEqual(truncated,1)
         self.assertEqual(enc[1][0][-1],102)
         self.assertEqual(len(enc[1][0]),512)
+    def test_stemming_uses_same_base_tokenization(self):
+        from stemming_probe import stem_text
+        class Stub:
+            def stemWords(self,words):
+                self.words=words
+                return ['result','api-v2']
+        stemmer=Stub()
+        self.assertEqual(stem_text(stemmer,'Результаты API-v2!'),'result api-v2')
+        self.assertEqual(stemmer.words,['результаты','api-v2'])
