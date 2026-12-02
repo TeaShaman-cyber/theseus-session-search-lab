@@ -93,9 +93,13 @@ fail before any Qdrant mutation.
 
 Refresh uses a nonblocking POSIX file lock in the private receipt directory,
 so two operators sharing the canonical configuration cannot concurrently stage
-the same collection. The kernel releases the lock on process death. The caller
-must use one canonical receipt directory for a corpus/collection; this lock
-does not grant authority over independently configured runtimes.
+the same collection. The local embedding model is instantiated lazily only
+after receipt preflight and lock acquisition. The final source recapture and
+READY publication are performed while the corpus mutation lock is held, so a
+successful refresh cannot publish a generation that became stale in that
+window. The kernel releases the operator lock on process death. The caller must
+use one canonical receipt directory for a corpus/collection; this lock does not
+grant authority over independently configured runtimes.
 
 If encoding or source verification fails, no READY receipt is published.
 Already verified content vectors may remain in Qdrant and are intentionally
