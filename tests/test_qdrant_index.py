@@ -23,6 +23,7 @@ class FakeCollection:
         self.points = {}
         self.calls = []
         self.params = {'replication_factor':1,'write_consistency_factor':1,'vectors':{'size':384,'distance':'Dot'}}
+        self.scroll_cap = None
 
     def __call__(self, method, path, body):
         self.calls.append((method, path, copy.deepcopy(body)))
@@ -42,6 +43,22 @@ class FakeCollection:
             g = body['filter']['must'][0]['match']['value']
             rows = [dict(copy.deepcopy(p),score=sum(a*b for a,b in zip(p['vector'],body['query'],strict=True))) for p in self.points.values() if g in p['payload']['generations']]
             return {'points':sorted(rows,key=lambda r:-r['score'])[:body['limit']]}
+        if path == '/points/scroll?consistency=all':
+            assert body['with_payload'] is True and body['with_vector'] is False
+            g = body['filter']['must'][0]['match']['value']
+            rows = sorted(
+                [copy.deepcopy(p) for p in self.points.values() if g in p['payload']['generations']],
+                key=lambda p:p['id'],
+            )
+            offset = body.get('offset')
+            if offset is not None:
+                rows = [p for p in rows if p['id'] > offset]
+            limit = body['limit'] if self.scroll_cap is None else min(body['limit'], self.scroll_cap)
+            page = rows[:limit]
+            for point in page:
+                point.pop('vector', None)
+            next_offset = page[-1]['id'] if len(rows) > len(page) else None
+            return {'points':page,'next_page_offset':next_offset}
         raise AssertionError(path)
 
 
@@ -66,6 +83,20 @@ class QdrantIndexTest(unittest.TestCase):
         self.assertEqual(result['evidence_status'],'UNADJUDICATED')
         self.assertEqual([r['text_sha'] for r in result['candidates']],[a,c])
         self.assertEqual(len(self.transport.points),3)
+
+    def test_generation_membership_scroll_is_exact_and_vectorless(self):
+        a,b,c=map(key,('a','b','c'))
+        self.index.store({a:basis(0),b:basis(1),c:basis(2)})
+        self.index.attach([a,b],'g1');self.index.attach([b,c],'g2')
+        self.transport.scroll_cap=1
+        self.assertEqual(self.index.members('g1'),sorted([a,b]))
+        self.assertEqual(self.index.members('g2'),sorted([b,c]))
+        scroll=[call for call in self.transport.calls if call[1]=='/points/scroll?consistency=all']
+        self.assertGreaterEqual(len(scroll),4)
+        self.assertTrue(all(call[2]['with_vector'] is False for call in scroll))
+        self.transport.points[point_id(a)]['payload']['recipe']='wrong'
+        with self.assertRaisesRegex(ValueError,'RECIPE_MISMATCH'):
+            self.index.members('g1')
 
     def test_immutable_vector_conflict(self):
         a=key('a');self.index.store({a:basis(0)})
@@ -101,6 +132,8 @@ class QdrantIndexTest(unittest.TestCase):
         traceparent='00-'+'a'*32+'-'+'b'*16+'-01'
         self.index.search(basis(0),'g1',traceparent=traceparent)
         span=self.exporter.get_finished_spans()[-1];self.assertEqual(span.context.trace_id,int('a'*32,16));self.assertEqual(span.parent.span_id,int('b'*16,16));self.assertEqual(span.name,'session_search.qdrant.search')
+        self.assertEqual(self.index.members('g1',traceparent=traceparent),[a])
+        span=self.exporter.get_finished_spans()[-1];self.assertEqual(span.name,'session_search.qdrant.members')
         def fail(*args):raise RuntimeError('private provider response')
         self.index.transport=fail
         with self.assertRaisesRegex(RuntimeError,'QDRANT_TRANSPORT'):self.index.fetch([a])
