@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-02",
+  "runtime": "Neon Functions nodejs24",
+  "observer": "exe.dev Node monotonic performance.now",
+  "scope": "synthetic SQL pg_sleep, isolated project, not production delivery",
+  "nominalDeadlineMs": 5000,
+  "observationHorizonMs": 15000,
+  "unauthenticatedStatus": 401,
+  "observations": [
+    {
+      "case": "fast",
+      "configuredSqlDelaySeconds": 0.1,
+      "sqlClientMs": 149.156,
+      "deliveryMs": 540.825,
+      "shadowTimerMs": null,
+      "strict5s": "COMPLETE",
+      "observation15s": "COMPLETE"
+    },
+    {
+      "case": "late",
+      "configuredSqlDelaySeconds": 7.7,
+      "sqlClientMs": 7713.34,
+      "deliveryMs": 7913.752,
+      "shadowTimerMs": 5000.633,
+      "strict5s": "TIMEOUT",
+      "observation15s": "COMPLETE"
+    },
+    {
+      "case": "tail",
+      "configuredSqlDelaySeconds": 8.9,
+      "sqlClientMs": 8951.899,
+      "deliveryMs": 9328.484,
+      "shadowTimerMs": 5000.13,
+      "strict5s": "TIMEOUT",
+      "observation15s": "COMPLETE"
+    }
+  ]
+}
