@@ -1,0 +1,35 @@
+[
+  {
+    "case": "fast",
+    "configuredSqlDelaySeconds": 0.1,
+    "sqlClientMs": 715.716,
+    "deliveryMs": 1119.529,
+    "elapsedMs": 1119.529,
+    "shadowTimerMs": null,
+    "shadow5s": "COMPLETE",
+    "strict5s": "COMPLETE",
+    "observation15s": "COMPLETE"
+  },
+  {
+    "case": "late",
+    "configuredSqlDelaySeconds": 7.7,
+    "sqlClientMs": 7718.325,
+    "deliveryMs": 7833.85,
+    "elapsedMs": 7833.85,
+    "shadowTimerMs": 5000.552,
+    "shadow5s": "TIMEOUT",
+    "strict5s": "TIMEOUT",
+    "observation15s": "COMPLETE"
+  },
+  {
+    "case": "tail",
+    "configuredSqlDelaySeconds": 8.9,
+    "sqlClientMs": 8953.044,
+    "deliveryMs": 9341.413,
+    "elapsedMs": 9341.413,
+    "shadowTimerMs": 5001.171,
+    "shadow5s": "TIMEOUT",
+    "strict5s": "TIMEOUT",
+    "observation15s": "COMPLETE"
+  }
+]
