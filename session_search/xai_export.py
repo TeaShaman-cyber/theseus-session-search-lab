@@ -85,7 +85,7 @@ def _backend_payload(raw_zip: bytes) -> tuple[str, dict]:
     return member, payload
 
 
-def _response_graph(conversation: dict, wrappers: object) -> tuple[dict[str, dict], list[str], str | None, dict[str, list[str]], list[str]]:
+def _index_responses(conversation: dict, wrappers: object) -> tuple[dict[str, dict], list[str]]:
     conversation_id = conversation.get("id")
     if not isinstance(conversation_id, str) or not conversation_id:
         raise ValueError("BLOCKED_UNSUPPORTED_XAI_EXPORT: conversation id missing")
@@ -112,6 +112,11 @@ def _response_graph(conversation: dict, wrappers: object) -> tuple[dict[str, dic
             raise ValueError("BLOCKED_UNSUPPORTED_XAI_EXPORT: children hint must be list or null")
         by_id[rid] = response
         source_order.append(rid)
+    return by_id, source_order
+
+
+def _response_graph(conversation: dict, wrappers: object) -> tuple[dict[str, dict], list[str], str | None, dict[str, list[str]], list[str]]:
+    by_id, source_order = _index_responses(conversation, wrappers)
 
     if not by_id:
         return by_id, source_order, None, {}, []
