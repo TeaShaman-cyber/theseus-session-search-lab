@@ -49,7 +49,7 @@ class _MaterializedSnapshot:
     conversation_count: int
 
 
-def _mapping_paths(mapping: dict) -> list[tuple[str, list[dict]]]:
+def _mapping_root(mapping: dict) -> str:
     if not isinstance(mapping, dict) or not mapping:
         raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: mapping missing")
     roots = [node for node in mapping.values() if isinstance(node, dict) and node.get("parent") is None]
@@ -59,7 +59,10 @@ def _mapping_paths(mapping: dict) -> list[tuple[str, list[dict]]]:
     root_id = str(root.get("id") or "")
     if not root_id or mapping.get(root_id) is not root:
         raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: root identity mismatch")
+    return root_id
 
+
+def _validate_mapping_links(mapping: dict, root_id: str) -> None:
     for node_id, node in mapping.items():
         if not isinstance(node, dict) or str(node.get("id") or "") != str(node_id):
             raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: node identity mismatch")
@@ -73,6 +76,8 @@ def _mapping_paths(mapping: dict) -> list[tuple[str, list[dict]]]:
             if not isinstance(child, dict) or str(child.get("parent") or "") != str(node_id):
                 raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: broken parent link")
 
+
+def _validate_mapping_reachability(mapping: dict, root_id: str) -> None:
     state: dict[str, int] = {}
     stack: list[tuple[str, bool]] = [(root_id, False)]
     while stack:
@@ -92,28 +97,25 @@ def _mapping_paths(mapping: dict) -> list[tuple[str, list[dict]]]:
     if set(state) != set(mapping):
         raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: disconnected mapping")
 
-    leaves = sorted(str(node_id) for node_id, node in mapping.items() if not node["children"])
-    if not leaves:
-        raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: mapping has no leaf")
-    paths: list[tuple[str, list[dict]]] = []
+
+def _mapping_paths(mapping: dict) -> list[tuple[str, list[dict]]]:
+    root_id = _mapping_root(mapping)
+    _validate_mapping_links(mapping, root_id)
+    _validate_mapping_reachability(mapping, root_id)
+
+    # Every node is now reachable from the unique root, each edge agrees
+    # with its child's parent, and the graph is acyclic. A finite graph
+    # therefore has a leaf, and every parent chain ends at that root.
+    leaves = sorted(node_id for node_id, node in mapping.items() if not node["children"])
+    paths = []
     for leaf_id in leaves:
-        reversed_ids: list[str] = []
-        current: str | None = leaf_id
-        seen: set[str] = set()
+        path = []
+        current = leaf_id
         while current is not None:
-            if current in seen:
-                raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: mapping cycle")
-            seen.add(current)
-            node = mapping.get(current)
-            if not isinstance(node, dict):
-                raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: broken path")
-            reversed_ids.append(current)
-            parent = node.get("parent")
-            current = str(parent) if parent is not None else None
-        path_ids = list(reversed(reversed_ids))
-        if not path_ids or path_ids[0] != root_id:
-            raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: leaf not rooted")
-        paths.append((leaf_id, [mapping[node_id] for node_id in path_ids]))
+            node = mapping[current]
+            path.append(node)
+            current = node.get("parent")
+        paths.append((leaf_id, list(reversed(path))))
     return paths
 
 
