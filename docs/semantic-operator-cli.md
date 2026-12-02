@@ -108,8 +108,12 @@ receipt or when Qdrant membership differs. Source currentness is never upgraded
 by semantic readiness: UNKNOWN_WITHOUT_SOURCE_WATERMARK remains exactly that.
 
 HTTP transport errors are reduced to bounded codes such as EMBEDDING_HTTP_401
-or QDRANT_HTTP_403. Arbitrary remote bodies, secret values, source text and
-filesystem exception messages are not emitted by the CLI diagnostic path.
+or QDRANT_HTTP_403. Numeric loopback embedding endpoints bypass environment
+proxies so the bearer token and private source text cannot be diverted through
+HTTP_PROXY. Response reads use the configured timeout as a total read deadline,
+not a per-chunk trickle allowance. Arbitrary remote bodies, secret values,
+source text and filesystem exception messages are not emitted by the CLI
+diagnostic path.
 
 ## Authority boundary
 

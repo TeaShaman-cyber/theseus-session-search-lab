@@ -1,7 +1,10 @@
 import io
 import json
 import threading
+import os
+import time
 import unittest
+from unittest import mock
 from wsgiref.simple_server import WSGIRequestHandler, make_server
 from urllib.error import HTTPError, URLError
 
@@ -220,6 +223,78 @@ class SemanticTransportTest(unittest.TestCase):
             token,
         ).execute(payload)
         self.assertEqual(remote, local)
+
+    def test_loopback_embedding_client_bypasses_environment_proxy(self):
+        token = 'p' * 40
+        app = EmbeddingApplication(
+            EmbeddingService(
+                lambda: type('Encoder', (), {
+                    'encode': lambda self, texts, query: [vector() for _ in texts]
+                })(),
+                NoOpTracerProvider().get_tracer('proxy-test'),
+                NoOpMeterProvider().get_meter('proxy-test'),
+            ).execute,
+            token,
+        )
+        server = make_server('127.0.0.1', 0, app, handler_class=QuietHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(server.shutdown)
+
+        endpoint = f'http://127.0.0.1:{server.server_port}/v1/embeddings'
+        with mock.patch.dict(
+            os.environ,
+            {'HTTP_PROXY': 'http://127.0.0.1:1', 'NO_PROXY': ''},
+            clear=False,
+        ):
+            result = EmbeddingHTTPClient(endpoint, token, timeout=2).execute(
+                {'recipe': RECIPE, 'kind': 'query', 'texts': ['proxy-safe']}
+            )
+        self.assertEqual(len(result['vectors']), 1)
+
+    def test_embedding_response_read_has_total_deadline(self):
+        class SlowSocket:
+            def __init__(self):
+                self.timeout = None
+
+            def settimeout(self, value):
+                self.timeout = value
+
+        class SlowResponse:
+            def __init__(self):
+                self.socket = SlowSocket()
+                self.fp = type('FP', (), {
+                    'raw': type('Raw', (), {'_sock': self.socket})()
+                })()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self, size=-1):
+                if self.socket.timeout is None:
+                    time.sleep(1.5)
+                    return b'{}'
+                time.sleep(min(self.socket.timeout + 0.02, 1.5))
+                raise TimeoutError('synthetic total read deadline')
+
+            def close(self):
+                pass
+
+        client = EmbeddingHTTPClient(
+            'https://embed.example/v1/embeddings',
+            'd' * 40,
+            opener=FakeOpener([SlowResponse()]),
+            timeout=1,
+        )
+        started = time.monotonic()
+        with self.assertRaisesRegex(RuntimeError, '^EMBEDDING_HTTP_TRANSPORT$'):
+            client.execute({'recipe': RECIPE, 'kind': 'query', 'texts': ['a']})
+        self.assertLess(time.monotonic() - started, 1.3)
 
     def test_embedding_client_allows_plain_http_only_on_numeric_loopback(self):
         client = EmbeddingHTTPClient(

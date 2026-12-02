@@ -13,6 +13,7 @@ from .local_semantic import RECIPE, require, vector_blob
 
 MAX_BATCH = 128
 MAX_GENERATIONS = 64
+SAFE_TRANSPORT_ERROR = re.compile(r'QDRANT_HTTP_(?:[1-5][0-9]{2}|TRANSPORT|RESPONSE|RESPONSE_LIMIT)')
 
 
 def checked_key(key):
@@ -115,6 +116,11 @@ class QdrantIndex:
     def _call(self, method, path, body):
         try:
             return self.transport(method, path, body)
+        except RuntimeError as exc:
+            code = str(exc)
+            if SAFE_TRANSPORT_ERROR.fullmatch(code):
+                raise RuntimeError(code) from None
+            raise RuntimeError('QDRANT_TRANSPORT') from None
         except Exception:
             raise RuntimeError('QDRANT_TRANSPORT') from None
 

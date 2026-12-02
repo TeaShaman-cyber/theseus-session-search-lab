@@ -4,9 +4,10 @@ from __future__ import annotations
 import json
 import re
 import struct
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from .embedding_service import MAX_BYTES, checked_batch
 from .local_semantic import RECIPE, require, vector_blob
@@ -25,10 +26,50 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _read_json(response, code):
-    raw = response.read(MAX_HTTP_RESPONSE + 1)
-    if len(raw) > MAX_HTTP_RESPONSE:
-        raise RuntimeError(code + "_RESPONSE_LIMIT")
+def _set_response_timeout(response, timeout):
+    fp = getattr(response, "fp", None)
+    raw = getattr(fp, "raw", None)
+    sock = getattr(raw, "_sock", None)
+    if sock is not None and callable(getattr(sock, "settimeout", None)):
+        sock.settimeout(max(0.001, timeout))
+        return True
+    return False
+
+
+def _read_json(response, code, timeout):
+    deadline = time.monotonic() + timeout
+    read1 = getattr(response, "read1", None)
+    if callable(read1):
+        chunks = []
+        total = 0
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(code + "_DEADLINE")
+            _set_response_timeout(response, remaining)
+            chunk = read1(min(65536, MAX_HTTP_RESPONSE + 1 - total))
+            if not chunk:
+                break
+            if not isinstance(chunk, (bytes, bytearray)):
+                raise RuntimeError(code + "_RESPONSE")
+            chunks.append(bytes(chunk))
+            total += len(chunk)
+            if total > MAX_HTTP_RESPONSE:
+                raise RuntimeError(code + "_RESPONSE_LIMIT")
+        raw = b"".join(chunks)
+    else:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError(code + "_DEADLINE")
+        _set_response_timeout(response, remaining)
+        raw = response.read(MAX_HTTP_RESPONSE + 1)
+        if not isinstance(raw, (bytes, bytearray)):
+            raise RuntimeError(code + "_RESPONSE")
+        raw = bytes(raw)
+        if time.monotonic() > deadline:
+            raise TimeoutError(code + "_DEADLINE")
+        if len(raw) > MAX_HTTP_RESPONSE:
+            raise RuntimeError(code + "_RESPONSE_LIMIT")
     try:
         text = raw.decode("utf-8")
         return loads_strict(text)
@@ -131,7 +172,7 @@ class QdrantHTTPTransport:
         request = Request(self.base + path, data=raw, method=method, headers=headers)
         try:
             with self._opener.open(request, timeout=self._timeout) as response:
-                payload = _read_json(response, "QDRANT_HTTP")
+                payload = _read_json(response, "QDRANT_HTTP", self._timeout)
         except HTTPError as exc:
             raise RuntimeError(f"QDRANT_HTTP_{exc.code}") from None
         except (URLError, OSError, TimeoutError):
@@ -183,7 +224,13 @@ class EmbeddingHTTPClient:
         if type(timeout) not in (int, float) or not 1 <= timeout <= 120:
             raise ValueError("HTTP_TIMEOUT")
         self._token = token
-        self._opener = opener or build_opener(_NoRedirect())
+        if opener is None:
+            parts = urlsplit(self.endpoint)
+            if parts.scheme == "http" and parts.hostname in ("127.0.0.1", "::1"):
+                opener = build_opener(ProxyHandler({}), _NoRedirect())
+            else:
+                opener = build_opener(_NoRedirect())
+        self._opener = opener
         self._timeout = timeout
 
     def execute(self, payload, *, traceparent=None):
@@ -199,7 +246,7 @@ class EmbeddingHTTPClient:
         request = Request(self.endpoint, data=raw, method="POST", headers=headers)
         try:
             with self._opener.open(request, timeout=self._timeout) as response:
-                result = _read_json(response, "EMBEDDING_HTTP")
+                result = _read_json(response, "EMBEDDING_HTTP", self._timeout)
         except HTTPError as exc:
             raise RuntimeError(f"EMBEDDING_HTTP_{exc.code}") from None
         except (URLError, OSError, TimeoutError):
