@@ -272,17 +272,7 @@ def _validated_chatgpt_child_provenance(manifest: dict, raw_pages: list[dict]) -
     return validated
 
 
-def normalize_artifact(source: pathlib.Path) -> NormalizedArtifact:
-    source = pathlib.Path(source)
-    with zipfile.ZipFile(source) as zf:
-        safe_members(zf)
-        manifest = json.loads(zf.read("manifest.json"))
-        verify_manifest(zf, manifest)
-        raw_pages = _load_payload_pages(zf, manifest)
-        chatgpt_provenance = _validated_chatgpt_child_provenance(
-            manifest, raw_pages
-        )
-
+def _normalize_session_pages(raw_pages: list[dict]) -> tuple[str, str, str, bool, bool, tuple[NormalizedPage, ...]]:
     session_ids = {
         str(page["object"].get("conversation_id"))
         for page in raw_pages
@@ -325,103 +315,124 @@ def normalize_artifact(source: pathlib.Path) -> NormalizedArtifact:
         )
         for page in raw_pages
     )
+    return session_id, title, coverage, has_previous, has_next, normalized_pages
 
+
+def _multimodal_trace_digests(raw_pages: list[dict]) -> tuple[dict[str, str], dict[str, str]]:
+    trace_digests: dict[str, str] = {}
+    trace_projection_digests: dict[str, str] = {}
+    for page in raw_pages:
+        for message in page["messages"]:
+            metadata = message.get("metadata") if isinstance(message.get("metadata"), dict) else {}
+            if metadata.get("chatgpt_projection") != "multimodal-trace":
+                continue
+            source_message_id = metadata.get("chatgpt_source_message_id")
+            content = message.get("content") if isinstance(message.get("content"), dict) else {}
+            source_content = content.get("source_content")
+            source_role = metadata.get("chatgpt_source_role")
+            if not isinstance(source_message_id, str) or not source_message_id or not isinstance(source_content, dict):
+                raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed multimodal projection trace")
+            digest = _sha256_json(canonical_message_object({"author": {"role": source_role}, "content": source_content}))
+            projected_content = _chatgpt_multimodal_text_projection(source_content)
+            projection_digest = _sha256_json(canonical_message_object({"author": {"role": source_role}, "content": projected_content}))
+            previous = trace_digests.get(source_message_id)
+            previous_projection = trace_projection_digests.get(source_message_id)
+            if (previous is not None and previous != digest) or (previous_projection is not None and previous_projection != projection_digest):
+                raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conflicting multimodal projection trace")
+            trace_digests[source_message_id] = digest
+            trace_projection_digests[source_message_id] = projection_digest
+    return trace_digests, trace_projection_digests
+
+
+def _resolve_multimodal_lineage(
+    metadata: dict, content: dict, source_role: object,
+    digest: str | None, expected_projection_digest: str | None,
+) -> tuple[str, str | None]:
+    embedded_source_content = metadata.get(
+        "chatgpt_projection_source_content"
+    )
+    if embedded_source_content is not None:
+        if not isinstance(embedded_source_content, dict):
+            raise ValueError(
+                "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: multimodal projection lineage malformed"
+            )
+        embedded_digest = _sha256_json(
+            canonical_message_object(
+                {
+                    "author": {"role": source_role},
+                    "content": embedded_source_content,
+                }
+            )
+        )
+        embedded_projection = _chatgpt_multimodal_text_projection(
+            embedded_source_content
+        )
+        embedded_projection_digest = _sha256_json(
+            canonical_message_object(
+                {
+                    "author": {"role": source_role},
+                    "content": embedded_projection,
+                }
+            )
+        )
+        if (digest is not None and digest != embedded_digest) or (
+            expected_projection_digest is not None
+            and expected_projection_digest != embedded_projection_digest
+        ):
+            raise ValueError(
+                "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conflicting multimodal projection lineage"
+            )
+        digest = embedded_digest
+        expected_projection_digest = embedded_projection_digest
+    if digest is None:
+        parts = content.get("parts")
+        if not isinstance(parts, list) or any(
+            not isinstance(part, (str, int, float)) or isinstance(part, bool)
+            for part in parts
+        ):
+            raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: multimodal projection lineage missing")
+        source_content = {"content_type": "multimodal_text", "parts": parts}
+        digest = _sha256_json(canonical_message_object({"author": {"role": source_role}, "content": source_content}))
+        expected_projection_digest = _sha256_json(canonical_message_object({"author": {"role": source_role}, "content": content}))
+    return digest, expected_projection_digest
+
+
+def _multimodal_projection_digests(manifest: dict, raw_pages: list[dict]) -> dict[str, str]:
     projection_source_digests: dict[str, str] = {}
-    if str(manifest.get("source_adapter") or "") == "chatgpt-export":
-        trace_digests: dict[str, str] = {}
-        trace_projection_digests: dict[str, str] = {}
-        for page in raw_pages:
-            for message in page["messages"]:
-                metadata = message.get("metadata") if isinstance(message.get("metadata"), dict) else {}
-                if metadata.get("chatgpt_projection") != "multimodal-trace":
-                    continue
-                source_message_id = metadata.get("chatgpt_source_message_id")
-                content = message.get("content") if isinstance(message.get("content"), dict) else {}
-                source_content = content.get("source_content")
-                source_role = metadata.get("chatgpt_source_role")
-                if not isinstance(source_message_id, str) or not source_message_id or not isinstance(source_content, dict):
-                    raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: malformed multimodal projection trace")
-                digest = _sha256_json(canonical_message_object({"author": {"role": source_role}, "content": source_content}))
-                projected_content = _chatgpt_multimodal_text_projection(source_content)
-                projection_digest = _sha256_json(canonical_message_object({"author": {"role": source_role}, "content": projected_content}))
-                previous = trace_digests.get(source_message_id)
-                previous_projection = trace_projection_digests.get(source_message_id)
-                if (previous is not None and previous != digest) or (previous_projection is not None and previous_projection != projection_digest):
-                    raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conflicting multimodal projection trace")
-                trace_digests[source_message_id] = digest
-                trace_projection_digests[source_message_id] = projection_digest
-
-        for page in raw_pages:
-            for message in page["messages"]:
-                metadata = message.get("metadata") if isinstance(message.get("metadata"), dict) else {}
-                if metadata.get("chatgpt_projection") != "multimodal-text":
-                    continue
-                raw_id = str(message.get("id") or "")
-                if not raw_id:
-                    raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: projected multimodal message id missing")
-                content = message.get("content") if isinstance(message.get("content"), dict) else {}
-                author = message.get("author") if isinstance(message.get("author"), dict) else {}
-                source_role = metadata.get("chatgpt_source_role")
-                if metadata.get("chatgpt_source_content_type") != "multimodal_text" or str(content.get("content_type") or "") != "text":
-                    raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: multimodal projection lineage missing")
-                projected_digest = _sha256_json(canonical_message_object(message))
-                digest = trace_digests.get(raw_id)
-                expected_projection_digest = trace_projection_digests.get(raw_id)
-                embedded_source_content = metadata.get(
-                    "chatgpt_projection_source_content"
+    if str(manifest.get("source_adapter") or "") != "chatgpt-export":
+        return projection_source_digests
+    trace_digests, trace_projection_digests = _multimodal_trace_digests(raw_pages)
+    for page in raw_pages:
+        for message in page["messages"]:
+            metadata = message.get("metadata") if isinstance(message.get("metadata"), dict) else {}
+            if metadata.get("chatgpt_projection") != "multimodal-text":
+                continue
+            raw_id = str(message.get("id") or "")
+            if not raw_id:
+                raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: projected multimodal message id missing")
+            content = message.get("content") if isinstance(message.get("content"), dict) else {}
+            author = message.get("author") if isinstance(message.get("author"), dict) else {}
+            source_role = metadata.get("chatgpt_source_role")
+            if metadata.get("chatgpt_source_content_type") != "multimodal_text" or str(content.get("content_type") or "") != "text":
+                raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: multimodal projection lineage missing")
+            projected_digest = _sha256_json(canonical_message_object(message))
+            digest = trace_digests.get(raw_id)
+            expected_projection_digest = trace_projection_digests.get(raw_id)
+            digest, expected_projection_digest = _resolve_multimodal_lineage(
+                metadata, content, source_role, digest, expected_projection_digest
+            )
+            if author.get("role") != source_role or projected_digest != expected_projection_digest:
+                raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: multimodal projection payload mismatch")
+            previous_digest = projection_source_digests.get(raw_id)
+            if previous_digest is not None and previous_digest != digest:
+                raise ValueError(
+                    "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conflicting multimodal projection lineage"
                 )
-                if embedded_source_content is not None:
-                    if not isinstance(embedded_source_content, dict):
-                        raise ValueError(
-                            "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: multimodal projection lineage malformed"
-                        )
-                    embedded_digest = _sha256_json(
-                        canonical_message_object(
-                            {
-                                "author": {"role": source_role},
-                                "content": embedded_source_content,
-                            }
-                        )
-                    )
-                    embedded_projection = _chatgpt_multimodal_text_projection(
-                        embedded_source_content
-                    )
-                    embedded_projection_digest = _sha256_json(
-                        canonical_message_object(
-                            {
-                                "author": {"role": source_role},
-                                "content": embedded_projection,
-                            }
-                        )
-                    )
-                    if (digest is not None and digest != embedded_digest) or (
-                        expected_projection_digest is not None
-                        and expected_projection_digest != embedded_projection_digest
-                    ):
-                        raise ValueError(
-                            "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conflicting multimodal projection lineage"
-                        )
-                    digest = embedded_digest
-                    expected_projection_digest = embedded_projection_digest
-                if digest is None:
-                    parts = content.get("parts")
-                    if not isinstance(parts, list) or any(
-                        not isinstance(part, (str, int, float)) or isinstance(part, bool)
-                        for part in parts
-                    ):
-                        raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: multimodal projection lineage missing")
-                    source_content = {"content_type": "multimodal_text", "parts": parts}
-                    digest = _sha256_json(canonical_message_object({"author": {"role": source_role}, "content": source_content}))
-                    expected_projection_digest = _sha256_json(canonical_message_object({"author": {"role": source_role}, "content": content}))
-                if author.get("role") != source_role or projected_digest != expected_projection_digest:
-                    raise ValueError("BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: multimodal projection payload mismatch")
-                previous_digest = projection_source_digests.get(raw_id)
-                if previous_digest is not None and previous_digest != digest:
-                    raise ValueError(
-                        "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: conflicting multimodal projection lineage"
-                    )
-                projection_source_digests[raw_id] = digest
+            projection_source_digests[raw_id] = digest
+    return projection_source_digests
 
+
+def _normalize_messages(raw_pages: list[dict], projection_source_digests: dict[str, str]) -> tuple[tuple[NormalizedMessage, ...], int, int]:
     canonical: dict[str, dict] = {}
     canonical_digests: dict[str, str] = {}
     sources: dict[str, list[MessageSource]] = {}
@@ -492,6 +503,27 @@ def normalize_artifact(source: pathlib.Path) -> NormalizedArtifact:
                 sources=tuple(sources[key]),
             )
         )
+    return tuple(normalized_messages), message_occurrences, duplicate_occurrences
+
+
+def normalize_artifact(source: pathlib.Path) -> NormalizedArtifact:
+    source = pathlib.Path(source)
+    with zipfile.ZipFile(source) as zf:
+        safe_members(zf)
+        manifest = json.loads(zf.read("manifest.json"))
+        verify_manifest(zf, manifest)
+        raw_pages = _load_payload_pages(zf, manifest)
+        chatgpt_provenance = _validated_chatgpt_child_provenance(
+            manifest, raw_pages
+        )
+
+    session_id, title, coverage, has_previous, has_next, normalized_pages = (
+        _normalize_session_pages(raw_pages)
+    )
+    projection_source_digests = _multimodal_projection_digests(manifest, raw_pages)
+    normalized_messages, message_occurrences, duplicate_occurrences = (
+        _normalize_messages(raw_pages, projection_source_digests)
+    )
 
     return NormalizedArtifact(
         source=source,
@@ -516,7 +548,7 @@ def normalize_artifact(source: pathlib.Path) -> NormalizedArtifact:
         has_previous_page=has_previous,
         has_next_page=has_next,
         pages=normalized_pages,
-        messages=tuple(normalized_messages),
+        messages=normalized_messages,
         message_occurrences=message_occurrences,
         duplicate_message_occurrences=duplicate_occurrences,
     )
