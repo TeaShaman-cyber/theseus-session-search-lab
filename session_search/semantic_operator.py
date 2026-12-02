@@ -29,6 +29,7 @@ from .strict_json import StrictJsonError, loads_strict
 READY_SCHEMA = "theseus.session-search-semantic-ready.v1"
 HASH = re.compile(r"[0-9a-f]{64}")
 SAFE_ERROR = re.compile(r"[A-Z0-9_:-]{1,128}")
+TELEMETRY_SCOPE = "session_search.semantic_operator"
 
 
 def _receipt_location(path, corpus):
@@ -273,8 +274,8 @@ def _index_from_env():
     )
     return QdrantIndex(
         transport,
-        trace.get_tracer("session_search.semantic_operator"),
-        metrics.get_meter("session_search.semantic_operator"),
+        trace.get_tracer(TELEMETRY_SCOPE),
+        metrics.get_meter(TELEMETRY_SCOPE),
     )
 
 
@@ -292,8 +293,8 @@ def _execute_from_env():
         model = Path(_env("SESSION_SEARCH_LOCAL_MODEL")).expanduser().resolve(strict=True)
         service = EmbeddingService(
             lambda: User2Encoder(model),
-            trace.get_tracer("session_search.semantic_operator"),
-            metrics.get_meter("session_search.semantic_operator"),
+            trace.get_tracer(TELEMETRY_SCOPE),
+            metrics.get_meter(TELEMETRY_SCOPE),
         )
         return service.execute
     raise ValueError("EMBEDDING_MODE")
