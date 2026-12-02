@@ -84,7 +84,6 @@ class SessionReadModel(unittest.TestCase):
                         else:
                             self.fail("pagination did not terminate")
 
-
     def test_bounds_validation_order_before_projection_access(self):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
@@ -99,3 +98,23 @@ class SessionReadModel(unittest.TestCase):
             for sid, kwargs, reason in cases:
                 with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, "^" + reason + "$"):
                     read_session(root, sid, **kwargs)
+
+
+    def test_corrupted_utf8_fails_closed_instead_of_returning_empty_text(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            db = CorpusPaths.from_root(root).db
+            db.parent.mkdir(parents=True, exist_ok=True)
+            with sqlite3.connect(db) as con:
+                init_corpus_db(con)
+                con.execute("INSERT INTO sessions(session_id,title,coverage_state,coverage_reason) VALUES (?,?,?,?)",
+                            ("s", "synthetic", "PARTIAL_SESSION_SLICE", "fixture"))
+                con.execute("INSERT INTO messages(session_id,ordinal,message_id,local_identity,canonical_message_sha256,role,content_type,search_class,create_time,text) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                            ("s", 0, "m", "m", "0"*64, "user", "text", "dialogue", 1.0, b""))
+            # Deliberately corrupt a disposable projection, not an accepted artifact.
+            # Invalid leading byte and incomplete first codepoint must both fail.
+            for damaged in (bytes([255]), bytes([228])):
+                with sqlite3.connect(db) as con:
+                    con.execute("UPDATE messages SET text=?", (damaged,))
+                with self.subTest(damaged=damaged), self.assertRaisesRegex(ValueError, "^PROJECTION_INVALID_UTF8$"):
+                    read_session(root, "s", limit=1, max_chars=1)

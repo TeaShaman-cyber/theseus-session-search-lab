@@ -80,7 +80,7 @@ def _validate_read_bounds(
 
 
 def _message_segment(
-    row: sqlite3.Row, start: int, start_byte: int, remaining: int,
+    row: dict, start: int, start_byte: int, remaining: int,
 ) -> tuple[dict, int]:
     if start_byte >= row["text_total_bytes"] and start_byte != 0:
         raise ValueError("CURSOR_INVALID")
@@ -166,7 +166,7 @@ def read_session(
                 break
             start = offset if row["ordinal"] == ordinal else 0
             start_byte = byte_offset if row["ordinal"] == ordinal else 0
-            message, used_bytes = _message_segment(row, start, start_byte, remaining)
+            message, used_bytes = _message_segment(dict(row), start, start_byte, remaining)
             messages.append(message)
             segment = message["text"]
             complete = message["complete_message"]
