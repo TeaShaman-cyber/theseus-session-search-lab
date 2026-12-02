@@ -1,0 +1,23 @@
+{
+  "source_commit": "4b3281fd548c8ca42ecffe084c1b08acaab6c164",
+  "adapter_sha256": "605ba0f9310ef24c412019fb6ac527eca592fbe64bf3bbe613f77cda7524c0d0",
+  "template_sha256": "c1caa7715ad2c45dfc2ef0fae47eb8e4ed5aa8214daeb15c55f703c91013e4fc",
+  "synthetic_reference_sha256": "bc8cc8abdb9dea3bafd1b390e3f82dadaf6eb0b30a99c758ef48e053f39544d7",
+  "model_revision": "23f65b34cf7632032061f5cc66c14714e6d4cee4",
+  "azure_region": "northeurope",
+  "execution_status": "Succeeded",
+  "execution_count": 1,
+  "start_utc": "2026-12-02T14:24:06Z",
+  "end_utc": "2026-12-02T14:25:19Z",
+  "execution_wall_seconds": 73,
+  "allocated_vcpu": 2,
+  "allocated_gib": 4,
+  "synthetic_document_vectors": 4,
+  "synthetic_query_vectors": 3,
+  "acceptance_min_cosine": 0.99999,
+  "acceptance_max_absolute_error": 0.0001,
+  "acceptance_exact_query_rankings": 3,
+  "numeric_log_retrieval": "UNAVAILABLE",
+  "private_corpus_transfer": false,
+  "actual_billing": "UNKNOWN"
+}
