@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+from collections.abc import Callable
 import dataclasses
 import datetime as dt
 import hashlib
@@ -406,6 +407,43 @@ def _is_local_href(href: str) -> bool:
     return not parsed.scheme and not href.startswith("#")
 
 
+def _attachment_refs(
+    hrefs: list[str],
+    source_member: str,
+    members: dict[str, tarfile.TarInfo],
+    bytes_for: Callable[[str], bytes],
+) -> tuple[_AttachmentRef, ...]:
+    refs = []
+    base = pathlib.PurePosixPath(source_member).parent
+    for href in hrefs:
+        if not _is_local_href(href):
+            continue
+        decoded = urllib.parse.unquote(href)
+        candidate = str(base / pathlib.PurePosixPath(decoded))
+        resolved_name = candidate if candidate in members else None
+        if resolved_name is None:
+            lower_matches = [name for name in members if name.lower() == candidate.lower()]
+            if len(lower_matches) == 1:
+                resolved_name = lower_matches[0]
+        if resolved_name is None:
+            refs.append(_AttachmentRef(
+                href=href,
+                decoded_href=decoded,
+                resolution="UNRESOLVED_ATTACHMENT_REF",
+            ))
+            continue
+        data = bytes_for(resolved_name)
+        refs.append(_AttachmentRef(
+            href=href,
+            decoded_href=decoded,
+            resolution="RESOLVED",
+            member_name=resolved_name,
+            bytes=len(data),
+            sha256=_sha256(data),
+        ))
+    return tuple(refs)
+
+
 def _analyze_takeout_bytes(raw_export: bytes) -> _Analysis:
     parent_sha = _sha256(raw_export)
     with tarfile.open(fileobj=io.BytesIO(raw_export), mode="r:gz") as tf:
@@ -446,8 +484,6 @@ def _analyze_takeout_bytes(raw_export: bytes) -> _Analysis:
                 member_bytes[name] = fh.read()
             return member_bytes[name]
 
-        # _resolve_attachment accepts a mapping, so expose a lazy-compatible dict by
-        # pre-reading only referenced members after resolution candidate discovery.
         prompt_cards: list[_PromptCard] = []
         other_activity_cards = 0
         unsupported_prompt_cards = 0
@@ -493,38 +529,10 @@ def _analyze_takeout_bytes(raw_export: bytes) -> _Analysis:
                 continue
 
             app_ids = _app_ids_from_caption(card)
-            attachment_refs: list[_AttachmentRef] = []
-            for href in body.hrefs:
-                if not _is_local_href(href):
-                    continue
-                decoded = urllib.parse.unquote(href)
-                path = pathlib.PurePosixPath(decoded)
-                base = pathlib.PurePosixPath(source_member).parent
-                candidate = str(base / path)
-                resolved_name = candidate if candidate in members else None
-                if resolved_name is None:
-                    lower_matches = [name for name in members if name.lower() == candidate.lower()]
-                    if len(lower_matches) == 1:
-                        resolved_name = lower_matches[0]
-                if resolved_name is None:
-                    ref = _AttachmentRef(
-                        href=href,
-                        decoded_href=decoded,
-                        resolution="UNRESOLVED_ATTACHMENT_REF",
-                    )
-                    unresolved_refs += 1
-                else:
-                    data = bytes_for(resolved_name)
-                    ref = _AttachmentRef(
-                        href=href,
-                        decoded_href=decoded,
-                        resolution="RESOLVED",
-                        member_name=resolved_name,
-                        bytes=len(data),
-                        sha256=_sha256(data),
-                    )
-                    resolved_refs += 1
-                attachment_refs.append(ref)
+            attachment_refs = _attachment_refs(body.hrefs, source_member, members, bytes_for)
+            resolved = sum(ref.resolution == "RESOLVED" for ref in attachment_refs)
+            resolved_refs += resolved
+            unresolved_refs += len(attachment_refs) - resolved
 
             prompt_cards.append(
                 _PromptCard(
@@ -534,7 +542,7 @@ def _analyze_takeout_bytes(raw_export: bytes) -> _Analysis:
                     timestamp_epoch=timestamp_epoch,
                     user_text=user_text,
                     assistant_text=assistant_text,
-                    attachment_refs=tuple(attachment_refs),
+                    attachment_refs=attachment_refs,
                 )
             )
 
