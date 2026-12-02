@@ -83,3 +83,43 @@ Verify GET of the same group, per-rule evaluation health, and the exact six
 shard labels for each metric in Mimir. Do not copy any bearer credential.
 Rollback by pausing only these rules or removing only this dedicated group
 after checking the UID set. Do not revoke unrelated keys.
+
+## Arcade native pull and unified observation (#386)
+
+`theseus-arcade-monitoring` is a dedicated Infinity datasource, with only
+`https://api.arcade.dev` in the allowed host list and bearer authentication
+stored in Grafana secureJsonData. Existing exe.dev `arcade-proxy-python`
+remains the authorized operator/readback route; its provider-held key is not
+accessible for transfer. Do not copy or print it. Native pull requires a
+separate Grafana credential or explicit user entry of an appropriate key.
+Arcade's platform-manager key can configure the project but cannot execute
+tools; it is not read-only. Check live access after credential enrollment.
+
+`arcade-recording-rules.json` is the proposed dedicated group, 5 rules at
+180 seconds, scoped to the Session Search toolkit. Bind Grafana folder and
+organization on deployment as for Neon; replace the two explicit Arcade
+org/project ID placeholders with currently verified identifiers at deployment.
+Do not enable until an authenticated
+Grafana query succeeds and the backend time macros match a fixed source API
+window. No input/output payload flags or identity labels. Three counts are
+15-minute rolling snapshots, not counters: do not sum overlapping windows.
+Two duration aggregates use completed runs with second-resolution timestamps;
+they reject incomplete pages (>100 records), invalid timestamps and negative
+duration, and emit no observation when empty. These describe whole recorded
+execution, not per-attempt durations or end-to-end App timing. List records
+may contain user IDs transiently at the Grafana backend; only aggregate
+numbers and fixed toolkit/source labels are persisted to Mimir. No logs or
+payload exports. The nominal five GETs per 3m are 2400 GETs/day; no tools
+are executed by this collection.
+
+`session-search-observability.json` is a separate dashboard, not a change
+to the original candidate dashboard. It presents Neon Mimir, Arcade Mimir
+and Tempo on one timeline. The Tempo scope is the actually observed
+`issue137-candidate` environment at the Dec 2 checkpoint; do not silently
+mix candidates or assume future deployment labels. The Arcade counts cover
+the toolkit rather than the exact same individual requests as the traces.
+No exact cross-system request-ID join, no population SLA. Empty panels are
+not zero or proof of service health. Apply the reviewed dashboard to the
+Theseus folder, with overwrite limited to its exact UID; read back the
+panels and queries. Rule group is separate and must be independently
+verified after first evaluation. No new VM service.

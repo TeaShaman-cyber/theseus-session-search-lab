@@ -1,0 +1,266 @@
+{
+  "title": "theseus-arcade-monitoring",
+  "interval": 180,
+  "rules": [
+    {
+      "uid": "theseus-arcade-total",
+      "title": "theseus-arcade-total",
+      "ruleGroup": "theseus-arcade-monitoring",
+      "for": "0s",
+      "labels": {
+        "source": "arcade_tool_executions",
+        "toolkit": "TheseusSessionSearch"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 900,
+            "to": 0
+          },
+          "datasourceUid": "theseus-arcade-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-arcade-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://api.arcade.dev/v1/orgs/__ARCADE_ORG_ID__/projects/__ARCADE_PROJECT_ID__/tool_executions/count?toolkit_name=TheseusSessionSearch&start_time=${__timeFrom:date:iso}&end_time=${__timeTo:date:iso}",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "if ((.count | type) == \"number\" and .count >= 0 and (.count | floor) == .count) then [{value: .count}] else error(\"invalid count\") end",
+            "columns": [
+              {
+                "selector": "value",
+                "text": "value",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_arcade_executions_15m",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-arcade-success",
+      "title": "theseus-arcade-success",
+      "ruleGroup": "theseus-arcade-monitoring",
+      "for": "0s",
+      "labels": {
+        "source": "arcade_tool_executions",
+        "toolkit": "TheseusSessionSearch"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 900,
+            "to": 0
+          },
+          "datasourceUid": "theseus-arcade-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-arcade-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://api.arcade.dev/v1/orgs/__ARCADE_ORG_ID__/projects/__ARCADE_PROJECT_ID__/tool_executions/count?toolkit_name=TheseusSessionSearch&start_time=${__timeFrom:date:iso}&end_time=${__timeTo:date:iso}&outcome=success",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "if ((.count | type) == \"number\" and .count >= 0 and (.count | floor) == .count) then [{value: .count}] else error(\"invalid count\") end",
+            "columns": [
+              {
+                "selector": "value",
+                "text": "value",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_arcade_successful_15m",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-arcade-failure",
+      "title": "theseus-arcade-failure",
+      "ruleGroup": "theseus-arcade-monitoring",
+      "for": "0s",
+      "labels": {
+        "source": "arcade_tool_executions",
+        "toolkit": "TheseusSessionSearch"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 900,
+            "to": 0
+          },
+          "datasourceUid": "theseus-arcade-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-arcade-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://api.arcade.dev/v1/orgs/__ARCADE_ORG_ID__/projects/__ARCADE_PROJECT_ID__/tool_executions/count?toolkit_name=TheseusSessionSearch&start_time=${__timeFrom:date:iso}&end_time=${__timeTo:date:iso}&outcome=failure",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "if ((.count | type) == \"number\" and .count >= 0 and (.count | floor) == .count) then [{value: .count}] else error(\"invalid count\") end",
+            "columns": [
+              {
+                "selector": "value",
+                "text": "value",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_arcade_failed_15m",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-arcade-mean",
+      "title": "theseus-arcade-mean",
+      "ruleGroup": "theseus-arcade-monitoring",
+      "for": "0s",
+      "labels": {
+        "source": "arcade_tool_executions",
+        "toolkit": "TheseusSessionSearch"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 900,
+            "to": 0
+          },
+          "datasourceUid": "theseus-arcade-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-arcade-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://api.arcade.dev/v1/orgs/__ARCADE_ORG_ID__/projects/__ARCADE_PROJECT_ID__/tool_executions?toolkit_name=TheseusSessionSearch&start_time=${__timeFrom:date:iso}&end_time=${__timeTo:date:iso}&limit=100",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "if ((.items | type) == \"array\" and (.total_count | type) == \"number\" and .total_count == (.items | length)) then\n [ .items[] | select(.execution_status == \"completed\") |\n   if ((.started_at | type) == \"string\" and (.finished_at | type) == \"string\")\n   then ((.finished_at | fromdateiso8601) - (.started_at | fromdateiso8601))\n   else error(\"missing terminal timestamp\") end |\n   if . >= 0 then . else error(\"negative duration\") end ]\n else error(\"incomplete page\") end | if length > 0 then [{value: (add / length)}] else [] end",
+            "columns": [
+              {
+                "selector": "value",
+                "text": "value",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_arcade_completed_mean_duration_seconds_15m",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-arcade-max",
+      "title": "theseus-arcade-max",
+      "ruleGroup": "theseus-arcade-monitoring",
+      "for": "0s",
+      "labels": {
+        "source": "arcade_tool_executions",
+        "toolkit": "TheseusSessionSearch"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 900,
+            "to": 0
+          },
+          "datasourceUid": "theseus-arcade-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-arcade-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://api.arcade.dev/v1/orgs/__ARCADE_ORG_ID__/projects/__ARCADE_PROJECT_ID__/tool_executions?toolkit_name=TheseusSessionSearch&start_time=${__timeFrom:date:iso}&end_time=${__timeTo:date:iso}&limit=100",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "if ((.items | type) == \"array\" and (.total_count | type) == \"number\" and .total_count == (.items | length)) then\n [ .items[] | select(.execution_status == \"completed\") |\n   if ((.started_at | type) == \"string\" and (.finished_at | type) == \"string\")\n   then ((.finished_at | fromdateiso8601) - (.started_at | fromdateiso8601))\n   else error(\"missing terminal timestamp\") end |\n   if . >= 0 then . else error(\"negative duration\") end ]\n else error(\"incomplete page\") end | if length > 0 then [{value: max}] else [] end",
+            "columns": [
+              {
+                "selector": "value",
+                "text": "value",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_arcade_completed_max_duration_seconds_15m",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    }
+  ]
+}

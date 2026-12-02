@@ -1,0 +1,429 @@
+{
+  "uid": "session-search-observability",
+  "title": "Session Search \u2014 unified observability",
+  "description": "Native Neon and Arcade control-plane snapshots and observed router/shard Tempo traces. No exact cross-system request-ID join.",
+  "tags": [
+    "theseus",
+    "session-search",
+    "observability"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 41,
+  "editable": true,
+  "refresh": "3m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Neon compute state",
+      "description": "Management API samples every 3m: active=1, idle=0; missing is not idle.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "refId": "A",
+          "expr": "theseus_neon_compute_active{source=\"neon_management_api\"}",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{shard_id}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Neon CU-hours",
+      "description": "Monthly project usage snapshot; divide CU-seconds by 3600.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "refId": "A",
+          "expr": "theseus_neon_compute_usage_seconds{source=\"neon_management_api\"} / 3600",
+          "range": true,
+          "instant": false,
+          "legendFormat": "{{shard_id}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Arcade executions (rolling 15m)",
+      "description": "Toolkit-wide rolling snapshots, not cumulative counters. No data until authorized native recording rules evaluate.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "refId": "A",
+          "expr": "theseus_arcade_executions_15m",
+          "range": true,
+          "instant": false,
+          "legendFormat": "all"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "refId": "B",
+          "expr": "theseus_arcade_successful_15m",
+          "range": true,
+          "instant": false,
+          "legendFormat": "success"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "refId": "C",
+          "expr": "theseus_arcade_failed_15m",
+          "range": true,
+          "instant": false,
+          "legendFormat": "failure"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Arcade completed execution duration (rolling 15m)",
+      "description": "Mean and maximum of a complete bounded page, second-resolution timestamps. Missing on empty or truncated windows. No attempts/retry or host timing here.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "refId": "A",
+          "expr": "theseus_arcade_completed_mean_duration_seconds_15m",
+          "range": true,
+          "instant": false,
+          "legendFormat": "mean"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "refId": "B",
+          "expr": "theseus_arcade_completed_max_duration_seconds_15m",
+          "range": true,
+          "instant": false,
+          "legendFormat": "max"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Router MCP latency p50/p95",
+      "description": "Observed serving environment issue137-candidate; sparse traces are not a population SLA.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "tempo",
+        "uid": "grafanacloud-traces"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "grafanacloud-traces"
+          },
+          "refId": "A",
+          "query": "{resource.service.name=\"session-search-router\" && resource.deployment.environment.name=\"issue137-candidate\" && name=\"session_search.mcp\"} | quantile_over_time(duration, .5, .95)",
+          "queryType": "traceql",
+          "metricsQueryType": "range",
+          "tableType": "traces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Shard dispatch p95",
+      "description": "Observed serving environment, per shard. Includes transport and DB-client time.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "tempo",
+        "uid": "grafanacloud-traces"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "grafanacloud-traces"
+          },
+          "refId": "A",
+          "query": "{resource.service.name=\"session-search-router\" && resource.deployment.environment.name=\"issue137-candidate\" && name=\"session_search.shard_dispatch\"} | quantile_over_time(duration, .95) by (span.session_search.shard_id)",
+          "queryType": "traceql",
+          "metricsQueryType": "range",
+          "tableType": "traces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "DB-client p95",
+      "description": "Observed serving environment. Includes DB transport; not pure SQL execution.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "tempo",
+        "uid": "grafanacloud-traces"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "grafanacloud-traces"
+          },
+          "refId": "A",
+          "query": "{resource.service.name=\"session-search-shard\" && resource.deployment.environment.name=\"issue137-candidate\" && name=\"session_search.db_client\"} | quantile_over_time(duration, .95)",
+          "queryType": "traceql",
+          "metricsQueryType": "range",
+          "tableType": "traces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Shard timeouts",
+      "description": "Count observed timeout spans, not inferred missing data.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "tempo",
+        "uid": "grafanacloud-traces"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "grafanacloud-traces"
+          },
+          "refId": "A",
+          "query": "{resource.service.name=\"session-search-router\" && resource.deployment.environment.name=\"issue137-candidate\" && name=\"session_search.shard_dispatch\" && span.session_search.error_class=\"timeout\"} | count_over_time() by (span.session_search.shard_id)",
+          "queryType": "traceql",
+          "metricsQueryType": "range",
+          "tableType": "traces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}
