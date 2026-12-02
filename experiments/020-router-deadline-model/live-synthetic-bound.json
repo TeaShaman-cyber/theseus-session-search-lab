@@ -1,0 +1,47 @@
+{
+  "observed_at": "2026-12-02T15:14:40.643689+00:00",
+  "scope": "isolated synthetic SQL calibration",
+  "deployment": 1,
+  "revision": "ca229eb585696a8f4c6fcd788f27f8e36bb7a66396f6117f0ffd549b49d7c809",
+  "source_sha256": {
+    "functions/experiments/late-delivery/index.mjs": "f96fea4123d1b16f1106ebec4af72b2a43d1123b573d56d4244272b45958f9b6",
+    "functions/experiments/late-delivery/observe-core.mjs": "afa4780b3b614ffda10630e63013fd94af57cde0c457c01efdbe352889d2c32c",
+    "functions/experiments/late-delivery/observe.mjs": "7928985ddcb99cc2f07186831ae9ea27d9651eb0095ca481020e1697066d0f48",
+    "functions/experiments/late-delivery/probe.mjs": "c48140656deb95005c118f1db25eb61e702f40ca4f384bca4e546b4a4dcaa162"
+  },
+  "observations": [
+    {
+      "case": "fast",
+      "configuredSqlDelaySeconds": 0.1,
+      "sqlClientMs": 673.82,
+      "deliveryMs": 1106.654,
+      "elapsedMs": 1106.654,
+      "shadowTimerMs": null,
+      "shadow5s": "COMPLETE",
+      "strict5s": "COMPLETE",
+      "observation15s": "COMPLETE"
+    },
+    {
+      "case": "late",
+      "configuredSqlDelaySeconds": 7.7,
+      "sqlClientMs": 7716.03,
+      "deliveryMs": 7840.174,
+      "elapsedMs": 7840.174,
+      "shadowTimerMs": 5000.983,
+      "shadow5s": "TIMEOUT",
+      "strict5s": "TIMEOUT",
+      "observation15s": "COMPLETE"
+    },
+    {
+      "case": "tail",
+      "configuredSqlDelaySeconds": 8.9,
+      "sqlClientMs": 8952.394,
+      "deliveryMs": 9309.963,
+      "elapsedMs": 9309.963,
+      "shadowTimerMs": 5000.264,
+      "shadow5s": "TIMEOUT",
+      "strict5s": "TIMEOUT",
+      "observation15s": "COMPLETE"
+    }
+  ]
+}

@@ -362,3 +362,84 @@ Protocol:
 
 No live extended-horizon request, resource provisioning or deadline
 change is claimed by this extension.
+
+### Live synthetic observer calibration (2026-12-02)
+
+The owner authorized a separate Free Neon project for #386. Native CLI
+creation and independent readback succeeded without changing existing
+branches or billing. The laboratory uses PostgreSQL 17, fixed 0.25 CU,
+and the router's aws-us-east-2 region.
+
+The standalone Function in `functions/experiments/late-delivery` performs
+one fixed synthetic pg_sleep query per authenticated POST. No production
+catalog, database, bearer, corpus, or feedback configuration is present.
+An independently generated random lab token is held in a private local
+file; only its SHA-256 digest is configured in the disposable Function.
+An unauthenticated POST returns 401. The three allowed paths perform fixed
+0.1, 7.7 and 8.9 second delays; arbitrary durations and other paths are
+rejected before SQL. Errors are sanitized.
+
+The operator observer measures dispatch through validated response-body
+completion with one monotonic clock. A 5s shadow timer observes the old
+decision without cancelling the request; an independent 15s abort signal
+bounds the observation. No duplicate call is sent at the shadow deadline.
+Like any JS timer, that abort is subject to event-loop scheduling, and the
+observer separately classifies actual elapsed time against 15000ms.
+
+First live run is frozen in `live-synthetic-observed.json`. Both late
+responses were delivered and validated at 7.914s and 9.328s, after the
+5s shadow timer. The frozen corrected replay records 7.834s and 9.341s. These are actual end-to-end HTTP observations
+of controlled synthetic SQL work, not measurements of the production
+shard tail or the Arcade/ChatGPT budget. They do not prove that a production
+request would behave identically if its deadline were extended.
+
+Reproduction: deploy the directory from a checked-out revision to the
+issue-owned isolated project using native Neon CLI and nodejs24. Supply
+only the SHA-256 of a fresh 32-byte random token encoded as 64 lowercase
+hex characters (Python secrets.token_hex(32)) via PROBE_TOKEN_SHA256; rely
+on Neon DATABASE_URL injection for this isolated database. Supply the
+exact independently verified lab invocation URL via SS386_LAB_URL and
+the lab token via SS386_LAB_TOKEN in the private operator process
+environment; neither belongs in Git or command output. Bind each deployment
+with a fresh 64-character hexadecimal nonce via PROBE_REVISION and provide
+the same expected value via SS386_LAB_REVISION. Reject stale bindings.
+Record the source-tree digest, deployment readback and nonce in the
+non-secret observation receipt. Run
+`node functions/experiments/late-delivery/observe.mjs`.
+No arbitrary local file reads, redirects, or retries. Keep only numeric
+and status observations; delete the disposable Function and local
+token/config after the trial. Preserve the authorized lab project for
+subsequent research; leave its compute eligible for auto-suspend.
+
+Review correction: the shadow timer callback order and a strict elapsed
+5s threshold are separate fields. A valid late response before a delayed
+callback is COMPLETE under the shadow race but TIMEOUT under strict elapsed
+time. A matching observation-horizon abort is CENSORED, with elapsed time
+but no invented delivery time. Other failures remain distinct. The first
+frozen receipt predates these extra fields; its two late cases explicitly
+recorded the shadow callback firing, so their classifications agree.
+Six deterministic observer tests cover these boundary cases. The corrected observer also
+completed a fresh live run (see live-synthetic-replay.json); all three
+responses were valid, and the two delayed cases were both shadow and
+strict TIMEOUT but COMPLETE within the observation horizon. The subsequent bound
+calibration (live-synthetic-bound.json) verifies the deployment nonce
+and freezes the exact source file digests, deployment ID and timing
+observations: 1.107s, 7.840s and 9.310s. The stale-binding regression
+test rejects the same valid-looking payload from another deployment.
+
+The next real-shard experiment requires a supported authenticated operator
+binding to the existing protected serving endpoints. A new project does
+not inherit another project's Function auth environment. Do not copy
+production credentials to the lab to obtain a result. Until that binding
+is independently established, production extended-horizon delivery
+remains UNKNOWN. No production deadline change is authorized by this pilot.
+
+The final observer review aligns shadow timer registration with the actual
+router: start the request (including its synchronous setup), then register
+the timer. The strict clock still starts before dispatch. A censored
+observation lasting at least 5s proves that the strict deadline was missed,
+while delivery time remains unknown. Malformed lab URLs and failures of
+the unauthenticated control request are reported by sanitized error class.
+The earlier live receipts describe their respective historical source
+versions, not the current observer implementation. Regression tests
+cover timer registration, censoring, and failure sanitization.
