@@ -435,6 +435,53 @@
           "sort": "none"
         }
       }
+    },
+    {
+      "id": 9,
+      "title": "Router terminal outcomes (observed MCP requests)",
+      "description": "Count observed terminal FOUND, NO_SIGNAL and PARTIAL parent spans. HTTP 2xx or Arcade completed does not establish retrieval completeness. No inferred missing traces; scope includes MCP requests with a recorded terminal result, not a proven search-only denominator.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "tempo",
+        "uid": "grafanacloud-traces"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "grafanacloud-traces"
+          },
+          "refId": "A",
+          "query": "{resource.service.name=\"session-search-router\" && resource.deployment.environment.name=\"issue137-candidate\" && name=\"session_search.mcp\" && span.session_search.result_status =~ \"FOUND|NO_SIGNAL|PARTIAL\"} | count_over_time() by (span.session_search.result_status)",
+          "queryType": "traceql",
+          "metricsQueryType": "range",
+          "tableType": "traces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
     }
   ]
 }

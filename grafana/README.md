@@ -133,3 +133,13 @@ and p95; each was executed against the observed candidate trace window. Tempo
 metrics emit 3-second buckets in this environment, and zero buckets can mean
 no matching spans rather than a measured zero-duration request. Interpret the
 chart with the span count and sparse sample caveat; it is not a population SLA.
+
+
+### Retrieval completeness vs transport success
+
+The unified dashboard includes a router terminal-outcome panel grouped by
+`session_search.result_status` (FOUND, NO_SIGNAL, PARTIAL) on observed MCP
+parent spans. Arcade completed and HTTP 2xx are not evidence of full shard
+coverage. Compare PARTIAL with shard timeouts in the same time range. This
+is an observed trace count, not a search-only denominator or an SLA: requests
+without recorded result status or missing spans are not counted.
