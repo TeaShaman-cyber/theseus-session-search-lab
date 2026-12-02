@@ -114,6 +114,14 @@ def lexical(root):
                 accumulate(totals,fuse(ranks['ru_'+dl],ranks['en_'+dl]),q,docs['ru'],f'paired_query_{dl}')
     return dict(source_revision=REVISION,source_sha256=FILES,counts=count,sample_sha=sample,metrics=plain(totals),seconds=round(time.monotonic()-start,3))
 
+def reference_batch(reference,texts):
+    full=reference(texts,truncation=False,padding=False,return_attention_mask=False,verbose=False)['input_ids']
+    bounded=reference(texts,truncation=True,max_length=512,padding=False,return_attention_mask=True)
+    rows=[(ids,mask,[0]*len(ids)) for ids,mask in zip(bounded['input_ids'],bounded['attention_mask'],strict=True)]
+    require(len(rows)==len(full)==len(texts) and all(0<len(ids)<=512 and len(mask)==len(ids) for ids,mask,_ in rows),'reference tokenizer roster')
+    return rows,sum(len(ids)>512 for ids in full)
+
+
 def encode(root,model,roster,threads):
     import numpy as np
     from tokenizers import Tokenizer
@@ -131,20 +139,23 @@ def encode(root,model,roster,threads):
         require(digest((root/'model/model.safetensors').read_bytes())==USER_SHA,'model digest');torch.set_num_threads(threads);torch.set_num_interop_threads(1)
         net=AutoModel.from_pretrained(str(root/'model'),local_files_only=True,trust_remote_code=False,attn_implementation='sdpa').eval()
         reference=AutoTokenizer.from_pretrained(str(root/'model'),local_files_only=True,trust_remote_code=False)
-        probes=['search_query: Проверка источника','search_document: Source reference']
-        require([x.ids for x in t.encode_batch(probes)]==reference(probes,truncation=True,max_length=512)['input_ids'],'tokenizer parity')
+        require(reference.pad_token_id==pad,'reference pad identity')
         def forward(ids,mask,types):
             with torch.inference_mode():return net(input_ids=torch.from_numpy(ids),attention_mask=torch.from_numpy(mask)).last_hidden_state.numpy()
     else:raise ValueError('model')
     v=np.empty((len(roster),384),dtype=np.float32);truncated=0;tokens=0;start=time.monotonic()
     for off in range(0,len(roster),256):
-        enc=t.encode_batch(roster[off:off+256]);order=sorted(range(len(enc)),key=lambda i:len(enc[i].ids));truncated+=sum(bool(x.overflowing) for x in enc);tokens+=sum(len(x.ids) for x in enc)
+        if model=='user2':
+            enc,ntrunc=reference_batch(reference,roster[off:off+256])
+        else:
+            raw=t.encode_batch(roster[off:off+256]);ntrunc=sum(bool(x.overflowing) for x in raw);enc=[(x.ids,x.attention_mask,x.type_ids) for x in raw]
+        order=sorted(range(len(enc)),key=lambda i:len(enc[i][0]));truncated+=ntrunc;tokens+=sum(len(x[0]) for x in enc)
         cur=0
         while cur<len(order):
-            indices=order[cur:cur+8];width=max(len(enc[i].ids) for i in indices);n=len(indices)
+            indices=order[cur:cur+8];width=max(len(enc[i][0]) for i in indices);n=len(indices)
             ids=np.full((n,width),pad,dtype=np.int64);mask=np.zeros_like(ids);types=np.zeros_like(ids)
             for j,i in enumerate(indices):
-                x=enc[i];m=len(x.ids);ids[j,:m]=x.ids;mask[j,:m]=x.attention_mask;types[j,:m]=x.type_ids
+                token_ids,attention,token_types=enc[i];m=len(token_ids);ids[j,:m]=token_ids;mask[j,:m]=attention;types[j,:m]=token_types
             hidden=forward(ids,mask,types);m=mask[...,None];vec=(hidden*m).sum(1)/m.sum(1);vec/=np.linalg.norm(vec,axis=1,keepdims=True)
             require(vec.shape==(n,384) and np.isfinite(vec).all(),'vector');v[[off+i for i in indices]]=vec.astype(np.float32);cur+=n
         if off%1024==0:print(f'encoded {min(off+256,len(roster))}/{len(roster)}',file=sys.stderr,flush=True)

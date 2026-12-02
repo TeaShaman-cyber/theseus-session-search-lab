@@ -26,3 +26,14 @@ class RumbaTest(unittest.TestCase):
         for g in ('all','single','atemporal'):
             self.assertEqual(totals['ru_ru'][g]['1']['complete'],1)
         with self.assertRaises(ValueError):accumulate(totals,[3],q,{1:'a',3:'b'},'ru_ru')
+    def test_reference_tokenization_preserves_special_tokens(self):
+        from rumba_probe import reference_batch
+        def reference(texts,*,truncation,**kwargs):
+            if truncation:
+                self.assertEqual(kwargs['max_length'],512)
+                return {'input_ids':[[101,9,102],[101]+[7]*510+[102]],'attention_mask':[[1]*3,[1]*512]}
+            return {'input_ids':[[101,9,102],[101]+[7]*600+[102]]}
+        enc,truncated=reference_batch(reference,['short','long'])
+        self.assertEqual(truncated,1)
+        self.assertEqual(enc[1][0][-1],102)
+        self.assertEqual(len(enc[1][0]),512)

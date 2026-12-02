@@ -9,13 +9,13 @@ permissions:
   contents: read
 jobs:
   retrieval:
-    if: contains(github.event.head_commit.message, '[run-rumba-bilingual]')
+    if: contains(github.event.head_commit.message, '[run-rumba-bilingual]') || contains(github.event.head_commit.message, '[run-rumba-user2]')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        model: [e5, user2]
+        model: ${{ fromJSON(contains(github.event.head_commit.message, '[run-rumba-user2]') && '["user2"]' || '["e5","user2"]') }}
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       MODEL: ${{ matrix.model }}
