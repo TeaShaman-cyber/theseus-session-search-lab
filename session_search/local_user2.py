@@ -4,16 +4,16 @@ import os
 from pathlib import Path
 
 FILES = {
-    'config.json':'5de191546241613c6cbce3491be1c9fa8d4fbc09',
-    'tokenizer.json':'65a719150e614cd1705bb3f2958eb9d6feb6b207',
-    'tokenizer_config.json':'76f78d8d2cbb9a65d1c318c3d7de0c86a52992fc',
-    'special_tokens_map.json':'747046c366f1b5572ebd114b85812145c47da1e6',
+    'config.json':'ccf3bfc44ddc6eb2184c35347b975c17d1bffe7a63103e5fdc92c6a48adc062c',
+    'tokenizer.json':'8bdc337bdee65a5fdb697df1ac7453b2ae5c34c105125eac5f68c87827395c4e',
+    'tokenizer_config.json':'818f4315a225493cfb33e07d6cb49e56432a90364ef080cbe0c594ceb28ec59a',
+    'special_tokens_map.json':'2ea3c1eb27baf06d75115d453c067c1832d7101a97243b298a4af8d59c916d62',
 }
 WEIGHTS = 'f4fb765b2302192d3ac2315fd3ee0951f23efca4ad4ad19636b637e81d790529'
 
 
 def verify_model(path):
-    path = Path(path)
+    path = Path(path).resolve(strict=True)
     if {p.name for p in path.iterdir()} != set(FILES)|{'model.safetensors'}:
         raise ValueError('MODEL_FILE_ROSTER')
     for name,expected in FILES.items():
@@ -21,7 +21,7 @@ def verify_model(path):
         if p.is_symlink() or not p.is_file():
             raise ValueError('MODEL_FILE_INVALID')
         data = p.read_bytes()
-        if hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()!=expected:
+        if hashlib.sha256(data).hexdigest()!=expected:
             raise ValueError('MODEL_CONFIG_MISMATCH')
     p = path/'model.safetensors'
     if p.is_symlink() or not p.is_file():
@@ -29,6 +29,11 @@ def verify_model(path):
     with p.open('rb') as f:
         if hashlib.file_digest(f,'sha256').hexdigest()!=WEIGHTS:
             raise ValueError('MODEL_WEIGHTS_MISMATCH')
+
+
+def verify_runtime(torch_version, transformers_version, tokenizer_version):
+    if (torch_version, transformers_version, tokenizer_version) != ('2.8.0+cpu','4.57.1','0.22.1'):
+        raise ValueError('MODEL_RUNTIME_MISMATCH')
 
 
 class User2Encoder:
@@ -39,8 +44,8 @@ class User2Encoder:
         os.environ['TOKENIZERS_PARALLELISM']='false'
         import torch
         import transformers
-        if torch.__version__!='2.8.0+cpu' or transformers.__version__!='4.57.1':
-            raise ValueError('MODEL_RUNTIME_MISMATCH')
+        import tokenizers
+        verify_runtime(torch.__version__, transformers.__version__, tokenizers.__version__)
         torch.set_num_threads(2)
         self.torch=torch
         self.tokenizer=transformers.AutoTokenizer.from_pretrained(str(path),local_files_only=True,trust_remote_code=False)

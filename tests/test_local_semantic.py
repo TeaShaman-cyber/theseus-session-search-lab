@@ -117,3 +117,92 @@ class LocalSemanticTest(unittest.TestCase):
         from session_search.local_user2 import verify_model
         with self.assertRaisesRegex(ValueError, 'MODEL_FILE_ROSTER'):
             verify_model(self.root)
+
+    def test_symlink_source_journal_is_rejected(self):
+        source = self.corpus/'corpus.sqlite3'
+        target = self.root/'target.sqlite3'
+        source.rename(target)
+        source.symlink_to(target)
+        (self.root/'target.sqlite3-wal').touch()
+        with self.assertRaisesRegex(ValueError, 'SOURCE_NOT_QUIESCENT'):
+            build(self.corpus, self.index, self.encoder, max_texts=10)
+        self.assertFalse(self.index.exists())
+
+    def test_runtime_tokenizer_pin(self):
+        from session_search.local_user2 import verify_runtime
+        verify_runtime('2.8.0+cpu','4.57.1','0.22.1')
+        with self.assertRaisesRegex(ValueError,'MODEL_RUNTIME_MISMATCH'):
+            verify_runtime('2.8.0+cpu','4.57.1','0.22.2')
+
+    def test_index_name_is_not_a_path(self):
+        from session_search.local_semantic import index_name
+        self.assertEqual(index_name('test.sqlite3'),'test.sqlite3')
+        for name in ('../test.sqlite3','/tmp/test.sqlite3','a/b.sqlite3','a\\b.sqlite3','..'):
+            with self.assertRaises(ValueError):
+                index_name(name)
+
+    def test_cli_build_search_and_invalid_name(self):
+        import contextlib
+        import io
+        import json
+        import os
+        from unittest.mock import patch
+        from session_search.local_semantic import main
+        model = self.root/'model'; model.mkdir()
+        env = dict(SESSION_SEARCH_LOCAL_CORPUS=str(self.corpus), SESSION_SEARCH_LOCAL_MODEL=str(model), SESSION_SEARCH_LOCAL_INDEX_DIR=str(self.root))
+        with patch.dict(os.environ,env), patch('session_search.local_user2.User2Encoder',return_value=self.encoder):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main(['--index','index.sqlite3','build','--max-texts','10']),0)
+            self.assertEqual(json.loads(out.getvalue())['indexed_texts'],2)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main(['--index','index.sqlite3','search','apple','--limit','1']),0)
+            self.assertEqual(json.loads(out.getvalue())['groups'][0]['occurrence_count'],2)
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as exc:
+                main(['--index','../index.sqlite3','search','private query'])
+            self.assertEqual(exc.exception.code,1)
+            self.assertNotIn('private query',err.getvalue())
+
+    def test_roster_and_coverage_corruption(self):
+        build(self.corpus,self.index,self.encoder,max_texts=10)
+        with sqlite3.connect(self.index) as db:
+            db.execute("update meta set value='PARTIAL' where key='coverage'")
+        with self.assertRaisesRegex(ValueError,'INDEX_COVERAGE'):
+            retrieve(self.corpus,self.index,self.encoder,'apple')
+        with sqlite3.connect(self.index) as db:
+            db.execute("update meta set value='COMPLETE_PROJECTION' where key='coverage'")
+            db.execute('delete from vectors')
+        with self.assertRaisesRegex(ValueError,'INDEX_ROSTER'):
+            retrieve(self.corpus,self.index,self.encoder,'apple')
+
+    def test_model_hashes_and_symlinks(self):
+        import hashlib
+        from unittest.mock import patch
+        from session_search import local_user2 as model
+        root=self.root/'model'; root.mkdir()
+        names={n:b'fixture' for n in model.FILES}
+        for n,data in {**names,'model.safetensors':b'weights'}.items():
+            (root/n).write_bytes(data)
+        with patch.object(model,'FILES',{n:hashlib.sha256(data).hexdigest() for n,data in names.items()}), patch.object(model,'WEIGHTS',hashlib.sha256(b'weights').hexdigest()):
+            model.verify_model(root)
+            (root/'model.safetensors').write_bytes(b'wrong')
+            with self.assertRaisesRegex(ValueError,'MODEL_WEIGHTS_MISMATCH'):
+                model.verify_model(root)
+            (root/'config.json').write_bytes(b'wrong')
+            with self.assertRaisesRegex(ValueError,'MODEL_CONFIG_MISMATCH'):
+                model.verify_model(root)
+            (root/'config.json').unlink(); (root/'config.json').symlink_to(root/'tokenizer.json')
+            with self.assertRaisesRegex(ValueError,'MODEL_FILE_INVALID'):
+                model.verify_model(root)
+
+    def test_source_pointer_change_during_build_rejected(self):
+        import shutil
+        source=self.corpus/'corpus.sqlite3'; first=self.root/'first.sqlite3'; second=self.root/'second.sqlite3'
+        source.rename(first); shutil.copyfile(first,second);source.symlink_to(first)
+        original=self.encoder.encode
+        def move(texts,*,query):
+            source.unlink();source.symlink_to(second)
+            return original(texts,query=query)
+        self.encoder.encode=move
+        with self.assertRaisesRegex(ValueError,'SOURCE_CHANGED'):
+            build(self.corpus,self.index,self.encoder,max_texts=10)
+        self.assertFalse(self.index.exists())

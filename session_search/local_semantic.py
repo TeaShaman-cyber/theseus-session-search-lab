@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 import sqlite3
 import struct
@@ -36,6 +37,7 @@ def file_digest(path):
 
 
 def source_identity(path):
+    path = path.resolve(strict=True)
     for suffix in ('-wal', '-journal', '-shm'):
         require(not Path(str(path)+suffix).exists(), 'SOURCE_NOT_QUIESCENT')
     def stamp():
@@ -94,6 +96,7 @@ def unpack(raw):
 
 
 def private_index(path, corpus):
+    require(os.name == 'posix', 'POSIX_REQUIRED')
     require(not path.resolve().is_relative_to(corpus.resolve()), 'INDEX_INSIDE_SOURCE')
     require(not path.is_symlink() and path.parent.is_dir(), 'INDEX_PATH_INVALID')
     require(path.parent.stat().st_mode & 0o077 == 0, 'INDEX_PARENT_NOT_PRIVATE')
@@ -106,17 +109,16 @@ def build(corpus, index, encoder, *, max_texts, session_id=None):
     require(type(max_texts) is int and 1 <= max_texts <= MAX_TEXTS, 'INDEX_LIMIT_INVALID')
     private_index(index, corpus)
     require(not index.exists(), 'INDEX_EXISTS')
-    source = corpus / 'corpus.sqlite3'
+    source = (corpus / 'corpus.sqlite3').resolve(strict=True)
     identity = source_identity(source)
     with readonly(source) as db:
         rows, coverage = roster(db, session_id, max_texts)
     metadata = dict(format=FORMAT, recipe=RECIPE, source_sha256=identity,
                     session=json.dumps(session_id), coverage=coverage,
                     cap=str(max_texts), count=str(len(rows)))
-    fd, name = tempfile.mkstemp(prefix='.semantic-', suffix='.sqlite3', dir=index.parent)
-    os.close(fd)
-    tmp = Path(name)
-    try:
+    with tempfile.TemporaryDirectory(prefix='.semantic-', dir=index.parent) as directory:
+        tmp = Path(directory) / 'index.sqlite3'
+        tmp.touch(mode=0o600, exist_ok=False)
         with closing(sqlite3.connect(tmp)) as db:
             db.execute('CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)')
             db.execute('CREATE TABLE vectors(row_id INTEGER PRIMARY KEY, text_sha TEXT NOT NULL, vector BLOB NOT NULL, vector_sha TEXT NOT NULL)')
@@ -129,14 +131,12 @@ def build(corpus, index, encoder, *, max_texts, session_id=None):
                     raw = vector_blob(vector)
                     db.execute('INSERT INTO vectors VALUES (?,?,?,?)', (row_id,digest(text.encode()),raw,digest(raw)))
             db.commit()
-        require(source_identity(source) == identity, 'SOURCE_CHANGED')
+        require((corpus/'corpus.sqlite3').resolve(strict=True)==source and source_identity(source)==identity, 'SOURCE_CHANGED')
         # Atomic create, never replace an existing index (including concurrent builders).
         try:
             os.link(tmp, index)
         except FileExistsError:
             raise ValueError('INDEX_EXISTS') from None
-    finally:
-        tmp.unlink(missing_ok=True)
     return dict(coverage=coverage, indexed_texts=len(rows), scope='session' if session_id is not None else 'global', evidence_status='UNADJUDICATED')
 
 
@@ -185,7 +185,7 @@ def retrieve(corpus, index, encoder, query, *, limit=8):
     require(type(limit) is int and 1 <= limit <= 20, 'RESULT_LIMIT_INVALID')
     corpus,index = Path(corpus),Path(index)
     private_index(index, corpus)
-    source = corpus / 'corpus.sqlite3'
+    source = (corpus / 'corpus.sqlite3').resolve(strict=True)
     identity = source_identity(source)
     with readonly(index) as idx, readonly(source) as db:
         meta = checked_meta(idx,identity)
@@ -199,16 +199,29 @@ def retrieve(corpus, index, encoder, query, *, limit=8):
         ranks = ranked_rows(idx,rows,unpack(vector_blob(vectors[0])))
         by_id = {i:t for t,i in rows}
         groups = source_groups(db,[(by_id[i],score) for score,i in ranks[:limit]],session_id)
-    require(source_identity(source)==identity,'SOURCE_CHANGED')
+    require((corpus/'corpus.sqlite3').resolve(strict=True)==source and source_identity(source)==identity,'SOURCE_CHANGED')
     return dict(coverage=coverage,indexed_texts=len(rows),scope='session' if session_id is not None else 'global',evidence_status='UNADJUDICATED',groups=groups)
+
+
+def index_name(value):
+    require(isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.sqlite3',value), 'INDEX_NAME_INVALID')
+    return value
+
+
+def configured_paths(name):
+    corpus = Path(os.environ['SESSION_SEARCH_LOCAL_CORPUS']).resolve(strict=True)
+    model = Path(os.environ['SESSION_SEARCH_LOCAL_MODEL']).resolve(strict=True)
+    root = Path(os.environ['SESSION_SEARCH_LOCAL_INDEX_DIR']).resolve(strict=True)
+    index = root / index_name(name)
+    if not index.resolve().is_relative_to(root):
+        raise ValueError('INDEX_OUTSIDE_ROOT')
+    return corpus,index,model
 
 
 def main(argv=None):
     from .local_user2 import User2Encoder
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--corpus',type=Path,required=True)
-    parser.add_argument('--index',type=Path,required=True)
-    parser.add_argument('--model',type=Path,required=True)
+    parser.add_argument('--index',required=True,help='Index filename in operator-configured directory')
     sub = parser.add_subparsers(dest='command',required=True)
     b = sub.add_parser('build')
     b.add_argument('--max-texts',type=int,required=True)
@@ -218,12 +231,13 @@ def main(argv=None):
     s.add_argument('--limit',type=int,default=8)
     args = parser.parse_args(argv)
     try:
-        encoder = User2Encoder(args.model)
+        corpus,index,model = configured_paths(args.index)
+        encoder = User2Encoder(model)
         if args.command=='build':
-            result = build(args.corpus,args.index,encoder,max_texts=args.max_texts,session_id=args.session)
+            result = build(corpus,index,encoder,max_texts=args.max_texts,session_id=args.session)
         else:
-            result = retrieve(args.corpus,args.index,encoder,args.query,limit=args.limit)
-    except (ValueError,OSError,sqlite3.Error,RuntimeError,ImportError) as exc:
+            result = retrieve(corpus,index,encoder,args.query,limit=args.limit)
+    except (ValueError,OSError,sqlite3.Error,RuntimeError,ImportError,KeyError) as exc:
         # No model exceptions, source data, paths or query texts in diagnostics.
         parser.exit(1,'LOCAL_SEMANTIC_FAILED: '+type(exc).__name__+'\n')
     print(json.dumps(result,ensure_ascii=False))

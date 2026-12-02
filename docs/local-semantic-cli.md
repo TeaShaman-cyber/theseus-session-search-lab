@@ -15,21 +15,27 @@ index (`https://download.pytorch.org/whl/cpu`), then `transformers==4.57.1`,
 Retrieve the five model files from `deepvk/USER2-small`, immutable revision
 `23f65b34cf7632032061f5cc66c14714e6d4cee4`: `model.safetensors`, `config.json`,
 `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`.
-The adapter verifies the weight SHA256 and all four configuration/tokenizer
-Git blob digests before loading; no remote code, CPU FP32, two threads,
+The adapter verifies SHA256 for all five model files before loading, and
+exact Torch, Transformers and tokenizers runtime versions; no remote code, CPU FP32, two threads,
 query/document prefixes, max512 model tokens, attention-masked mean and L2,
 384-dimensional float32 vectors. Hugging Face/Transformers offline flags
 and local-files-only loading are used. This is not an OS network sandbox.
 
 ## Build and search
 
-Set private paths in your shell; the index parent must be mode0700 (on POSIX),
+This initial implementation supports POSIX only (Windows privacy checks are
+not yet implemented). The operator sets trusted paths in the environment; the
+agent can choose only a simple index filename, not arbitrary filesystem paths.
+The index parent must be private (mode0700),
 and the index must not already exist. Never add private index files or CLI
 search output to source control. Run from repository root with the venv Python:
 
 ```sh
-python -m session_search.local_semantic --corpus "$CORPUS" --index "$INDEX" --model "$MODEL" build --max-texts 128
-python -m session_search.local_semantic --corpus "$CORPUS" --index "$INDEX" --model "$MODEL" search 'Как проверить результаты тестирования?' --limit 5
+export SESSION_SEARCH_LOCAL_CORPUS="$CORPUS"
+export SESSION_SEARCH_LOCAL_MODEL="$MODEL"
+export SESSION_SEARCH_LOCAL_INDEX_DIR="$INDEX_DIR"
+python -m session_search.local_semantic --index pilot.sqlite3 build --max-texts 128
+python -m session_search.local_semantic --index pilot.sqlite3 search 'Как проверить результаты тестирования?' --limit 5
 ```
 
 Optional `build --session SESSION_ID` pins one session scope. Global build
