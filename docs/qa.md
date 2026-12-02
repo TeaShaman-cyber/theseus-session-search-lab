@@ -59,17 +59,20 @@ Use `tools/pr/codex-review-status.sh <pr-number>` for a one-shot exact-head advi
 
 For protected changes, the workflow runs the existing `codex-review-wait.sh` against the PR head and accepts only terminal `CLEAN`. Exact-head `FINDINGS`, timeout, `PENDING`, `STALE`, an older-head receipt, or an unexpected state fail the workflow. The review job checks out the base branch before invoking the helper so a PR cannot weaken the trusted review parser/wait logic that judges that same PR.
 
-### PostHog longitudinal review readback
+### Historical CI analysis on demand
 
-After exact-head Codex review and before the final readiness conclusion for a relevant Session Search PR, the main agent should separately read PostHog project `649512`, GitHub warehouse source prefix `sessionsearch`. Confirm source sync/freshness, then inspect comparable workflow/job failures and durations over a bounded recent window (normally 14 days). When review timing is relevant, also inspect whether comparable PRs merged before Codex reached its final review state. Significant suspicions must be corroborated against current GitHub Actions and the exact PR head before they are treated as actionable.
+Use historical analytics only for a concrete historical question (recurring
+failures, duration, cost or quality trends), not as a routine pre-merge step.
+GitHub Actions remains the exact-head CI authority; use the authorized GitHub
+API for current and historical CI records, with local DuckDB analysis when useful.
 
-Record the result next to the review conclusion in this compact form:
-
-```text
-POSTHOG_CI_HISTORY: repo=theseus-session-search-lab head=<40-char-sha> status=VERIFIED|STALE|NO_SIGNAL|UNAVAILABLE sync=<UTC|UNKNOWN> signal=<brief finding> evidence=<query/link|NONE>
-```
-
-PostHog is derived longitudinal evidence and **not a merge authority**. `NO_SIGNAL` means no relevant evidence was observed, not that no problem exists. `STALE` or `UNAVAILABLE` must remain visible but do not become an implicit PASS or a new hard merge dependency. Do not move ChatGPT/PostHog OAuth into GitHub Actions merely to automate this readback.
+The `sessionsearch` GitHub Warehouse source in PostHog project `649512` was paused
+under #401. Its imported history is retained as a dated, derived snapshot and
+may be consulted when useful, with explicit freshness and coverage limitations.
+It is not a merge authority. No routine PostHog query or receipt is required.
+Do not infer incident recovery from failure-to-green pairs without checking
+whether the failure was expected (#256). Do not bridge OAuth/API keys into CI.
+The existing semantic-event lane (#285) and all actual QA/review gates are unchanged.
 
 ## Adding QA
 
