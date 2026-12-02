@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from urllib.request import Request, build_opener, ProxyHandler
+from urllib.error import HTTPError, URLError
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'027-groupassist-budget'))
 sys.path.insert(0,str(HERE.parent/'020-evidence-retrieval'))
@@ -47,8 +48,14 @@ def request(opener,path,body):
     try:
         with opener.open(Request(HOST+path,data=data,headers={'Content-Type':'application/json'}),timeout=120) as r:
             raw=r.read(8*1024*1024+1);require(r.status==200 and len(raw)<=8*1024*1024,'response bound')
-    except Exception:
-        raise ValueError('local inference request failed') from None
+    except HTTPError as exc:
+        # Never emit response text: a server error may quote the input.
+        try: message=str(json.loads(exc.read(65536)).get('error',{}).get('message','')).casefold()
+        except (ValueError,TypeError,AttributeError): message=''
+        category=next((x for x in ('context','batch','too large','tokens','memory') if x in message),'other')
+        raise ValueError(f'local inference HTTP {exc.code}: {category}') from None
+    except (URLError,TimeoutError) as exc:
+        raise ValueError(f'local inference transport: {type(exc).__name__}') from None
     return json.loads(raw)
 
 def encode(root,name,start,end):
@@ -59,7 +66,7 @@ def encode(root,name,start,end):
     require(model.stat().st_size==p['size'] and hashlib.file_digest(model.open('rb'),'sha256').hexdigest()==p['sha'],'weights')
     threads=2 if name=='harrier06' else 4
     env=dict(os.environ,LD_LIBRARY_PATH=str(runtime.parent))
-    args=[str(runtime),'--model',str(model),'--alias',name,'--embedding','--pooling',p['pooling'],'--embd-normalize','2','--ctx-size','2048','--batch-size','2048','--ubatch-size','512','--parallel','4','--threads',str(threads),'--threads-batch',str(threads),'--n-gpu-layers','0','--host','127.0.0.1','--port','18089','--no-webui','--log-disable']
+    args=[str(runtime),'--model',str(model),'--alias',name,'--embedding','--pooling',p['pooling'],'--embd-normalize','2','--ctx-size','4096','--batch-size','2048','--ubatch-size','512','--parallel','4','--threads',str(threads),'--threads-batch',str(threads),'--n-gpu-layers','0','--host','127.0.0.1','--port','18089','--no-webui','--log-disable']
     opener=build_opener(ProxyHandler({}),NoRedirect());proc=subprocess.Popen(args,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     vectors=[];trunc=0;tokens=0;peak=0;started=time.monotonic()
     try:
