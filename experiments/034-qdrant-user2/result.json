@@ -1,0 +1,88 @@
+{
+  "source_sha256": "4cb0022b929d35ec13ae0dd6c86d66c7e7fe850270332b2205ee78d257739f77",
+  "recipe": "deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1",
+  "documents": 36,
+  "queries": 18,
+  "stage1_encoded": 18,
+  "stage2_encoded": 18,
+  "reused_stage2": 17,
+  "removed_from_g2": 1,
+  "duplicate_new_vectors": 0,
+  "raw_vector_readback": 36,
+  "g1": {
+    "checks": 36,
+    "min_top5_overlap": 1.0,
+    "max_abs_score_error": 1.3707717394506602e-07,
+    "local_median_ms": 0.5881539982510731
+  },
+  "g2": {
+    "checks": 36,
+    "min_top5_overlap": 1.0,
+    "max_abs_score_error": 1.0062323696491404e-07,
+    "local_median_ms": 1.1712299892678857
+  },
+  "g1_after": {
+    "checks": 36,
+    "min_top5_overlap": 1.0,
+    "max_abs_score_error": 1.3707717394506602e-07,
+    "local_median_ms": 0.6165020022308454
+  },
+  "encoding_seconds": [
+    0.2143707990180701,
+    0.16317694299505092
+  ],
+  "timing_ms": {
+    "list": {
+      "n": 1,
+      "median": 76.321,
+      "max": 76.321
+    },
+    "create": {
+      "n": 1,
+      "median": 173.775,
+      "max": 173.775
+    },
+    "index": {
+      "n": 1,
+      "median": 169.633,
+      "max": 169.633
+    },
+    "upsert": {
+      "n": 2,
+      "median": 44.241,
+      "max": 47.351
+    },
+    "readback": {
+      "n": 2,
+      "median": 37.0655,
+      "max": 42.527
+    },
+    "count": {
+      "n": 3,
+      "median": 32.306,
+      "max": 36.398
+    },
+    "exact_query": {
+      "n": 54,
+      "median": 33.924499999999995,
+      "max": 74.178
+    },
+    "default_query": {
+      "n": 54,
+      "median": 35.114999999999995,
+      "max": 131.003
+    },
+    "payload_update": {
+      "n": 19,
+      "median": 39.543,
+      "max": 69.31
+    },
+    "total_count": {
+      "n": 1,
+      "median": 25.429,
+      "max": 25.429
+    }
+  },
+  "vector_digest": "ecc74b3b0d821b6d150e7a77aee6aa6b8d0d309532607aff0cce3fe93e254b45",
+  "cleanup_verified": true
+}
