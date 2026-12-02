@@ -61,10 +61,27 @@ no-clobber hard link in the same directory. Failures before publication leave
 no final index. Existing index files are never overwritten. Source changes or
 unquiescent WAL/journal reject the index; rebuild to a new explicit path.
 Source file digest checked before/after each operation; this is intentionally
-conservative and currently expensive for large snapshots. No incremental
+conservative and currently expensive for large snapshots. No cross-generation incremental
 backfill, window embedding, hybrid routing, ANN, automatic activation, or
 full corpus qualification in this first slice. The existing lexical command
 is independent and unchanged.
+
+## Extend a verified checkpoint (#409)
+
+```sh
+python -m session_search.local_semantic --index pilot-256.sqlite3 build --max-texts 256 --resume-from pilot.sqlite3
+```
+
+A previous `PARTIAL` index in the same configured directory can seed a new,
+strictly larger cap (up to 2048). Source digest, recipe, scope, coverage, text
+roster and every stored vector must still match. Pass the same `--session`
+when extending a scoped index. Completed scopes do not need extension.
+The receipt reports `reused_texts`; only the new suffix is encoded. The
+previous index remains untouched, and a failed extension publishes no new
+index. This is checkpoint-to-checkpoint continuation, not a journal of an
+interrupted batch: work since the last published checkpoint may be lost.
+Do not reuse checkpoints across source refreshes. The bounded cap remains
+until the separate scale/streaming work is qualified.
 
 ## Verification
 

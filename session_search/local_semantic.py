@@ -19,6 +19,7 @@ DIM = 384
 MAX_TEXTS = 2048
 RECIPE = 'deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1'
 FORMAT = 'local-semantic-v1'
+SOURCE_FILENAME = 'corpus.sqlite3'
 SCOPES = "search_class IN ('dialogue','evidence') AND length(CAST(text AS BLOB))>0"
 
 
@@ -104,15 +105,16 @@ def private_index(path, corpus):
         require(path.is_file() and path.stat().st_mode & 0o077 == 0, 'INDEX_NOT_PRIVATE')
 
 
-def build(corpus, index, encoder, *, max_texts, session_id=None):
+def build(corpus, index, encoder, *, max_texts, session_id=None, resume_from=None):
     corpus, index = Path(corpus), Path(index)
     require(type(max_texts) is int and 1 <= max_texts <= MAX_TEXTS, 'INDEX_LIMIT_INVALID')
     private_index(index, corpus)
     require(not index.exists(), 'INDEX_EXISTS')
-    source = (corpus / 'corpus.sqlite3').resolve(strict=True)
+    source = (corpus / SOURCE_FILENAME).resolve(strict=True)
     identity = source_identity(source)
     with readonly(source) as db:
         rows, coverage = roster(db, session_id, max_texts)
+        previous = checkpoint_rows(db, corpus, resume_from, identity, session_id, max_texts, rows)
     metadata = dict(format=FORMAT, recipe=RECIPE, source_sha256=identity,
                     session=json.dumps(session_id), coverage=coverage,
                     cap=str(max_texts), count=str(len(rows)))
@@ -123,7 +125,8 @@ def build(corpus, index, encoder, *, max_texts, session_id=None):
             db.execute('CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)')
             db.execute('CREATE TABLE vectors(row_id INTEGER PRIMARY KEY, text_sha TEXT NOT NULL, vector BLOB NOT NULL, vector_sha TEXT NOT NULL)')
             db.executemany('INSERT INTO meta VALUES (?,?)', metadata.items())
-            for offset in range(0, len(rows), 8):
+            db.executemany('INSERT INTO vectors VALUES (?,?,?,?)', previous)
+            for offset in range(len(previous), len(rows), 8):
                 batch = rows[offset:offset+8]
                 vectors = encoder.encode([t for t, _ in batch], query=False)
                 require(len(vectors) == len(batch), 'VECTOR_ROSTER')
@@ -131,13 +134,13 @@ def build(corpus, index, encoder, *, max_texts, session_id=None):
                     raw = vector_blob(vector)
                     db.execute('INSERT INTO vectors VALUES (?,?,?,?)', (row_id,digest(text.encode()),raw,digest(raw)))
             db.commit()
-        require((corpus/'corpus.sqlite3').resolve(strict=True)==source and source_identity(source)==identity, 'SOURCE_CHANGED')
+        require((corpus/SOURCE_FILENAME).resolve(strict=True)==source and source_identity(source)==identity, 'SOURCE_CHANGED')
         # Atomic create, never replace an existing index (including concurrent builders).
         try:
             os.link(tmp, index)
         except FileExistsError:
             raise ValueError('INDEX_EXISTS') from None
-    return dict(coverage=coverage, indexed_texts=len(rows), scope='session' if session_id is not None else 'global', evidence_status='UNADJUDICATED')
+    return dict(coverage=coverage, indexed_texts=len(rows), reused_texts=len(previous), scope='session' if session_id is not None else 'global', evidence_status='UNADJUDICATED')
 
 
 def checked_meta(db, identity):
@@ -149,18 +152,42 @@ def checked_meta(db, identity):
     return meta
 
 
-def ranked_rows(index_db, rows, query):
+def checked_vectors(index_db, rows):
     by_id = {i: t for t, i in rows}
-    seen = set()
-    ranks = []
+    found = {}
     for r in index_db.execute('SELECT row_id,text_sha,vector,vector_sha FROM vectors'):
         i = r['row_id']
         require(i in by_id and digest(by_id[i].encode()) == r['text_sha'], 'INDEX_ROSTER')
         require(digest(r['vector']) == r['vector_sha'], 'VECTOR_DIGEST')
-        v = unpack(r['vector'])
+        unpack(r['vector'])
+        found[i] = tuple(r)
+    require(set(found) == set(by_id), 'INDEX_ROSTER')
+    return [found[i] for _,i in rows]
+
+
+def checkpoint_rows(db, corpus, resume_from, identity, session_id, cap, rows):
+    if resume_from is None:
+        return []
+    prior = Path(resume_from)
+    private_index(prior, corpus)
+    with readonly(prior) as idx:
+        idx.execute('BEGIN')
+        meta = checked_meta(idx, identity)
+        require(json.loads(meta['session']) == session_id, 'RESUME_SCOPE')
+        old_cap = int(meta['cap'])
+        require(1 <= old_cap < cap, 'RESUME_LIMIT')
+        old_rows, coverage = roster(db, session_id, old_cap)
+        require(meta['coverage'] == coverage and int(meta['count']) == len(old_rows), 'INDEX_COVERAGE')
+        require(coverage == 'PARTIAL', 'RESUME_COMPLETE')
+        require(rows[:len(old_rows)] == old_rows, 'RESUME_PREFIX')
+        return checked_vectors(idx, old_rows)
+
+
+def ranked_rows(index_db, rows, query):
+    ranks = []
+    for i,_,raw,_ in checked_vectors(index_db, rows):
+        v = struct.unpack('<384f', raw)
         ranks.append((math.fsum(a*b for a,b in zip(v,query,strict=True)),i))
-        seen.add(i)
-    require(seen == set(by_id), 'INDEX_ROSTER')
     return sorted(ranks, key=lambda x: (-x[0],x[1]))
 
 
@@ -185,7 +212,7 @@ def retrieve(corpus, index, encoder, query, *, limit=8):
     require(type(limit) is int and 1 <= limit <= 20, 'RESULT_LIMIT_INVALID')
     corpus,index = Path(corpus),Path(index)
     private_index(index, corpus)
-    source = (corpus / 'corpus.sqlite3').resolve(strict=True)
+    source = (corpus / SOURCE_FILENAME).resolve(strict=True)
     identity = source_identity(source)
     with readonly(index) as idx, readonly(source) as db:
         meta = checked_meta(idx,identity)
@@ -199,7 +226,7 @@ def retrieve(corpus, index, encoder, query, *, limit=8):
         ranks = ranked_rows(idx,rows,unpack(vector_blob(vectors[0])))
         by_id = {i:t for t,i in rows}
         groups = source_groups(db,[(by_id[i],score) for score,i in ranks[:limit]],session_id)
-    require((corpus/'corpus.sqlite3').resolve(strict=True)==source and source_identity(source)==identity,'SOURCE_CHANGED')
+    require((corpus/SOURCE_FILENAME).resolve(strict=True)==source and source_identity(source)==identity,'SOURCE_CHANGED')
     return dict(coverage=coverage,indexed_texts=len(rows),scope='session' if session_id is not None else 'global',evidence_status='UNADJUDICATED',groups=groups)
 
 
@@ -226,6 +253,7 @@ def main(argv=None):
     b = sub.add_parser('build')
     b.add_argument('--max-texts',type=int,required=True)
     b.add_argument('--session')
+    b.add_argument('--resume-from',help='Existing checkpoint filename in the same index directory')
     s = sub.add_parser('search')
     s.add_argument('query')
     s.add_argument('--limit',type=int,default=8)
@@ -234,7 +262,8 @@ def main(argv=None):
         corpus,index,model = configured_paths(args.index)
         encoder = User2Encoder(model)
         if args.command=='build':
-            result = build(corpus,index,encoder,max_texts=args.max_texts,session_id=args.session)
+            prior = index.parent / index_name(args.resume_from) if args.resume_from is not None else None
+            result = build(corpus,index,encoder,max_texts=args.max_texts,session_id=args.session,resume_from=prior)
         else:
             result = retrieve(corpus,index,encoder,args.query,limit=args.limit)
     except (ValueError,OSError,sqlite3.Error,RuntimeError,ImportError,KeyError) as exc:
