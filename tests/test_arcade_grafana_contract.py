@@ -66,3 +66,11 @@ class ArcadeGrafanaContract(unittest.TestCase):
                                   target["query"])
                 else:
                     self.assertTrue(target["expr"].startswith(("theseus_neon_", "theseus_arcade_")))
+        router = next(p for p in dashboard["panels"] if p["id"] == 5)
+        self.assertEqual(len(router["targets"]), 2)
+        self.assertIn("quantile_over_time(duration, 0.5)", router["targets"][0]["query"])
+        self.assertIn("quantile_over_time(duration, 0.95)", router["targets"][1]["query"])
+        for panel in dashboard["panels"]:
+            if panel["datasource"]["type"] == "tempo":
+                for target in panel["targets"]:
+                    self.assertNotIn("quantile_over_time(duration, .5, .95)", target["query"])
