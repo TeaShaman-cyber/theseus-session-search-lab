@@ -74,7 +74,8 @@ E5 run 46861503889 source dabb00bab38bf52c42a2b5a31374bc62fa7b43fd.
 Initial USER2 failed tokenizer parity guard (no result accepted); official
 AutoTokenizer path corrected in 887f7d34e4b2ba2133ee5b0dbb4630e8224b1464;
 retry only USER2 run 46862397740 succeeded. No raw text/vectors exported,
-only aggregate receipts. E5 still pending at USER2 archive time.
+only aggregate receipts. E5 job subsequently completed SUCCESS; parent matrix run failed only due to
+initial USER2 tokenizer guard.
 
 ### USER2-small result
 
@@ -111,3 +112,27 @@ run rumba_probe.py lexical, or stemming_probe.py with snowballstemmer==3.0.1.
 For dense model setup see .github/workflows/rumba-bilingual.yml. No inference
 provider or paid resource provisioning. Local scratch temporary, no private
 chat data. No production schema or routing change.
+
+### E5-small result (030 completed)
+
+Run 46861503889, successful E5 job 143391702491, source
+dabb00bab38bf52c42a2b5a31374bc62fa7b43fd, artifact 15595209914 ZIP SHA256
+969406264edbfac2689b8c8809b335061763cb749a4874fd6b0335d43ff88638.
+Exact ZIP/member digests and cohort/source identity verified. 10681 vectors,
+384 dimensions, 3870685 input tokens, 6686 truncated, 1190.57s encode,
+peak1859336KiB. First46 candidates scalar ranking audit on runner.
+
+| Direction | Gold hits k5 | Complete k5 |
+|---|---:|---:|
+| RU->RU | 1572 | 962 |
+| EN->EN | 1595 | 977 |
+| RU->EN | 1387 | 828 |
+| EN->RU | 1434 | 867 |
+
+USER2 leads both cross-language directions; E5 leads USER2 monolingually,
+while stemmed full-session BM25 leads both. Different hardware and precision;
+observed encode times not a controlled throughput benchmark. Both dense
+recipes truncate to512, lexical sees whole sessions. No model selection,
+no real technical dialogue qualification. External vector replay requires
+regeneration; no raw data/vector publication. Next controlled context-length
+pilot on a deterministic dialogue subset, with same-host paired baseline.
