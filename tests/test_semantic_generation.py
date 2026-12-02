@@ -130,6 +130,28 @@ class SemanticGenerationTest(unittest.TestCase):
         self.assertNotEqual(second.occurrence_sha256, first.occurrence_sha256)
         self.assertNotEqual(second.generation, first.generation)
 
+    def test_session_remap_qualifies_new_generation_with_full_vector_reuse(self):
+        self.ingest('one.zip', 'session-a', ['alpha', 'beta'])
+        index, _ = self.index()
+        first = qualify_generation(self.corpus, index, self.encode, batch_size=1)
+        calls = len(self.calls)
+
+        with sqlite3.connect(self.corpus / 'corpus.sqlite3') as db:
+            db.execute(
+                "UPDATE sessions SET title=?, coverage_state=?, coverage_reason=? WHERE session_id=?",
+                ('remapped title', 'PARTIAL', 'synthetic remap', 'session-a'),
+            )
+            db.commit()
+
+        second = qualify_generation(self.corpus, index, self.encode, batch_size=2)
+        self.assertNotEqual(second['generation'], first['generation'])
+        self.assertEqual((second['encoded'], second['reused']), (0, 2))
+        self.assertEqual(len(self.calls), calls)
+        self.assertEqual(
+            index.members(first['generation']),
+            index.members(second['generation']),
+        )
+
     def test_source_change_during_encoding_never_reports_ready_and_replay_reuses_work(self):
         self.ingest('one.zip', 'session-a', ['a', 'b'])
         index, _ = self.index()
