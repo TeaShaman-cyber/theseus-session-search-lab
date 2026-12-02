@@ -85,3 +85,51 @@ remain caller-owned. `STAGED_BATCH` is not generation READY. Counts are per
 batch (distinct/reused/encoded/occurrences), not global unique counts; the
 caller may propagate a W3C traceparent across both backends. No production
 transport or new external-data permission is implied.
+
+## Whole-generation qualification
+
+semantic_generation.capture_generation(corpus_root) binds the current
+accepted projection to a row-ID-independent semantic identity. Under the
+existing corpus mutation lock it first requires the cheap
+PROJECTION_CONSISTENT check, then hashes eligible non-whitespace dialogue/evidence occurrences in canonical
+session/ordinal/local-identity order. The occurrence
+identity includes the session title/coverage metadata returned with semantic
+hits, message identity/role/type/class/timestamps and the exact UTF-8 content
+hash, but never SQLite row_id. Distinct private texts are retained only in
+the in-process staging plan. The local receipt exposes only aggregate counts and corpus-derived digests,
+not raw text or row IDs. Those digests remain private/correlation-sensitive by
+default and must not be published without separate authorization. Its
+currentness remains UNKNOWN_WITHOUT_SOURCE_WATERMARK, and
+verification_level=projection_consistency must not be upgraded to full
+accepted-artifact derivation.
+
+The generation ID is a SHA-256 over the immutable USER2 recipe, accepted
+artifact-set digest, occurrence digest, content-roster digest and counts. A
+new accepted artifact therefore creates a new generation even when its
+semantic content is unchanged; in that case the vector cache is reused with
+zero inference. A routing/session-metadata change also creates a new
+generation while the same exact text vectors remain reusable.
+
+semantic_generation.qualify_generation(...) captures the generation, stages
+its distinct texts in configurable batches of at most 128, then performs a
+payload-only Qdrant Scroll readback for every point carrying that generation.
+READY requires exact equality between the expected content-key roster and the
+scrolled membership, followed by a second source capture identical to the
+first. Extra stale membership, missing membership, collection mismatch or a
+source refresh during encoding fails closed. Successfully written content
+vectors and old generation labels remain reusable evidence after failure; no
+READY claim is made.
+
+The Qdrant membership scan uses consistency=all, the indexed generations
+filter, with_payload=true, with_vector=false, and follows next_page_offset
+until null. Vector integrity is not skipped: every expected vector was already
+verified by fetch or store during staging; the final scan is specifically an
+exact membership proof. The caller still owns single-writer serialization and
+publication of any READY receipt.
+
+READY means complete coverage of the selected accepted projection under this
+semantic recipe. It is not upstream-source freshness, live-history
+completeness, semantic relevance adjudication, or production activation.
+Lexical search remains independent. The per-point generation roster is still
+bounded to 64 labels; retention/compaction beyond that bound must be qualified
+before a long-running full-corpus rollout.
