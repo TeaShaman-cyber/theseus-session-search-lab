@@ -67,3 +67,20 @@ Before retiring any credential-bearing resource, require all of:
 
 Absent those conditions, housekeeping stops at non-secret build caches,
 completed executions and other reproducible disposable state.
+
+## Current retained runtime for issue #412
+
+The credential-bearing Azure runtime retained after experiment #038 is:
+
+- resource group: `rg-ss-user2-runtime-412`
+- Container Apps environment: `ss-user2-otel-412-runtime-env`
+- manual job: `ss-user2-otel-412-job`
+- Azure secret name: `grafana-otlp-token`
+- Grafana Cloud stack / OTLP identity: `1891821`
+- OTLP endpoint: `https://otlp-gateway-prod-eu-west-2.grafana.net/otlp`
+
+The token value is intentionally not stored in Git and must not be read back by
+automation. The job remains manual with retry 0. This resource group is retained
+credential-bearing state, not disposable experiment cleanup. Do not delete or
+redeploy it from a template containing a sentinel secret unless a verified
+replacement already preserves credential continuity.
