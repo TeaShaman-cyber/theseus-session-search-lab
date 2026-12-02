@@ -93,8 +93,24 @@ class QdrantIndex:
         except Exception:
             raise RuntimeError('QDRANT_TRANSPORT') from None
 
+    def _check_collection(self):
+        # Only the existing single-replica topology is qualified. The operator
+        # must not reconfigure or replace this collection during staging.
+        info = self._call('GET', '', None)
+        try:
+            params = info['config']['params']
+            vectors = params['vectors']
+            valid = (params['replication_factor'] == 1 and
+                     params['write_consistency_factor'] == 1 and
+                     vectors['size'] == 384 and vectors['distance'] == 'Dot' and
+                     vectors.get('datatype', 'float32') in (None, 'float32') and
+                     info['payload_schema']['generations']['data_type'] == 'keyword')
+        except (KeyError, TypeError, AttributeError):
+            valid = False
+        require(valid, 'COLLECTION_CONFIG')
+
     def _read(self, keys):
-        rows = self._call('POST','/points',{'ids':[point_id(k) for k in keys], 'with_vector':True,'with_payload':True})
+        rows = self._call('POST','/points?consistency=all',{'ids':[point_id(k) for k in keys], 'with_vector':True,'with_payload':True})
         require(isinstance(rows,list) and len(rows)<=len(keys), 'POINT_ROSTER')
         found = {}
         for row in rows:
@@ -105,19 +121,22 @@ class QdrantIndex:
 
     def fetch(self, keys, *, traceparent=None):
         with self._observe('fetch', traceparent):
-            return {k:v for k,(v,_) in self._read(checked_keys(keys)).items()}
+            keys = checked_keys(keys)
+            self._check_collection()
+            return {k:v for k,(v,_) in self._read(keys).items()}
 
     def store(self, vectors, *, traceparent=None):
         with self._observe('store', traceparent):
             require(isinstance(vectors,dict), 'VECTOR_BATCH')
             keys = checked_keys(list(vectors))
             wanted = {k:canonical(v) for k,v in vectors.items()}
+            self._check_collection()
             old = self._read(keys)
             for k,(v,_) in old.items():
                 require(vector_blob(v)==vector_blob(wanted[k]), 'VECTOR_CONFLICT')
             points = [{'id':point_id(k),'vector':wanted[k], 'payload':{'recipe':RECIPE,'text_sha':k,'vector_sha':vector_sha(wanted[k]),'generations':[]}} for k in keys if k not in old]
             if points:
-                self._completed('PUT','/points?wait=true',{'points':points})
+                self._completed('PUT','/points?wait=true&ordering=strong',{'points':points})
                 expected = {k:old.get(k,(wanted[k],[])) for k in keys}
                 require(self._read(keys)==expected, 'STORE_READBACK')
             return {'inserted':len(points),'reused':len(old)}
@@ -130,6 +149,7 @@ class QdrantIndex:
         with self._observe('attach', traceparent):
             keys = checked_keys(keys)
             generation = checked_generation(generation)
+            self._check_collection()
             old = self._read(keys)
             require(set(old)==set(keys), 'MISSING_VECTOR')
             expected = {k:(v,sorted(set(gs+[generation]))) for k,(v,gs) in old.items()}
@@ -139,7 +159,7 @@ class QdrantIndex:
                 if gs != old[k][1]:
                     groups.setdefault(tuple(gs),[]).append(point_id(k))
             for gs, ids in groups.items():
-                self._completed('POST','/points/payload?wait=true',{'points':ids,'payload':{'generations':list(gs)}})
+                self._completed('POST','/points/payload?wait=true&ordering=strong',{'points':ids,'payload':{'generations':list(gs)}})
             require(self._read(keys)==expected, 'MEMBERSHIP_READBACK')
 
     def search(self, vector, generation, *, limit=8, traceparent=None):
@@ -147,7 +167,8 @@ class QdrantIndex:
             generation = checked_generation(generation)
             query = canonical(vector)
             require(type(limit) is int and 1<=limit<=20, 'RESULT_LIMIT_INVALID')
-            result = self._call('POST','/points/query',{'query':query,'filter':{'must':[{'key':'generations','match':{'value':generation}}]},'limit':limit,'params':{'exact':True},'with_payload':True,'with_vector':True})
+            self._check_collection()
+            result = self._call('POST','/points/query?consistency=all',{'query':query,'filter':{'must':[{'key':'generations','match':{'value':generation}}]},'limit':limit,'params':{'exact':True,'quantization':{'ignore':True}},'with_payload':True,'with_vector':True})
             require(isinstance(result,dict) and isinstance(result.get('points'),list) and len(result['points'])<=limit, 'RESULT_ROSTER')
             hits = []
             seen = set()

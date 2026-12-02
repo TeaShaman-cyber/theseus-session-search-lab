@@ -9,7 +9,11 @@ Existing BM25/SQLite, Neon and accepted source authority are unchanged.
 - One collection per immutable USER2 recipe, 384 dimensions, `Dot` metric,
   keyword payload index on `generations`. Exact normalized FP32 vectors;
   Qdrant must not re-normalize bytes. Caller provisions and verifies this
-  collection configuration independently. No automatic provisioning.
+  collection configuration independently. The adapter verifies single-replica
+  replication/write consistency factors (both 1), 384d Dot FP32 and keyword
+  index before each operation. Replicated collections are rejected. Reads
+  explicitly use consistency=all and writes use wait=true, ordering=strong.
+  No topology/config changes during an operation; no automatic provisioning.
 - Point identity derives from the exact UTF-8 text SHA256 and recipe.
   Payload contains recipe, text digest, vector digest and generations only.
   No original text or conversation occurrence metadata is sent here.
@@ -28,7 +32,7 @@ Existing BM25/SQLite, Neon and accepted source authority are unchanged.
   staging state; caller must reconcile before retry, then verify the entire
   membership roster/coverage before activation. Activation, deletion,
   concurrency control and retirement remain separate work under #412.
-- `search(vector,generation,limit)` always requests exact=true and mandatory
+- `search(vector,generation,limit)` always requests exact=true, quantization.ignore=true and mandatory
   generation filter; validates point identity, recipe, membership, vector
   digest, FP32 shape/norm, score and returned order. Returns at most20
   content-key candidates, `UNADJUDICATED`. Does not prove result completeness
@@ -63,3 +67,5 @@ Before real use: source-generation publication/coverage and readback,
 portable durable vector copy, authenticated compute transport, scoped
 retrieval and Grafana live acceptance. No automatic fallback or full
 corpus upload. No Neon changes in this slice.
+
+Provider references: https://qdrant.tech/documentation/scaling/consistency-guarantees/ and https://qdrant.tech/documentation/manage-data/quantization/ .

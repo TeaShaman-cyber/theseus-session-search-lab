@@ -22,20 +22,23 @@ class FakeCollection:
     def __init__(self):
         self.points = {}
         self.calls = []
+        self.params = {'replication_factor':1,'write_consistency_factor':1,'vectors':{'size':384,'distance':'Dot'}}
 
     def __call__(self, method, path, body):
         self.calls.append((method, path, copy.deepcopy(body)))
-        if path == '/points':
+        if path == '':
+            return {'config':{'params':copy.deepcopy(self.params)},'payload_schema':{'generations':{'data_type':'keyword'}}}
+        if path == '/points?consistency=all':
             return [copy.deepcopy(self.points[i]) for i in body['ids'] if i in self.points]
-        if path == '/points?wait=true':
+        if path == '/points?wait=true&ordering=strong':
             self.points.update({p['id']:copy.deepcopy(p) for p in body['points']})
             return {'status':'completed'}
-        if path == '/points/payload?wait=true':
+        if path == '/points/payload?wait=true&ordering=strong':
             for i in body['points']:
                 self.points[i]['payload'].update(body['payload'])
             return {'status':'completed'}
-        if path == '/points/query':
-            assert body['params'] == {'exact':True}
+        if path == '/points/query?consistency=all':
+            assert body['params'] == {'exact':True,'quantization':{'ignore':True}}
             g = body['filter']['must'][0]['match']['value']
             rows = [dict(copy.deepcopy(p),score=sum(a*b for a,b in zip(p['vector'],body['query'],strict=True))) for p in self.points.values() if g in p['payload']['generations']]
             return {'points':sorted(rows,key=lambda r:-r['score'])[:body['limit']]}
@@ -83,14 +86,14 @@ class QdrantIndexTest(unittest.TestCase):
         p=self.transport.points[point_id(a)];p['vector']=basis(1)
         with self.assertRaisesRegex(ValueError,'VECTOR_DIGEST'):self.index.fetch([a])
         p['vector']=basis(0)
-        self.index.transport=lambda *args:{'points':[dict(p,score=1.0)]}
+        self.index.transport=lambda *args: self.transport(*args) if args[1]=='' else {'points':[dict(p,score=1.0)]}
         with self.assertRaisesRegex(ValueError,'GENERATION_MISMATCH'):self.index.search(basis(0),'g2')
 
     def test_query_checks_score_and_no_absence_claim(self):
         a=key('a');self.index.store({a:basis(0)});self.index.attach([a],'g1')
         self.assertEqual(self.index.search(basis(0),'empty')['candidates'],[])
         p=self.transport.points[point_id(a)]
-        self.index.transport=lambda *args:{'points':[dict(p,score=0.5)]}
+        self.index.transport=lambda *args: self.transport(*args) if args[1]=='' else {'points':[dict(p,score=0.5)]}
         with self.assertRaisesRegex(ValueError,'SCORE_MISMATCH'):self.index.search(basis(0),'g1')
 
     def test_observability_excludes_private_keys_and_errors(self):
@@ -107,24 +110,24 @@ class QdrantIndexTest(unittest.TestCase):
 
     def test_write_ack_without_readback_fails(self):
         a=key('a');original=self.transport
-        self.index.transport=lambda method,path,body: {'status':'completed'} if path=='/points?wait=true' else original(method,path,body)
+        self.index.transport=lambda method,path,body: {'status':'completed'} if path=='/points?wait=true&ordering=strong' else original(method,path,body)
         with self.assertRaisesRegex(ValueError,'STORE_READBACK'):
             self.index.store({a:basis(0)})
         self.assertEqual(self.index.fetch([a]),{})
 
     def test_failed_membership_write_is_not_reported_success(self):
         a=key('a');self.index.store({a:basis(0)});original=self.transport
-        self.index.transport=lambda method,path,body: {'status':'acknowledged'} if path=='/points/payload?wait=true' else original(method,path,body)
+        self.index.transport=lambda method,path,body: {'status':'acknowledged'} if path=='/points/payload?wait=true&ordering=strong' else original(method,path,body)
         with self.assertRaisesRegex(ValueError,'WRITE_NOT_COMPLETED'):
             self.index.attach([a],'g1')
         self.assertEqual(self.index.search(basis(0),'g1')['candidates'],[])
 
     def test_duplicate_results_and_wrong_recipe_rejected(self):
         a=key('a');self.index.store({a:basis(0)});self.index.attach([a],'g1');p=self.transport.points[point_id(a)]
-        self.index.transport=lambda *args:{'points':[dict(p,score=1.),dict(p,score=1.)]}
+        self.index.transport=lambda *args: self.transport(*args) if args[1]=='' else {'points':[dict(p,score=1.),dict(p,score=1.)]}
         with self.assertRaisesRegex(ValueError,'RESULT_ROSTER'):self.index.search(basis(0),'g1')
         p['payload']['recipe']='different'
-        self.index.transport=lambda *args:[p]
+        self.index.transport=lambda *args: self.transport(*args) if args[1]=='' else [p]
         with self.assertRaisesRegex(ValueError,'RECIPE_MISMATCH'):self.index.fetch([a])
 
     def test_generation_cap_rejects_before_mutation(self):
@@ -132,3 +135,21 @@ class QdrantIndexTest(unittest.TestCase):
         before=copy.deepcopy(p)
         with self.assertRaisesRegex(ValueError,'GENERATION_ROSTER'):self.index.attach([a],'new')
         self.assertEqual(p,before)
+
+    def test_collection_contract_rejects_replicated_or_incompatible_storage(self):
+        a=key('a')
+        for name,value in [('replication_factor',2),('write_consistency_factor',2),('vectors',{'size':384,'distance':'Cosine'}),('vectors',{'size':384,'distance':'Dot','datatype':'float16'})]:
+            previous=self.transport.params[name];self.transport.params[name]=value
+            with self.assertRaisesRegex(ValueError,'COLLECTION_CONFIG'):
+                self.index.store({a:basis(0)})
+            self.assertFalse(self.transport.points)
+            self.transport.params[name]=previous
+        self.index.store({a:basis(0)});self.index.attach([a],'g1')
+        self.transport.params['replication_factor']=2
+        for fn in (lambda:self.index.fetch([a]),lambda:self.index.attach([a],'g2'),lambda:self.index.search(basis(0),'g1')):
+            with self.assertRaisesRegex(ValueError,'COLLECTION_CONFIG'):fn()
+        self.assertEqual(self.transport.points[point_id(a)]['payload']['generations'],['g1'])
+
+    def test_missing_collection_config_fails_closed(self):
+        self.index.transport=lambda *args:{}
+        with self.assertRaisesRegex(ValueError,'COLLECTION_CONFIG'):self.index.fetch([key('a')])
