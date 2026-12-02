@@ -1,0 +1,67 @@
+name: GroupAssist dialogue window research
+on:
+  push:
+    branches: [research/translation-paraphrase-390]
+    paths:
+      - .github/workflows/groupassist-windows.yml
+      - experiments/029-dialogue-windows/window_probe.py
+permissions:
+  contents: read
+jobs:
+  embedding:
+    if: contains(github.event.head_commit.message, '[run-groupassist-windows]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        arm: [zh1, zh5, en1, en5]
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Compute local embeddings and aggregate source-budget metrics
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export GROUPASSIST_SCRATCH
+          GROUPASSIST_SCRATCH=$(mktemp -d "$RUNNER_TEMP/groupassist.XXXXXX")
+          trap 'rm -rf -- "$GROUPASSIST_SCRATCH"' EXIT
+          receipt="$RUNNER_TEMP/groupassist-aggregate"
+          mkdir "$receipt"
+          git rev-parse HEAD > "$receipt/source.txt"
+          lscpu > "$receipt/cpu.txt"
+          free -b > "$receipt/memory-before.txt"
+          test "$(df -B1 --output=avail "$RUNNER_TEMP" | tail -1)" -gt 1500000000
+          python -B -m unittest discover -s tests -p test_dialogue_windows.py
+          python -m pip --disable-pip-version-check install --no-cache-dir -r experiments/029-dialogue-windows/requirements-observed.txt
+          python -m pip freeze > "$receipt/requirements.txt"
+          cd "$GROUPASSIST_SCRATCH"
+          base=https://huggingface.co/datasets/tencent/GroupAssistBench/resolve/a2f96cdc11087b4f8c18a2ebb2cab76f3ab77e4e/dataset
+          for f in contexts.json contexts_en.json items_full.jsonl items.jsonl cutoffs.json dataset_meta.json; do
+            curl --fail --silent --show-error --location --proto '=https' --max-time 120 "$base/$f" -o "$f"
+          done
+          mkdir model
+          base=https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx
+          curl --fail --silent --show-error --location --proto '=https' --max-time 120 "$base/model_qint8_avx512_vnni.onnx" -o model/model.onnx
+          curl --fail --silent --show-error --location --proto '=https' --max-time 120 "$base/tokenizer.json" -o model/tokenizer.json
+          (cd model; printf '%s\n' 'dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88  model.onnx' '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  tokenizer.json' | sha256sum --check)
+          python -B "$GITHUB_WORKSPACE/experiments/029-dialogue-windows/window_probe.py" dense "$ARM" 4 > "$receipt/result.json"
+          free -b > "$receipt/memory-after.txt"
+          cd "$receipt"
+          sha256sum *.json *.txt > SHA256SUMS
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: success()
+        with:
+          name: groupassist-windows-${{ matrix.arm }}
+          path: ${{ runner.temp }}/groupassist-aggregate
+          retention-days: 7
+          if-no-files-found: error
