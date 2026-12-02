@@ -206,3 +206,70 @@ class LocalSemanticTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'SOURCE_CHANGED'):
             build(self.corpus,self.index,self.encoder,max_texts=10)
         self.assertFalse(self.index.exists())
+
+    def test_resume_reuses_verified_vectors_and_preserves_checkpoint(self):
+        build(self.corpus,self.index,self.encoder,max_texts=1)
+        before=self.index.read_bytes();self.encoder.documents.clear()
+        successor=self.root/'next.sqlite3'
+        receipt=build(self.corpus,successor,self.encoder,max_texts=2,resume_from=self.index)
+        self.assertEqual(self.encoder.documents,['banana'])
+        self.assertEqual(receipt['reused_texts'],1)
+        self.assertEqual(receipt['coverage'],'COMPLETE_PROJECTION')
+        self.assertEqual(self.index.read_bytes(),before)
+        fresh=self.root/'fresh.sqlite3'
+        build(self.corpus,fresh,self.encoder,max_texts=2)
+        self.assertEqual(retrieve(self.corpus,successor,self.encoder,'apple',limit=2),retrieve(self.corpus,fresh,self.encoder,'apple',limit=2))
+
+    def test_resume_rejects_bad_checkpoint_and_non_growth(self):
+        build(self.corpus,self.index,self.encoder,max_texts=1)
+        successor=self.root/'next.sqlite3'
+        for cap,scope,code in [(1,None,'RESUME_LIMIT'),(2,'session-a','RESUME_SCOPE')]:
+            with self.assertRaisesRegex(ValueError,code):
+                build(self.corpus,successor,self.encoder,max_texts=cap,session_id=scope,resume_from=self.index)
+            self.assertFalse(successor.exists())
+        with sqlite3.connect(self.index) as db:
+            db.execute('update vectors set vector=zeroblob(1536)')
+        with self.assertRaisesRegex(ValueError,'VECTOR_DIGEST'):
+            build(self.corpus,successor,self.encoder,max_texts=2,resume_from=self.index)
+        self.assertFalse(successor.exists())
+
+    def test_resume_rejects_changed_source(self):
+        build(self.corpus,self.index,self.encoder,max_texts=1)
+        capture=_write_capture(self.root/'d.zip','session-d',[_message('d','new',2.0)],title='d')
+        ingest_artifact(capture,self.corpus)
+        with self.assertRaisesRegex(ValueError,'SOURCE_MISMATCH'):
+            build(self.corpus,self.root/'next.sqlite3',self.encoder,max_texts=3,resume_from=self.index)
+        self.assertFalse((self.root/'next.sqlite3').exists())
+
+    def test_resume_failure_keeps_checkpoint(self):
+        build(self.corpus,self.index,self.encoder,max_texts=1)
+        before=self.index.read_bytes()
+        self.encoder.encode=lambda texts,query: [[0.0]*384 for _ in texts]
+        successor=self.root/'next.sqlite3'
+        with self.assertRaisesRegex(ValueError,'VECTOR_NORM'):
+            build(self.corpus,successor,self.encoder,max_texts=2,resume_from=self.index)
+        self.assertFalse(successor.exists());self.assertEqual(self.index.read_bytes(),before)
+
+    def test_resume_complete_checkpoint_rejected(self):
+        build(self.corpus,self.index,self.encoder,max_texts=2)
+        with self.assertRaisesRegex(ValueError,'RESUME_COMPLETE'):
+            build(self.corpus,self.root/'next.sqlite3',self.encoder,max_texts=3,resume_from=self.index)
+        self.assertFalse((self.root/'next.sqlite3').exists())
+
+    def test_cli_resume_from_filename(self):
+        import contextlib
+        import io
+        import json
+        import os
+        from unittest.mock import patch
+        from session_search.local_semantic import main
+        model=self.root/'model';model.mkdir()
+        env=dict(SESSION_SEARCH_LOCAL_CORPUS=str(self.corpus),SESSION_SEARCH_LOCAL_MODEL=str(model),SESSION_SEARCH_LOCAL_INDEX_DIR=str(self.root))
+        build(self.corpus,self.index,self.encoder,max_texts=1)
+        with patch.dict(os.environ,env),patch('session_search.local_user2.User2Encoder',return_value=self.encoder):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main(['--index','next.sqlite3','build','--max-texts','2','--resume-from','index.sqlite3']),0)
+            self.assertEqual(json.loads(out.getvalue())['reused_texts'],1)
+            with contextlib.redirect_stderr(io.StringIO()),self.assertRaises(SystemExit):
+                main(['--index','bad.sqlite3','build','--max-texts','2','--resume-from','../index.sqlite3'])
+        self.assertFalse((self.root/'bad.sqlite3').exists())
