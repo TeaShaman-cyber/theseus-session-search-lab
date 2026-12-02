@@ -88,6 +88,17 @@ class HeartbeatTests(unittest.TestCase):
 
 
 class RuntimeBoundaryTests(unittest.TestCase):
+    def test_six_current_data_targets(self):
+        expected = (
+            ('chatgpt-0001', 'royal-dawn-70427749', 'br-spring-star-bdw8umjh', 'ep-blue-pine-bdkanukb'),
+            ('chatgpt-0002', 'noisy-scene-85371900', 'br-lingering-wave-beru919m', 'ep-dawn-voice-be0eym34'),
+            ('chatgpt-0003', 'dawn-union-96216334', 'br-damp-brook-bd0c23cr', 'ep-lively-term-bd7cyyvg'),
+            ('deepseek-0001', 'morning-tooth-71193579', 'br-withered-snow-b5amv40x', 'ep-tiny-wave-b5w6yp3q'),
+            ('gemini-0001', 'shiny-hall-63095645', 'br-weathered-star-bdffvjac', 'ep-noisy-thunder-bdjxsjla'),
+            ('xai-0001', 'wild-surf-61625738', 'br-floral-morning-b5kactgx', 'ep-old-voice-b5qlj8vt'),
+        )
+        self.assertEqual(TARGETS, expected)
+
     def test_service_timeout_covers_all_sequential_attempts(self):
         unit = (Path(__file__).resolve().parents[1] / 'ops/exe-dev/session-search-heartbeat.service').read_text()
         seconds = int(next(line.split('=', 1)[1] for line in unit.splitlines()
@@ -139,10 +150,10 @@ class RuntimeBoundaryTests(unittest.TestCase):
         with patch('sys.argv', ['heartbeat', '--smoke']), \
                 patch('scripts.neon_heartbeat.heartbeat', side_effect=[
                     {'status': 'ok'}, {'status': 'ok'}, {'status': 'error'},
-                    {'status': 'ok'}, {'status': 'ok'}]) as probe, redirect_stdout(io.StringIO()) as output:
+                    {'status': 'ok'}, {'status': 'ok'}, {'status': 'ok'}]) as probe, redirect_stdout(io.StringIO()) as output:
             self.assertEqual(main(), 1)
-            self.assertEqual(probe.call_count, 5)
-            self.assertEqual(len(output.getvalue().splitlines()), 5)
+            self.assertEqual(probe.call_count, 6)
+            self.assertEqual(len(output.getvalue().splitlines()), 6)
 
     def test_window_closes_mid_run(self):
         with patch('sys.argv', ['heartbeat']), \

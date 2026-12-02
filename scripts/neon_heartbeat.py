@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Budget-limited read-only heartbeat for the five accepted Session Search data endpoints."""
+"""Budget-limited read-only heartbeat for the six accepted Session Search data endpoints."""
 import argparse
 import datetime as dt
 from decimal import Decimal
@@ -16,8 +16,9 @@ LIMIT_SECONDS = 85 * 3600
 FIXED_CU = Decimal('0.25')
 ROLE = 'session_search_serving'
 TARGETS = (
-    ('chatgpt-0001', 'frosty-credit-55201247', 'br-bold-pond-beoo6930', 'ep-jolly-field-be2kgy22'),
-    ('chatgpt-0002', 'long-bread-47380181', 'br-spring-grass-be5s4vj5', 'ep-flat-star-ber4pxgg'),
+    ('chatgpt-0001', 'royal-dawn-70427749', 'br-spring-star-bdw8umjh', 'ep-blue-pine-bdkanukb'),
+    ('chatgpt-0002', 'noisy-scene-85371900', 'br-lingering-wave-beru919m', 'ep-dawn-voice-be0eym34'),
+    ('chatgpt-0003', 'dawn-union-96216334', 'br-damp-brook-bd0c23cr', 'ep-lively-term-bd7cyyvg'),
     ('deepseek-0001', 'morning-tooth-71193579', 'br-withered-snow-b5amv40x', 'ep-tiny-wave-b5w6yp3q'),
     ('gemini-0001', 'shiny-hall-63095645', 'br-weathered-star-bdffvjac', 'ep-noisy-thunder-bdjxsjla'),
     ('xai-0001', 'wild-surf-61625738', 'br-floral-morning-b5kactgx', 'ep-old-voice-b5qlj8vt'),
