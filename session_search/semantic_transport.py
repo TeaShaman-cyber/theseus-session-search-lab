@@ -8,12 +8,13 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from .embedding_service import checked_batch
+from .embedding_service import MAX_BYTES, checked_batch
 from .local_semantic import RECIPE, require, vector_blob
 from .strict_json import StrictJsonError, loads_strict
 
 
-MAX_HTTP_BODY = 4_000_000
+MAX_QDRANT_BODY = 4_000_000
+MAX_EMBEDDING_BODY = 6 * MAX_BYTES + 4096
 MAX_HTTP_RESPONSE = 4_000_000
 TRACEPARENT = re.compile(r"00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}")
 COLLECTION_PATH = re.compile(r"/collections/[A-Za-z0-9][A-Za-z0-9._-]{0,254}")
@@ -77,7 +78,7 @@ def _relative_qdrant_path(value):
     return value
 
 
-def _wire_json(value, code):
+def _wire_json(value, code, limit):
     try:
         raw = json.dumps(
             value,
@@ -88,7 +89,7 @@ def _wire_json(value, code):
         ).encode("utf-8")
     except (TypeError, ValueError):
         raise ValueError(code) from None
-    if len(raw) > MAX_HTTP_BODY:
+    if len(raw) > limit:
         raise ValueError(code + "_LIMIT")
     return raw
 
@@ -121,7 +122,7 @@ class QdrantHTTPTransport:
             raise ValueError("QDRANT_BODY")
         if method in ("POST", "PUT") and not isinstance(body, dict):
             raise ValueError("QDRANT_BODY")
-        raw = None if body is None else _wire_json(body, "QDRANT_BODY")
+        raw = None if body is None else _wire_json(body, "QDRANT_BODY", MAX_QDRANT_BODY)
         headers = {}
         if raw is not None:
             headers["Content-Type"] = "application/json"
@@ -188,7 +189,7 @@ class EmbeddingHTTPClient:
     def execute(self, payload, *, traceparent=None):
         _, texts = checked_batch(payload)
         traceparent = _traceparent(traceparent)
-        raw = _wire_json(payload, "EMBEDDING_BODY")
+        raw = _wire_json(payload, "EMBEDDING_BODY", MAX_EMBEDDING_BODY)
         headers = {
             "Content-Type": "application/json",
             "Authorization": "Bearer " + self._token,

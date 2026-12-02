@@ -142,6 +142,22 @@ class SemanticTransportTest(unittest.TestCase):
         )
         self.assertEqual(json.loads(request.data), payload)
 
+    def test_embedding_client_accepts_worst_case_json_escaping_within_text_contract(self):
+        from session_search.embedding_service import MAX_BYTES
+
+        text = '\x00' * MAX_BYTES
+        opener = FakeOpener([
+            FakeResponse({'recipe': RECIPE, 'vectors': [vector()]})
+        ])
+        client = EmbeddingHTTPClient(
+            'https://embed.example/v1/embeddings',
+            'w' * 40,
+            opener=opener,
+        )
+        result = client.execute({'recipe': RECIPE, 'kind': 'document', 'texts': [text]})
+        self.assertEqual(len(result['vectors']), 1)
+        self.assertGreater(len(opener.calls[0][0].data), 4_000_000)
+
     def test_embedding_client_validates_response_and_sanitizes_remote_failures(self):
         token = 'z' * 40
         malformed = FakeOpener([

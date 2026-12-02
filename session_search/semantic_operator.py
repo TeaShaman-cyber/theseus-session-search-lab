@@ -21,7 +21,7 @@ from .accepted_membership import CURRENTNESS
 from .corpus_store import resolve_corpus_root
 from .local_semantic import RECIPE
 from .qdrant_index import QdrantIndex
-from .semantic_generation import capture_generation, qualify_generation
+from .semantic_generation import capture_generation, locked_generation, qualify_generation
 from .semantic_transport import EmbeddingHTTPClient, QdrantHTTPTransport
 from .strict_json import StrictJsonError, loads_strict
 
@@ -199,9 +199,12 @@ def operator_refresh(corpus, receipt_dir, index, execute, *, batch_size=128):
     with _refresh_lock(receipt_dir):
         preflight = capture_generation(corpus)
         expected = _ready_record(preflight.receipt())
-        existing = ready_receipt_path(receipt_dir, preflight.generation)
-        if existing.exists() and _read_ready(existing) != expected:
-            raise ValueError("SEMANTIC_RECEIPT_CONFLICT")
+        generation = preflight.generation
+        existing = ready_receipt_path(receipt_dir, generation)
+        if existing.is_symlink() or existing.exists():
+            if _read_ready(existing) != expected:
+                raise ValueError("SEMANTIC_RECEIPT_CONFLICT")
+        del preflight
         result = qualify_generation(
             corpus,
             index,
@@ -209,7 +212,10 @@ def operator_refresh(corpus, receipt_dir, index, execute, *, batch_size=128):
             batch_size=batch_size,
         )
         record = _ready_record(result)
-        created = _publish_ready(receipt_dir, corpus, record)
+        with locked_generation(corpus, "semantic-ready-publish") as current:
+            if _ready_record(current.receipt()) != record:
+                raise ValueError("SOURCE_CHANGED")
+            created = _publish_ready(receipt_dir, corpus, record)
     return {
         "status": "READY",
         "occurrences": result["occurrences"],
@@ -291,12 +297,19 @@ def _execute_from_env():
         from .local_user2 import User2Encoder
 
         model = Path(_env("SESSION_SEARCH_LOCAL_MODEL")).expanduser().resolve(strict=True)
-        service = EmbeddingService(
-            lambda: User2Encoder(model),
-            trace.get_tracer(TELEMETRY_SCOPE),
-            metrics.get_meter(TELEMETRY_SCOPE),
-        )
-        return service.execute
+        service = None
+
+        def execute(payload, *, traceparent=None):
+            nonlocal service
+            if service is None:
+                service = EmbeddingService(
+                    lambda: User2Encoder(model),
+                    trace.get_tracer(TELEMETRY_SCOPE),
+                    metrics.get_meter(TELEMETRY_SCOPE),
+                )
+            return service.execute(payload, traceparent=traceparent)
+
+        return execute
     raise ValueError("EMBEDDING_MODE")
 
 

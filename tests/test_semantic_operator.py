@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import sqlite3
 import stat
+import gc
+import weakref
 import tempfile
 import unittest
 from unittest import mock
@@ -180,6 +182,89 @@ class SemanticOperatorTest(unittest.TestCase):
         self.assertNotIn(seen[0], retry_seen)
         self.assertEqual(len(list(self.receipts.glob('ready-*.json'))), 1)
 
+    def test_broken_symlink_ready_receipt_fails_before_embedding_or_qdrant_mutation(self):
+        plan = capture_generation(self.corpus)
+        directory = _private_dir(self.receipts, self.corpus)
+        path = ready_receipt_path(directory, plan.generation)
+        path.symlink_to(directory / 'missing-target.json')
+
+        with self.assertRaisesRegex(ValueError, 'SEMANTIC_RECEIPT_FILE'):
+            operator_refresh(
+                self.corpus,
+                self.receipts,
+                self.index,
+                self.encode,
+            )
+
+        self.assertEqual(self.transport.points, {})
+        self.assertEqual(self.calls, [])
+
+    def test_preflight_full_text_plan_is_released_before_qualification(self):
+        from session_search import semantic_operator as module
+
+        real_capture = module.capture_generation
+        held = []
+
+        def tracked_capture(corpus):
+            plan = real_capture(corpus)
+            held.append(weakref.ref(plan))
+            return plan
+
+        def qualified(*args, **kwargs):
+            gc.collect()
+            self.assertIsNone(held[0]())
+            plan = real_capture(self.corpus)
+            return {
+                **plan.receipt(),
+                'status': 'READY',
+                'encoded': 0,
+                'reused': len(plan.keys),
+                'batches': 0,
+                'evidence_status': 'UNADJUDICATED',
+            }
+
+        with mock.patch.object(module, 'capture_generation', side_effect=tracked_capture), mock.patch.object(
+            module, 'qualify_generation', side_effect=qualified
+        ):
+            result = operator_refresh(
+                self.corpus,
+                self.receipts,
+                self.index,
+                self.encode,
+            )
+        self.assertEqual(result['status'], 'READY')
+
+    def test_ready_publication_holds_corpus_mutation_lock(self):
+        from session_search import semantic_operator as module
+
+        source = _write_capture(
+            self.root / 'late.zip',
+            'session-late',
+            [_message('late-1', 'late text', 9.0, role='user')],
+            title='Late',
+        )
+        real_publish = module._publish_ready
+        competing = []
+
+        def publish_with_competing_ingest(*args, **kwargs):
+            try:
+                ingest_artifact(source, self.corpus)
+            except RuntimeError as exc:
+                competing.append(str(exc))
+            else:
+                competing.append('MUTATION_SUCCEEDED')
+            return real_publish(*args, **kwargs)
+
+        with mock.patch.object(module, '_publish_ready', side_effect=publish_with_competing_ingest):
+            result = operator_refresh(
+                self.corpus,
+                self.receipts,
+                self.index,
+                self.encode,
+            )
+        self.assertEqual(result['status'], 'READY')
+        self.assertEqual(competing, ['CORPUS_MUTATION_LOCKED'])
+
     def test_conflicting_existing_ready_receipt_is_never_overwritten(self):
         plan = capture_generation(self.corpus)
         directory = _private_dir(self.receipts, self.corpus)
@@ -321,6 +406,7 @@ class SemanticOperatorTest(unittest.TestCase):
             return_value=fake_encoder,
         ) as constructor:
             execute = _execute_from_env()
+            constructor.assert_not_called()
             result = execute({
                 'recipe': capture_generation(self.corpus).receipt()['recipe'],
                 'kind': 'query',
