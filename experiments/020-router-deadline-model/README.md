@@ -362,3 +362,53 @@ Protocol:
 
 No live extended-horizon request, resource provisioning or deadline
 change is claimed by this extension.
+
+### Live synthetic observer calibration (2026-12-02)
+
+The owner authorized a separate Free Neon project for #386. Native CLI
+creation and independent readback succeeded without changing existing
+branches or billing. The laboratory uses PostgreSQL 17, fixed 0.25 CU,
+and the router's aws-us-east-2 region.
+
+The standalone Function in `functions/experiments/late-delivery` performs
+one fixed synthetic pg_sleep query per authenticated POST. No production
+catalog, database, bearer, corpus, or feedback configuration is present.
+An independently generated random lab token is held in a private local
+file; only its SHA-256 digest is configured in the disposable Function.
+An unauthenticated POST returns 401. The three allowed paths perform fixed
+0.1, 7.7 and 8.9 second delays; arbitrary durations and other paths are
+rejected before SQL. Errors are sanitized.
+
+The operator observer measures dispatch through validated response-body
+completion with one monotonic clock. A 5s shadow timer observes the old
+decision without cancelling the request; an independent 15s abort signal
+bounds the observation. No duplicate call is sent at the shadow deadline.
+Like any JS timer, that abort is subject to event-loop scheduling, and the
+observer separately classifies actual elapsed time against 15000ms.
+
+First live run is frozen in `live-synthetic-observed.json`. Both late
+responses were delivered and validated at 7.914s and 9.328s, after the
+5s shadow timer. Independent repeat using the retained observer source
+gave 7.837s and 9.326s. These are actual end-to-end HTTP observations
+of controlled synthetic SQL work, not measurements of the production
+shard tail or the Arcade/ChatGPT budget. They do not prove that a production
+request would behave identically if its deadline were extended.
+
+Reproduction: deploy the directory from a checked-out revision to the
+issue-owned isolated project using native Neon CLI and nodejs24. Supply
+only the SHA-256 of a fresh random lab token via PROBE_TOKEN_SHA256; rely
+on Neon DATABASE_URL injection for this isolated database. Put the token
+in probe.token and the exact native Function get JSON in function.json
+inside a permission-0700 private directory outside Git. Run
+`node functions/experiments/late-delivery/observe.mjs <private-dir>`.
+Keep only numeric/status observations; never retain raw credentials,
+runtime config, or URLs in public receipts. Delete the disposable Function
+and its local token/config after the trial. Preserve the authorized lab
+project for subsequent research; leave its compute eligible for auto-suspend.
+
+The next real-shard experiment requires a supported authenticated operator
+binding to the existing protected serving endpoints. A new project does
+not inherit another project's Function auth environment. Do not copy
+production credentials to the lab to obtain a result. Until that binding
+is independently established, production extended-horizon delivery
+remains UNKNOWN. No production deadline change is authorized by this pilot.
