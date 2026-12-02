@@ -91,7 +91,9 @@ different batching strategy cannot change READY identity.
 READY is published with an atomic no-overwrite hard link and immediate
 readback. An existing receipt must be equivalent as structured data. Loose
 permissions, symlinks, conflicting receipts or an in-corpus receipt directory
-fail before any Qdrant mutation.
+fail before any Qdrant mutation. The generation captured by receipt preflight
+is also passed into qualification; if the source changes before staging begins,
+refresh fails with SOURCE_CHANGED before encoding or Qdrant mutation.
 
 Refresh uses a nonblocking POSIX file lock in the private receipt directory,
 so two operators sharing the canonical configuration cannot concurrently stage
