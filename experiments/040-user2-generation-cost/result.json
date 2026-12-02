@@ -1,0 +1,53 @@
+{
+  "cleanup_verified": true,
+  "collection": "theseus-ss412-user2-generation-040",
+  "first": {
+    "distinct": 130,
+    "embedding_requests": 17,
+    "embedding_texts": 130,
+    "encoded": 130,
+    "occurrences": 130,
+    "reused": 0,
+    "status": "READY",
+    "wall_seconds": 5.278
+  },
+  "inventory_after": [],
+  "inventory_before": [],
+  "model_load_seconds": 6.3,
+  "physical_vectors": 133,
+  "recipe": "deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1",
+  "refresh": {
+    "avoided_embeddings": 130,
+    "avoided_fraction": 0.977444,
+    "distinct": 133,
+    "embedding_requests": 2,
+    "embedding_texts": 3,
+    "encoded": 3,
+    "full_rebuild_embeddings": 133,
+    "occurrences": 135,
+    "reused": 130,
+    "status": "READY",
+    "wall_seconds": 1.121
+  },
+  "replay": {
+    "distinct": 133,
+    "embedding_requests": 0,
+    "embedding_texts": 0,
+    "encoded": 0,
+    "reused": 133,
+    "status": "READY",
+    "wall_seconds": 0.725
+  },
+  "runtime": {
+    "opentelemetry_api": "1.45.3",
+    "python": "3.12.3",
+    "tokenizers": "0.22.1",
+    "torch": "2.8.0+cpu",
+    "transformers": "4.57.1"
+  },
+  "schema": "theseus.session-search.experiment-040.v1",
+  "scroll_pagination_exercised": true,
+  "source_commit": "8e9cf17496ccdd40aab849d62b130bcc8569e697",
+  "synthetic_only": true,
+  "total_experiment_seconds": 14.11
+}
