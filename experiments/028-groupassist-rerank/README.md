@@ -37,9 +37,32 @@ disabled, loopback only. Timings include request/validation and termination
 but not dataset/model download or failed attempts. Source raw data and
 vectors temporary; regenerate to reproduce. No provider inference.
 
-## Nemotron
+## Nemotron Q8 standard CPU runner result
 
-Original research run 46820541420 (source b03096a131256733ff4a86920c906614eb9b5ce2)
-uses standard CPU runner and original context2048. Only aggregate artifact
-allowed; raw scratch removed by runner trap. Status/result tracked in #390.
-No production changes or merge. No model selection from this pilot.
+Run 46820541420 (source b03096a131256733ff4a86920c906614eb9b5ce2) completed
+SUCCESS, artifact 15575069896 ZIP SHA256
+7e5746af3869a82418a4a4073e19d9689d0348ed4c5dc9b206a327b1410093e5.
+Only six aggregate receipt files, exact ZIP/member digests independently
+verified on exe.dev; CJK metrics match Harrier baseline exactly at all k.
+Runner performed offline replay with private vectors before teardown; vectors
+not exported, so external independent vector replay is unavailable.
+
+| k | CJK hits | Nemotron rerank hits | CJK complete | Nemotron complete |
+|---|---:|---:|---:|---:|
+| 5 | 16 | 14 | 5 | 4 |
+| 10 | 18 | 25 | 5 | 5 |
+| 20 | 32 | 32 | 5 | 5 |
+
+At k10 gains five cases, loses two, ties25 against CJK. Text bytes61815
+vs CJK59838 and Harrier50886. 631 embeddings, 35591 input tokens,16
+truncated, sum successful chunk wall897.763s, peak RSS15045864KiB. Four
+CPU threads on Intel Xeon6975P-C, 16.46GB total memory; no swap at before/after
+snapshots. Original ctx2048/4 slots succeeded despite Harrier context issue;
+no rerun needed. Different host, tokenizer, recipe and context settings,
+not controlled throughput or quantization comparison.
+
+Decision: complete bounded pilot, no model selection. At k10 Nemotron
+adds one gold occurrence over Harrier and one complete package, but both
+lose at k5 versus lexical baseline. Shortlist ceiling32/182 dominates
+end-to-end recall. Next compare broader candidate discovery and translated
+reference, not larger reranker alone. No production changes or merge.
