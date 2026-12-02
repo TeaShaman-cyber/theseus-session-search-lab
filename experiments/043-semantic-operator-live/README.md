@@ -26,3 +26,5 @@ The probe uses a uniquely scoped, pre-existing-lab test collection name and
 refuses to proceed if that name already exists. The result is a synthetic
 operator smoke, not an assertion of live-provider source freshness or actual
 cloud billing.
+
+Recheck: after transport and receipt-directory hardening, the same smoke was repeated on f9a23643637f8a8b714491da49cea88ab1e2dee8. See recheck/ for exact source identity, probe and result. The collection inventory again returned to its prior empty state.
