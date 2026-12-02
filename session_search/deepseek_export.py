@@ -62,19 +62,18 @@ def _mapping_root(mapping: dict) -> str:
     return root_id
 
 
-def _validate_mapping_links(mapping: dict, root_id: str) -> None:
-    for node_id, node in mapping.items():
-        if not isinstance(node, dict) or str(node.get("id") or "") != str(node_id):
-            raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: node identity mismatch")
-        if "children" not in node or not isinstance(node.get("children"), list):
-            raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: children must be list")
-        if node_id != root_id and not isinstance(node.get("parent"), str):
-            raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: non-root parent missing")
-        for child_id_raw in node["children"]:
-            child_id = str(child_id_raw)
-            child = mapping.get(child_id)
-            if not isinstance(child, dict) or str(child.get("parent") or "") != str(node_id):
-                raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: broken parent link")
+def _validate_mapping_node(mapping: dict, root_id: str, node_id: str, node: dict) -> None:
+    if not isinstance(node, dict) or str(node.get("id") or "") != str(node_id):
+        raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: node identity mismatch")
+    if "children" not in node or not isinstance(node.get("children"), list):
+        raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: children must be list")
+    if node_id != root_id and not isinstance(node.get("parent"), str):
+        raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: non-root parent missing")
+    for child_id_raw in node["children"]:
+        child_id = str(child_id_raw)
+        child = mapping.get(child_id)
+        if not isinstance(child, dict) or str(child.get("parent") or "") != str(node_id):
+            raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: broken parent link")
 
 
 def _validate_mapping_reachability(mapping: dict, root_id: str) -> None:
@@ -100,7 +99,8 @@ def _validate_mapping_reachability(mapping: dict, root_id: str) -> None:
 
 def _mapping_paths(mapping: dict) -> list[tuple[str, list[dict]]]:
     root_id = _mapping_root(mapping)
-    _validate_mapping_links(mapping, root_id)
+    for node_id, node in mapping.items():
+        _validate_mapping_node(mapping, root_id, node_id, node)
     _validate_mapping_reachability(mapping, root_id)
 
     # Every node is now reachable from the unique root, each edge agrees
