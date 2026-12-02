@@ -173,3 +173,95 @@ production D from these examples. Without a verified Us, retain the
 conservative two-wave budget or shared-horizon policy with explicit
 incompleteness. The model now has eight tests; this refinement does not
 modify production.
+
+## Critical-path interval extension (2026-12-02)
+
+For a complete wave let a_i be the offset from its first dispatch start,
+b_i the matched DB-client span duration, d_i the router dispatch duration,
+and r_i=d_i-b_i the residual. With valid nested duration observations:
+
+    W = max_i(a_i + b_i + r_i)
+    router_elapsed = sum(reachable wave W) + H_router
+
+H_router includes the inter-wave gap and handler work outside wave hulls.
+Start offsets are rounded to whole ms; durations to 0.001ms. The residual
+is not pure network delay; DB-client includes more than SQL execution.
+A separately timed host invocation has an outer residual (wall minus handler),
+not necessarily within the configured Arcade worker budget.
+
+For nonnegative component intervals, the enclosing wave bounds are
+
+    lower = max_i(sum_j lower_ij)
+    upper = max_i(sum_j upper_ij)
+
+Monotonicity proves soundness even with correlations. Bounds are attained
+for a rectangular feasible set by the all-lower/all-upper assignments.
+Additional correlations may narrow the feasible envelope. An unbounded
+upper interval remains unbounded; this is a latent completion envelope,
+not a promise to wait indefinitely under the actual deadline. The observed
+dispatch timeout cannot be interpreted as a completed latency.
+
+The executable model is independent of the runtime implementation.
+`functions/tests/router-critical-path-model.test.mjs` enumerates 6^6 =
+46,656 interval boxes for two shards with three integer components each,
+and 1,000,000 feasible points across those boxes; it also checks invalid
+inputs, censoring, bottleneck switching and observed-wave replay.
+
+`critical-path-observed.json`: sanitized numeric observations from six
+complete router parent requests, seven complete waves, 42 matched
+dispatch/DB-client pairs. Explicit dispatch-span-ID joins; parent request
+grouping, then successive six-shard waves. Every dispatch had error_class
+none; no query, response, private request reference or credential in fixture.
+The source window and trace provenance are recorded in #386. Observed
+handler residuals after summing wave hulls are ~0.8–13.1ms (rounding applies).
+Four bounded negative App controls have host residuals ~4.53–8.03s.
+
+Replay holds all other observed components fixed and removes either b or r.
+These are idealized sensitivity ceilings for that component, not achievable
+speedups or causal estimates (real optimizations can change other costs).
+The critical path may switch shards after a change. In particular, summing
+the largest DB-client and largest residual across different shards
+overestimates the actual parallel wave.
+
+| Wave (fixture request/wave) | Observed W ms | DB removal gain ms | Residual removal gain ms |
+| --- | ---: | ---: | ---: |
+| 1/1 | 902.8 | 119.3 | 710.3 |
+| 2/1 | 519.7 | 38.9 | 418.3 |
+| 2/2 | 1289.6 | 775.6 | 321.2 |
+| 3/1 | 996.2 | 52.7 | 826.8 |
+| 4/1 | 386.2 | 30.4 | 353.8 |
+| 5/1 | 488.8 | 35.0 | 452.8 |
+| 6/1 | 388.8 | 23.9 | 354.9 |
+
+The two-wave positive example shows a real DB-intensive second wave; a
+blanket claim that SQL is always cheap is falsified. For these complete
+warm-path negative controls, the outer residual dominates host wall time.
+These seven waves do not identify the censored tail or a population
+distribution. No new deadline is justified by this small sample.
+
+Repo Search recovered the min-plus formal statement
+`PaperStatements.lemma_36a_min_plus_below` in corpus anthropic-3sum-apsp,
+revision e1a4e6508154ea59f030480661590a9fe3018011, with source and
+ThreeSumApsp dependency context FOUND. It concerns a min-plus matrix product
+lower bound; it is a useful analogous algebra, not a proof of this model.
+The interval formula above follows directly from monotonicity of max and
+addition. No new theorem dependency or Lean certification claimed.
+
+### Outer timing follow-up
+
+Existing Arcade SDK operator route (Cloud Shell #4) successfully reads the
+Tool Executions count, list and per-execution attempt metadata. The earlier
+raw HTTP 403 was route-specific; exact transport cause is unknown. Four
+records in the bounded control interval, ordered chronologically, each had
+one successful attempt; timestamp differences were 2, 1, 1 and 1 seconds
+(second-resolution timestamps). The corresponding host wall measurements
+were 5670, 8421, 5022 and 5958ms. This is chronological matching, not an
+exact cross-system request-ID join. The observations support a substantial
+residual outside the recorded attempt, but cannot distinguish host,
+pre-execution gateway and post-execution transport delays. No retry
+occurred in these four records. See #386 for provenance. No credentials,
+payloads or personal identifiers are included.
+
+The model rejects waves lacking any zero start offset: offsets are defined
+relative to the earliest observed dispatch, not the parent request start.
+An intentionally shifted copy of the witness now fails validation.
