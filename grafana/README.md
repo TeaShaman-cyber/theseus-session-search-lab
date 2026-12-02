@@ -36,3 +36,50 @@ python3 -m unittest discover -s tests -p test_grafana_dashboard_contract.py
 These are verification operations, **not** permission to run a real `resources push`. A live change requires an explicitly reviewed diff, normal repository change control, and post-deployment dashboard readback. Before any future refresh, inspect the live dashboard and compare its `spec` to this file; Grafana UI edits must not silently overwrite Git (or vice versa).
 
 Acceptance snapshot 2026-11-01: server validation passed, dry-run passed, all nine panels and both datasource families preserved, resource spec equality verified against the direct live export. No dashboard mutation or alert creation was performed.
+
+
+## Neon management telemetry (native pull, #386)
+
+Grafana Cloud Infinity datasource `theseus-neon-monitoring` uses its
+protected bearer-token field and allowed host `https://console.neon.tech`.
+The credential belongs to the dedicated Session Search organization; it is
+not a read-only credential. All configured monitoring queries are fixed
+HTTPS GETs; this is a query convention, not a credential-level permission.
+Do not export secure fields, copy credentials into Git or use this
+datasource for unrelated queries. The existing candidate dashboard is unchanged.
+
+`neon-management-recording-rules.json` captures the desired isolated group
+`theseus-neon-monitoring` (18 rules, interval 180 seconds). Bind the current
+Theseus Grafana folder UID and Grafana organization ID at deployment, not in
+the manifest. Read back the live group before any PUT; only update this
+dedicated group. The approved operator CLI/API uses its existing OAuth
+profile, but the collection path runs solely in Grafana Cloud:
+
+    Neon Management API -> Infinity backend JQ -> recording rules -> Mimir
+
+No SQL connections, new compute wakeups, extra VM service, or notifications
+are requested by these rules. The independent daytime SQL heartbeat remains.
+
+Metrics have only the fixed shard_id and source labels:
+
+- `theseus_neon_compute_active`: 1 active, 0 idle; unrecognized states map
+  to null, not zero. Scrape failures are missing observations.
+- `theseus_neon_compute_usage_seconds`: monthly project CU-seconds
+  (divide by 3600 for CU-hours). A usage snapshot is not an event counter
+  guaranteed monotonic across billing periods.
+- `theseus_neon_active_time_seconds`: monthly project active seconds.
+
+Project usage fields can lag the actual endpoint state. Sampling at three
+minutes does not identify every transition or exact cold-start duration;
+correlate with Neon operations and Tempo. These are control-plane samples,
+not SQL execution latency or instantaneous CPU/RAM. At 18 rules and a
+three-minute interval the nominal request volume is 8,640 GETs/day and
+18 distinct series; verify actual evaluations and retention independently.
+
+Deployment: load the manifest, bind folderUid on the group and folderUID
+and orgID on each rule, then PUT only its dedicated group through
+`gcx api /api/v1/provisioning/folder/<folderUid>/rule-groups/theseus-neon-monitoring -X PUT -d @-`.
+Verify GET of the same group, per-rule evaluation health, and the exact six
+shard labels for each metric in Mimir. Do not copy any bearer credential.
+Rollback by pausing only these rules or removing only this dedicated group
+after checking the UID set. Do not revoke unrelated keys.
