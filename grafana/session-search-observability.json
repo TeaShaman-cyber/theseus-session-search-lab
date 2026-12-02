@@ -240,7 +240,7 @@
     {
       "id": 5,
       "title": "Router MCP latency p50/p95",
-      "description": "Observed serving environment issue137-candidate; sparse traces are not a population SLA.",
+      "description": "Observed issue137-candidate traces; separate TraceQL p50 and p95 queries. Sparse 3s metric buckets may be zero where no spans were observed; this is not a population SLA.",
       "type": "timeseries",
       "datasource": {
         "type": "tempo",
@@ -259,7 +259,18 @@
             "uid": "grafanacloud-traces"
           },
           "refId": "A",
-          "query": "{resource.service.name=\"session-search-router\" && resource.deployment.environment.name=\"issue137-candidate\" && name=\"session_search.mcp\"} | quantile_over_time(duration, .5, .95)",
+          "query": "{resource.service.name=\"session-search-router\" && resource.deployment.environment.name=\"issue137-candidate\" && name=\"session_search.mcp\"} | quantile_over_time(duration, 0.5)",
+          "queryType": "traceql",
+          "metricsQueryType": "range",
+          "tableType": "traces"
+        },
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "grafanacloud-traces"
+          },
+          "refId": "B",
+          "query": "{resource.service.name=\"session-search-router\" && resource.deployment.environment.name=\"issue137-candidate\" && name=\"session_search.mcp\"} | quantile_over_time(duration, 0.95)",
           "queryType": "traceql",
           "metricsQueryType": "range",
           "tableType": "traces"

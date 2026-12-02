@@ -123,3 +123,13 @@ not zero or proof of service health. Apply the reviewed dashboard to the
 Theseus folder, with overwrite limited to its exact UID; read back the
 panels and queries. Rule group is separate and must be independently
 verified after first evaluation. No new VM service.
+
+
+### Tempo metrics query contract
+
+TraceQL `quantile_over_time(field, quantile)` accepts exactly one quantile per
+query. The unified router MCP latency panel uses two separate targets for p50
+and p95; each was executed against the observed candidate trace window. Tempo
+metrics emit 3-second buckets in this environment, and zero buckets can mean
+no matching spans rather than a measured zero-duration request. Interpret the
+chart with the span count and sparse sample caveat; it is not a population SLA.
