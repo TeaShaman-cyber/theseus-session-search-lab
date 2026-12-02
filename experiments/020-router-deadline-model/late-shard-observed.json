@@ -1,0 +1,11 @@
+{
+  "window": "2026-11-30T00:00:00Z..2026-12-02T13:43:00Z",
+  "nominalDeadlineMs": 5000,
+  "witnesses": [
+    {"shard": "xai-0001", "dispatchMs": 5004.010, "dbMs": 7735.604, "handlerMs": 7739.383, "serverResult": "FOUND"},
+    {"shard": "deepseek-0001", "dispatchMs": 5002.802, "dbMs": 4735.008, "handlerMs": 4738.477, "serverResult": "NO_SIGNAL"},
+    {"shard": "gemini-0001", "dispatchMs": 5003.307, "dbMs": 4882.226, "handlerMs": 4885.852, "serverResult": "NO_SIGNAL"},
+    {"shard": "xai-0001", "dispatchMs": 5003.839, "dbMs": 8885.595, "handlerMs": 8889.228, "serverResult": "NO_SIGNAL"},
+    {"shard": "chatgpt-0001", "dispatchMs": 5001.308, "dbMs": null, "handlerMs": null, "serverResult": null}
+  ]
+}
