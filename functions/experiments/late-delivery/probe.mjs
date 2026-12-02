@@ -2,9 +2,12 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 const cases = new Map([['/fast', 0.1], ['/late', 7.7], ['/tail', 8.9]]);
 
-export function makeProbe({ digest, sleep }) {
+export function makeProbe({ revision, digest, sleep }) {
   if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) {
     throw Error('PROBE_AUTH_NOT_CONFIGURED');
+  }
+  if (typeof revision !== 'string' || !/^[a-f0-9]{64}$/.test(revision)) {
+    throw Error('PROBE_REVISION_NOT_CONFIGURED');
   }
   const expected = Buffer.from(digest, 'hex');
   return async request => {
@@ -21,7 +24,7 @@ export function makeProbe({ digest, sleep }) {
     try {
       await sleep(delaySeconds);
       return Response.json({
-        case: path.slice(1), delaySeconds,
+        revision, case: path.slice(1), delaySeconds,
         sqlClientMs: performance.now() - start, result: 'SYNTHETIC_COMPLETE',
       });
     } catch {

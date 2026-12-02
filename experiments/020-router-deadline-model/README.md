@@ -388,19 +388,23 @@ observer separately classifies actual elapsed time against 15000ms.
 
 First live run is frozen in `live-synthetic-observed.json`. Both late
 responses were delivered and validated at 7.914s and 9.328s, after the
-5s shadow timer. Independent repeat using the retained observer source
-gave 7.837s and 9.326s. These are actual end-to-end HTTP observations
+5s shadow timer. The frozen corrected replay records 7.834s and 9.341s. These are actual end-to-end HTTP observations
 of controlled synthetic SQL work, not measurements of the production
 shard tail or the Arcade/ChatGPT budget. They do not prove that a production
 request would behave identically if its deadline were extended.
 
 Reproduction: deploy the directory from a checked-out revision to the
 issue-owned isolated project using native Neon CLI and nodejs24. Supply
-only the SHA-256 of a fresh random lab token via PROBE_TOKEN_SHA256; rely
+only the SHA-256 of a fresh 32-byte random token encoded as 64 lowercase
+hex characters (Python secrets.token_hex(32)) via PROBE_TOKEN_SHA256; rely
 on Neon DATABASE_URL injection for this isolated database. Supply the
 exact independently verified lab invocation URL via SS386_LAB_URL and
 the lab token via SS386_LAB_TOKEN in the private operator process
-environment; neither belongs in Git or command output. Run
+environment; neither belongs in Git or command output. Bind each deployment
+with a fresh 64-character hexadecimal nonce via PROBE_REVISION and provide
+the same expected value via SS386_LAB_REVISION. Reject stale bindings.
+Record the source-tree digest, deployment readback and nonce in the
+non-secret observation receipt. Run
 `node functions/experiments/late-delivery/observe.mjs`.
 No arbitrary local file reads, redirects, or retries. Keep only numeric
 and status observations; delete the disposable Function and local
@@ -414,10 +418,14 @@ time. A matching observation-horizon abort is CENSORED, with elapsed time
 but no invented delivery time. Other failures remain distinct. The first
 frozen receipt predates these extra fields; its two late cases explicitly
 recorded the shadow callback firing, so their classifications agree.
-Five deterministic observer tests cover these boundary cases. The corrected observer also
+Six deterministic observer tests cover these boundary cases. The corrected observer also
 completed a fresh live run (see live-synthetic-replay.json); all three
 responses were valid, and the two delayed cases were both shadow and
-strict TIMEOUT but COMPLETE within the observation horizon.
+strict TIMEOUT but COMPLETE within the observation horizon. The subsequent bound
+calibration (live-synthetic-bound.json) verifies the deployment nonce
+and freezes the exact source file digests, deployment ID and timing
+observations: 1.107s, 7.840s and 9.310s. The stale-binding regression
+test rejects the same valid-looking payload from another deployment.
 
 The next real-shard experiment requires a supported authenticated operator
 binding to the existing protected serving endpoints. A new project does

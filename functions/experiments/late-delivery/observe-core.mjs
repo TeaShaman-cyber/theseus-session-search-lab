@@ -1,8 +1,9 @@
 // The shadow timer models callback ordering, not a hard wall-clock cutoff.
 export async function observeCase(name, delay, {
-  request, now = () => performance.now(), schedule = setTimeout,
+  revision, request, now = () => performance.now(), schedule = setTimeout,
   cancel = clearTimeout, makeSignal = () => AbortSignal.timeout(15000),
 }) {
+  if (typeof revision !== 'string' || !/^[a-f0-9]{64}$/.test(revision)) throw Error('INVALID_REVISION');
   const start = now();
   let shadow = null;
   let body = null;
@@ -12,7 +13,7 @@ export async function observeCase(name, delay, {
   try {
     const value = await request(signal);
     if (value?.result === 'SYNTHETIC_COMPLETE' && value.case === name
-        && value.delaySeconds === delay && Number.isFinite(value.sqlClientMs)
+        && value.revision === revision && value.delaySeconds === delay && Number.isFinite(value.sqlClientMs)
         && value.sqlClientMs >= 0) {
       body = value;
       outcome = 'COMPLETE';
