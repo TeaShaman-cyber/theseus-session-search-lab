@@ -31,6 +31,8 @@ PROTECTED_EXACT = {
     'session_search/reconciliation.py',
     'session_search/neon_materializer.py',
     'session_search/refresh_plan.py',
+    'session_search/semantic_operator.py',
+    'session_search/semantic_transport.py',
 }
 
 

@@ -1,0 +1,206 @@
+"""Bounded HTTP transports for qualified semantic generation operations."""
+from __future__ import annotations
+
+import json
+import re
+import struct
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from .embedding_service import checked_batch
+from .local_semantic import RECIPE, require, vector_blob
+from .strict_json import StrictJsonError, loads_strict
+
+
+MAX_HTTP_BODY = 4_000_000
+MAX_HTTP_RESPONSE = 4_000_000
+TRACEPARENT = re.compile(r"00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}")
+COLLECTION_PATH = re.compile(r"/collections/[A-Za-z0-9][A-Za-z0-9._-]{0,254}")
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def _read_json(response, code):
+    raw = response.read(MAX_HTTP_RESPONSE + 1)
+    if len(raw) > MAX_HTTP_RESPONSE:
+        raise RuntimeError(code + "_RESPONSE_LIMIT")
+    try:
+        text = raw.decode("utf-8")
+        return loads_strict(text)
+    except (UnicodeDecodeError, StrictJsonError):
+        raise RuntimeError(code + "_RESPONSE") from None
+
+
+def _endpoint(value, expected_path, code, *, allow_loopback_http=False):
+    if not isinstance(value, str) or len(value) > 2048:
+        raise ValueError(code)
+    parts = urlsplit(value)
+    secure = parts.scheme == "https"
+    loopback = (
+        allow_loopback_http
+        and parts.scheme == "http"
+        and parts.hostname in ("127.0.0.1", "::1")
+    )
+    if (
+        not (secure or loopback)
+        or not parts.hostname
+        or parts.username is not None
+        or parts.password is not None
+        or parts.query
+        or parts.fragment
+        or parts.path != expected_path
+    ):
+        raise ValueError(code)
+    return value
+
+
+def _relative_qdrant_path(value):
+    if not isinstance(value, str) or len(value) > 1024:
+        raise ValueError("QDRANT_PATH")
+    if value == "":
+        return value
+    parts = urlsplit(value)
+    if (
+        not value.startswith("/")
+        or value.startswith("//")
+        or parts.scheme
+        or parts.netloc
+        or parts.fragment
+        or any(part == ".." for part in parts.path.split("/"))
+        or any(ord(char) < 32 for char in value)
+    ):
+        raise ValueError("QDRANT_PATH")
+    return value
+
+
+def _wire_json(value, code):
+    try:
+        raw = json.dumps(
+            value,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError):
+        raise ValueError(code) from None
+    if len(raw) > MAX_HTTP_BODY:
+        raise ValueError(code + "_LIMIT")
+    return raw
+
+
+class QdrantHTTPTransport:
+    """One pre-existing collection; no collection lifecycle or redirect authority."""
+
+    def __init__(self, collection_url, *, api_key=None, opener=None, timeout=30):
+        if not isinstance(collection_url, str):
+            raise ValueError("QDRANT_URL")
+        normalized = collection_url[:-1] if collection_url.endswith("/") else collection_url
+        parts = urlsplit(normalized)
+        if not COLLECTION_PATH.fullmatch(parts.path):
+            raise ValueError("QDRANT_URL")
+        self.base = _endpoint(normalized, parts.path, "QDRANT_URL")
+        if api_key is not None:
+            if not isinstance(api_key, str) or not re.fullmatch(r"[!-~]{1,512}", api_key):
+                raise ValueError("QDRANT_API_KEY")
+        if type(timeout) not in (int, float) or not 1 <= timeout <= 120:
+            raise ValueError("HTTP_TIMEOUT")
+        self._api_key = api_key
+        self._opener = opener or build_opener(_NoRedirect())
+        self._timeout = timeout
+
+    def __call__(self, method, path, body):
+        if method not in ("GET", "POST", "PUT", "DELETE"):
+            raise ValueError("QDRANT_METHOD")
+        path = _relative_qdrant_path(path)
+        if method in ("GET", "DELETE") and body is not None:
+            raise ValueError("QDRANT_BODY")
+        if method in ("POST", "PUT") and not isinstance(body, dict):
+            raise ValueError("QDRANT_BODY")
+        raw = None if body is None else _wire_json(body, "QDRANT_BODY")
+        headers = {}
+        if raw is not None:
+            headers["Content-Type"] = "application/json"
+        if self._api_key is not None:
+            headers["api-key"] = self._api_key
+        request = Request(self.base + path, data=raw, method=method, headers=headers)
+        try:
+            with self._opener.open(request, timeout=self._timeout) as response:
+                payload = _read_json(response, "QDRANT_HTTP")
+        except HTTPError as exc:
+            raise RuntimeError(f"QDRANT_HTTP_{exc.code}") from None
+        except (URLError, OSError, TimeoutError):
+            raise RuntimeError("QDRANT_HTTP_TRANSPORT") from None
+        if not isinstance(payload, dict) or payload.get("status") != "ok" or "result" not in payload:
+            raise RuntimeError("QDRANT_HTTP_RESPONSE")
+        return payload["result"]
+
+
+def _traceparent(value):
+    if value is None:
+        return None
+    if not isinstance(value, str) or not TRACEPARENT.fullmatch(value):
+        raise ValueError("TRACEPARENT_INVALID")
+    trace_id = value[3:35]
+    span_id = value[36:52]
+    if trace_id == "0" * 32 or span_id == "0" * 16:
+        raise ValueError("TRACEPARENT_INVALID")
+    return value
+
+
+def _canonical_response(payload, expected_count):
+    if not isinstance(payload, dict) or set(payload) != {"recipe", "vectors"}:
+        raise ValueError("ENCODER_RESPONSE")
+    if payload["recipe"] != RECIPE:
+        raise ValueError("RECIPE_MISMATCH")
+    vectors = payload["vectors"]
+    if not isinstance(vectors, list) or len(vectors) != expected_count:
+        raise ValueError("VECTOR_ROSTER")
+    canonical = []
+    for vector in vectors:
+        raw = vector_blob(vector)
+        canonical.append(list(struct.unpack("<384f", raw)))
+    return {"recipe": RECIPE, "vectors": canonical}
+
+
+class EmbeddingHTTPClient:
+    """Fixed embedding route; bearer credential is deployment/operator configuration."""
+
+    def __init__(self, endpoint, token, *, opener=None, timeout=30):
+        self.endpoint = _endpoint(
+            endpoint,
+            "/v1/embeddings",
+            "EMBEDDING_URL",
+            allow_loopback_http=True,
+        )
+        if not isinstance(token, str) or not re.fullmatch(r"[!-~]{32,256}", token):
+            raise ValueError("EMBEDDING_TOKEN")
+        if type(timeout) not in (int, float) or not 1 <= timeout <= 120:
+            raise ValueError("HTTP_TIMEOUT")
+        self._token = token
+        self._opener = opener or build_opener(_NoRedirect())
+        self._timeout = timeout
+
+    def execute(self, payload, *, traceparent=None):
+        _, texts = checked_batch(payload)
+        traceparent = _traceparent(traceparent)
+        raw = _wire_json(payload, "EMBEDDING_BODY")
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + self._token,
+        }
+        if traceparent is not None:
+            headers["traceparent"] = traceparent
+        request = Request(self.endpoint, data=raw, method="POST", headers=headers)
+        try:
+            with self._opener.open(request, timeout=self._timeout) as response:
+                result = _read_json(response, "EMBEDDING_HTTP")
+        except HTTPError as exc:
+            raise RuntimeError(f"EMBEDDING_HTTP_{exc.code}") from None
+        except (URLError, OSError, TimeoutError):
+            raise RuntimeError("EMBEDDING_HTTP_TRANSPORT") from None
+        return _canonical_response(result, len(texts))

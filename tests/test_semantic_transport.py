@@ -1,0 +1,194 @@
+import io
+import json
+import unittest
+from urllib.error import HTTPError, URLError
+
+from session_search.local_semantic import RECIPE
+from session_search.semantic_transport import EmbeddingHTTPClient, QdrantHTTPTransport
+
+
+class FakeResponse:
+    def __init__(self, payload, status=200):
+        self.payload = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+        self.status = status
+
+    def read(self, size=-1):
+        return self.payload if size < 0 else self.payload[:size]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class FakeOpener:
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.calls = []
+
+    def open(self, request, timeout):
+        self.calls.append((request, timeout))
+        reply = self.replies.pop(0)
+        if isinstance(reply, BaseException):
+            raise reply
+        return reply
+
+
+def vector():
+    return [1.0] + [0.0] * 383
+
+
+class SemanticTransportTest(unittest.TestCase):
+    def test_qdrant_transport_binds_collection_and_optional_secret_header(self):
+        opener = FakeOpener([
+            FakeResponse({'status': 'ok', 'result': {'config': 'synthetic'}}),
+            FakeResponse({'status': 'ok', 'result': {'status': 'completed'}}),
+        ])
+        transport = QdrantHTTPTransport(
+            'https://qdrant.example/collections/demo',
+            api_key='secret-qdrant-key',
+            opener=opener,
+            timeout=7,
+        )
+        self.assertEqual(transport('GET', '', None), {'config': 'synthetic'})
+        self.assertEqual(
+            transport('PUT', '/points?wait=true', {'points': []}),
+            {'status': 'completed'},
+        )
+        first, second = [call[0] for call in opener.calls]
+        self.assertEqual(first.full_url, 'https://qdrant.example/collections/demo')
+        self.assertEqual(first.get_method(), 'GET')
+        self.assertEqual(second.full_url, 'https://qdrant.example/collections/demo/points?wait=true')
+        self.assertEqual(second.get_method(), 'PUT')
+        self.assertEqual(second.headers['Api-key'], 'secret-qdrant-key')
+        self.assertEqual(json.loads(second.data), {'points': []})
+        self.assertEqual([call[1] for call in opener.calls], [7, 7])
+
+    def test_qdrant_transport_rejects_unscoped_or_unsafe_endpoint_and_path(self):
+        bad = [
+            'http://qdrant.example/collections/demo',
+            'https://user:pass@qdrant.example/collections/demo',
+            'https://qdrant.example/collections/demo?x=1',
+            'https://qdrant.example/',
+            'https://qdrant.example/collections/demo/extra',
+        ]
+        for value in bad:
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'QDRANT_URL'):
+                QdrantHTTPTransport(value)
+        transport = QdrantHTTPTransport(
+            'https://qdrant.example/collections/demo',
+            opener=FakeOpener([]),
+        )
+        for path in ('../other', '//evil.example/x', '/../../x', '/x#fragment'):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'QDRANT_PATH'):
+                transport('GET', path, None)
+
+    def test_qdrant_failures_are_sanitized_and_never_echo_body_or_secret(self):
+        secret = 'never-print-this-qdrant-secret'
+        error = HTTPError(
+            'https://qdrant.example/collections/demo',
+            403,
+            'forbidden',
+            {},
+            io.BytesIO((secret + ' server detail').encode()),
+        )
+        transport = QdrantHTTPTransport(
+            'https://qdrant.example/collections/demo',
+            api_key=secret,
+            opener=FakeOpener([error]),
+        )
+        with self.assertRaisesRegex(RuntimeError, '^QDRANT_HTTP_403$') as caught:
+            transport('GET', '', None)
+        self.assertNotIn(secret, str(caught.exception))
+
+    def test_embedding_client_posts_fixed_contract_with_bearer_and_traceparent(self):
+        token = 't' * 40
+        opener = FakeOpener([
+            FakeResponse({'recipe': RECIPE, 'vectors': [vector(), vector()]})
+        ])
+        client = EmbeddingHTTPClient(
+            'https://embed.example/v1/embeddings',
+            token,
+            opener=opener,
+            timeout=9,
+        )
+        payload = {'recipe': RECIPE, 'kind': 'document', 'texts': ['a', 'b']}
+        result = client.execute(
+            payload,
+            traceparent='00-' + 'a' * 32 + '-' + 'b' * 16 + '-01',
+        )
+        self.assertEqual(result, {'recipe': RECIPE, 'vectors': [vector(), vector()]})
+        request, timeout = opener.calls[0]
+        self.assertEqual(timeout, 9)
+        self.assertEqual(request.full_url, 'https://embed.example/v1/embeddings')
+        self.assertEqual(request.get_method(), 'POST')
+        self.assertEqual(request.headers['Authorization'], 'Bearer ' + token)
+        self.assertEqual(request.headers['Content-type'], 'application/json')
+        self.assertEqual(
+            request.headers['Traceparent'],
+            '00-' + 'a' * 32 + '-' + 'b' * 16 + '-01',
+        )
+        self.assertEqual(json.loads(request.data), payload)
+
+    def test_embedding_client_validates_response_and_sanitizes_remote_failures(self):
+        token = 'z' * 40
+        malformed = FakeOpener([
+            FakeResponse({'recipe': RECIPE, 'vectors': [[0.0] * 384]})
+        ])
+        client = EmbeddingHTTPClient(
+            'https://embed.example/v1/embeddings', token, opener=malformed
+        )
+        with self.assertRaisesRegex(ValueError, 'VECTOR_ROSTER'):
+            client.execute({'recipe': RECIPE, 'kind': 'query', 'texts': ['a', 'b']})
+
+        remote_secret = token + '-remote-body'
+        error = HTTPError(
+            'https://embed.example/v1/embeddings',
+            401,
+            'unauthorized',
+            {},
+            io.BytesIO(remote_secret.encode()),
+        )
+        client = EmbeddingHTTPClient(
+            'https://embed.example/v1/embeddings',
+            token,
+            opener=FakeOpener([error]),
+        )
+        with self.assertRaisesRegex(RuntimeError, '^EMBEDDING_HTTP_401$') as caught:
+            client.execute({'recipe': RECIPE, 'kind': 'query', 'texts': ['a']})
+        self.assertNotIn(token, str(caught.exception))
+
+    def test_embedding_client_allows_plain_http_only_on_numeric_loopback(self):
+        client = EmbeddingHTTPClient(
+            'http://127.0.0.1:18080/v1/embeddings',
+            'x' * 40,
+            opener=FakeOpener([FakeResponse({'recipe': RECIPE, 'vectors': [vector()]})]),
+        )
+        result = client.execute({'recipe': RECIPE, 'kind': 'query', 'texts': ['a']})
+        self.assertEqual(len(result['vectors']), 1)
+        with self.assertRaisesRegex(ValueError, 'EMBEDDING_URL'):
+            EmbeddingHTTPClient('http://localhost:18080/v1/embeddings', 'x' * 40)
+
+    def test_embedding_endpoint_token_and_traceparent_are_bounded(self):
+        with self.assertRaisesRegex(ValueError, 'EMBEDDING_URL'):
+            EmbeddingHTTPClient('http://embed.example/v1/embeddings', 'x' * 40)
+        with self.assertRaisesRegex(ValueError, 'EMBEDDING_URL'):
+            EmbeddingHTTPClient('https://embed.example/other', 'x' * 40)
+        with self.assertRaisesRegex(ValueError, 'EMBEDDING_TOKEN'):
+            EmbeddingHTTPClient('https://embed.example/v1/embeddings', 'short')
+
+        client = EmbeddingHTTPClient(
+            'https://embed.example/v1/embeddings',
+            'x' * 40,
+            opener=FakeOpener([]),
+        )
+        with self.assertRaisesRegex(ValueError, 'TRACEPARENT_INVALID'):
+            client.execute(
+                {'recipe': RECIPE, 'kind': 'query', 'texts': ['a']},
+                traceparent='bad\r\nheader',
+            )
+
+
+if __name__ == '__main__':
+    unittest.main()

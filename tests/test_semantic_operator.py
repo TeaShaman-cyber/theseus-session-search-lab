@@ -1,0 +1,300 @@
+import contextlib
+import io
+import contextlib
+import io
+import json
+import os
+from pathlib import Path
+import sqlite3
+import stat
+import tempfile
+import unittest
+from unittest import mock
+
+from opentelemetry.metrics import NoOpMeterProvider
+from opentelemetry.trace import NoOpTracerProvider
+
+from session_search.corpus_store import ingest_artifact
+from session_search.qdrant_index import QdrantIndex
+from session_search.semantic_generation import capture_generation
+from session_search.semantic_operator import (
+    _execute_from_env,
+    _private_dir,
+    _refresh_lock,
+    capture_status,
+    main,
+    operator_refresh,
+    operator_status,
+    ready_receipt_path,
+)
+from test_corpus_store import _message, _write_capture
+from test_qdrant_index import FakeCollection, basis
+
+
+class SemanticOperatorTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.corpus = self.root / 'corpus'
+        self.receipts = self.root / 'private-receipts'
+        source = _write_capture(
+            self.root / 'one.zip',
+            'session-a',
+            [
+                _message('m1', 'alpha', 1.0, role='user'),
+                _message('m2', 'beta', 2.0, role='assistant'),
+                _message('m3', 'alpha', 3.0, role='user'),
+            ],
+            title='Synthetic',
+        )
+        ingest_artifact(source, self.corpus)
+        self.transport = FakeCollection()
+        self.index = QdrantIndex(
+            self.transport,
+            NoOpTracerProvider().get_tracer('test'),
+            NoOpMeterProvider().get_meter('test'),
+        )
+        self.calls = []
+
+    def encode(self, request, *, traceparent=None):
+        self.calls.append(request)
+        mapping = {'alpha': basis(0), 'beta': basis(1)}
+        return {
+            'recipe': request['recipe'],
+            'vectors': [mapping[text] for text in request['texts']],
+        }
+
+    def test_capture_status_is_aggregate_only(self):
+        result = capture_status(self.corpus)
+        self.assertEqual(
+            result,
+            {
+                'status': 'CAPTURED',
+                'occurrences': 3,
+                'distinct': 2,
+                'verification_level': 'projection_consistency',
+                'currentness': 'UNKNOWN_WITHOUT_SOURCE_WATERMARK',
+            },
+        )
+        serialized = json.dumps(result, sort_keys=True)
+        self.assertNotIn('alpha', serialized)
+        self.assertNotIn('session-a', serialized)
+        self.assertNotRegex(serialized, r'[0-9a-f]{64}')
+
+    def test_refresh_publishes_private_immutable_ready_receipt_and_replay_is_idempotent(self):
+        first = operator_refresh(
+            self.corpus,
+            self.receipts,
+            self.index,
+            self.encode,
+            batch_size=1,
+        )
+        self.assertEqual(
+            {key: first[key] for key in ('status', 'occurrences', 'distinct', 'encoded', 'reused')},
+            {'status': 'READY', 'occurrences': 3, 'distinct': 2, 'encoded': 2, 'reused': 0},
+        )
+        self.assertTrue(first['receipt_created'])
+        self.assertEqual(stat.S_IMODE(self.receipts.stat().st_mode), 0o700)
+        files = list(self.receipts.glob('ready-*.json'))
+        self.assertEqual(len(files), 1)
+        self.assertEqual(stat.S_IMODE(files[0].stat().st_mode), 0o600)
+        private = json.loads(files[0].read_text())
+        self.assertEqual(private['status'], 'READY')
+        self.assertRegex(private['generation'], r'^[0-9a-f]{64}$')
+        self.assertNotIn('encoded', private)
+        self.assertNotIn('batches', private)
+
+        second = operator_refresh(
+            self.corpus,
+            self.receipts,
+            self.index,
+            self.encode,
+            batch_size=2,
+        )
+        self.assertFalse(second['receipt_created'])
+        self.assertEqual((second['encoded'], second['reused']), (0, 2))
+        self.assertEqual(len(list(self.receipts.glob('ready-*.json'))), 1)
+
+    def test_status_requires_current_receipt_and_exact_qdrant_membership(self):
+        missing = operator_status(self.corpus, self.receipts, self.index)
+        self.assertEqual(missing['status'], 'UNREADY')
+        self.assertEqual(missing['reason'], 'READY_RECEIPT_MISSING')
+        self.assertFalse(self.receipts.exists())
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        ready = operator_status(self.corpus, self.receipts, self.index)
+        self.assertEqual(ready['status'], 'READY')
+        self.assertEqual((ready['occurrences'], ready['distinct']), (3, 2))
+
+        plan = capture_generation(self.corpus)
+        stale = 'f' * 64
+        self.index.store({stale: basis(2)})
+        self.index.attach([stale], plan.generation)
+        blocked = operator_status(self.corpus, self.receipts, self.index)
+        self.assertEqual(blocked['status'], 'UNREADY')
+        self.assertEqual(blocked['reason'], 'MEMBERSHIP_MISMATCH')
+
+    def test_status_fails_closed_if_source_changes_during_membership_readback(self):
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+
+        class ChangingIndex:
+            def __init__(inner_self, delegate, corpus):
+                inner_self.delegate = delegate
+                inner_self.corpus = corpus
+                inner_self.changed = False
+
+            def members(inner_self, generation):
+                rows = inner_self.delegate.members(generation)
+                if not inner_self.changed:
+                    inner_self.changed = True
+                    with sqlite3.connect(inner_self.corpus / 'corpus.sqlite3') as db:
+                        db.execute(
+                            'UPDATE sessions SET title=? WHERE session_id=?',
+                            ('changed during status', 'session-a'),
+                        )
+                        db.commit()
+                return rows
+
+        result = operator_status(
+            self.corpus,
+            self.receipts,
+            ChangingIndex(self.index, self.corpus),
+        )
+        self.assertEqual(result['status'], 'UNREADY')
+        self.assertEqual(result['reason'], 'SOURCE_CHANGED')
+
+    def test_source_remap_requires_new_receipt_but_reuses_vectors(self):
+        first = operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        calls = len(self.calls)
+        with sqlite3.connect(self.corpus / 'corpus.sqlite3') as db:
+            db.execute(
+                'UPDATE sessions SET title=?, coverage_state=?, coverage_reason=? WHERE session_id=?',
+                ('remapped', 'PARTIAL', 'synthetic remap', 'session-a'),
+            )
+            db.commit()
+        self.assertEqual(operator_status(self.corpus, self.receipts, self.index)['status'], 'UNREADY')
+        second = operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        self.assertEqual((second['encoded'], second['reused']), (0, 2))
+        self.assertEqual(len(self.calls), calls)
+        self.assertEqual(len(list(self.receipts.glob('ready-*.json'))), 2)
+        self.assertNotEqual(first['receipt_created'], False)
+
+    def test_receipt_directory_must_be_private_and_outside_corpus(self):
+        bad = self.corpus / 'receipts' / 'semantic'
+        with self.assertRaisesRegex(ValueError, 'SEMANTIC_RECEIPT_LOCATION'):
+            operator_refresh(self.corpus, bad, self.index, self.encode)
+        self.assertEqual(self.transport.points, {})
+
+        self.receipts.mkdir(mode=0o755)
+        with self.assertRaisesRegex(ValueError, 'SEMANTIC_RECEIPT_NOT_PRIVATE'):
+            operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        self.assertEqual(self.transport.points, {})
+
+    def test_refresh_lock_is_nonblocking_and_private(self):
+        directory = _private_dir(self.receipts, self.corpus)
+        with _refresh_lock(directory):
+            with self.assertRaisesRegex(ValueError, 'SEMANTIC_REFRESH_LOCKED'):
+                with _refresh_lock(directory):
+                    pass
+        lock = directory / '.refresh.lock'
+        self.assertEqual(stat.S_IMODE(lock.stat().st_mode), 0o600)
+
+    def test_cli_capture_stdout_is_safe_aggregate(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            rc = main(['--corpus', str(self.corpus), 'capture'])
+        self.assertEqual(rc, 0)
+        self.assertEqual(stderr.getvalue(), '')
+        value = json.loads(stdout.getvalue())
+        self.assertEqual(value['status'], 'CAPTURED')
+        self.assertNotIn('alpha', stdout.getvalue())
+        self.assertNotIn('session-a', stdout.getvalue())
+        self.assertNotRegex(stdout.getvalue(), r'[0-9a-f]{64}')
+
+    def test_local_embedding_mode_uses_trusted_model_env_without_cli_secret(self):
+        model = self.root / 'model'
+        model.mkdir()
+        fake_encoder = mock.Mock()
+        fake_encoder.encode.return_value = [basis(0)]
+        with mock.patch.dict(
+            os.environ,
+            {
+                'SESSION_SEARCH_EMBEDDING_MODE': 'local',
+                'SESSION_SEARCH_LOCAL_MODEL': str(model),
+            },
+            clear=False,
+        ), mock.patch(
+            'session_search.local_user2.User2Encoder',
+            return_value=fake_encoder,
+        ) as constructor:
+            execute = _execute_from_env()
+            result = execute({
+                'recipe': capture_generation(self.corpus).receipt()['recipe'],
+                'kind': 'query',
+                'texts': ['synthetic query'],
+            })
+        constructor.assert_called_once_with(model.resolve())
+        self.assertEqual(len(result['vectors']), 1)
+
+    def test_http_embedding_mode_reads_token_only_from_environment(self):
+        token = 's' * 40
+        fake_execute = mock.Mock()
+        fake_client = mock.Mock(execute=fake_execute)
+        with mock.patch.dict(
+            os.environ,
+            {
+                'SESSION_SEARCH_EMBEDDING_MODE': 'http',
+                'SESSION_SEARCH_EMBEDDING_URL': 'https://embed.example/v1/embeddings',
+                'SESSION_SEARCH_EMBEDDING_TOKEN': token,
+            },
+            clear=False,
+        ), mock.patch(
+            'session_search.semantic_operator.EmbeddingHTTPClient',
+            return_value=fake_client,
+        ) as constructor:
+            execute = _execute_from_env()
+        constructor.assert_called_once_with(
+            'https://embed.example/v1/embeddings',
+            token,
+        )
+        self.assertIs(execute, fake_execute)
+
+    def test_cli_sanitizes_internal_exception_that_contains_secret_or_path(self):
+        token = 'secret-token-that-must-never-be-printed-123456'
+        self.receipts.mkdir(mode=0o700)
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with mock.patch.dict(
+            os.environ,
+            {'SESSION_SEARCH_SEMANTIC_RECEIPT_DIR': str(self.receipts)},
+            clear=False,
+        ), mock.patch(
+            'session_search.semantic_operator._index_from_env',
+            return_value=self.index,
+        ), mock.patch(
+            'session_search.semantic_operator._execute_from_env',
+            return_value=self.encode,
+        ), mock.patch(
+            'session_search.semantic_operator.operator_refresh',
+            side_effect=RuntimeError(token + ':' + str(self.root)),
+        ), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            rc = main(['--corpus', str(self.corpus), 'refresh'])
+        self.assertEqual(rc, 1)
+        self.assertEqual(stdout.getvalue(), '')
+        self.assertEqual(stderr.getvalue(), 'SEMANTIC_OPERATOR_FAILED:RuntimeError\n')
+        self.assertNotIn(token, stderr.getvalue())
+        self.assertNotIn(str(self.root), stderr.getvalue())
+
+    def test_ready_receipt_path_rejects_symlink_or_loose_file(self):
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        plan = capture_generation(self.corpus)
+        path = ready_receipt_path(self.receipts, plan.generation)
+        path.chmod(0o644)
+        with self.assertRaisesRegex(ValueError, 'SEMANTIC_RECEIPT_FILE_NOT_PRIVATE'):
+            operator_status(self.corpus, self.receipts, self.index)
+
+
+if __name__ == '__main__':
+    unittest.main()

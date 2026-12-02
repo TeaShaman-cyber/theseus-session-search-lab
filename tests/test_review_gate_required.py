@@ -24,6 +24,8 @@ class ReviewGateRequiredTests(unittest.TestCase):
             'session_search/reconciliation.py',
             'session_search/neon_materializer.py',
             'session_search/refresh_plan.py',
+            'session_search/semantic_operator.py',
+            'session_search/semantic_transport.py',
             'scripts/materialize_neon_shard.py',
         ]
         for path in cases:
