@@ -1,0 +1,942 @@
+{
+  "title": "theseus-neon-monitoring",
+  "interval": 180,
+  "rules": [
+    {
+      "uid": "theseus-neon-active-chatgpt-0001",
+      "title": "theseus-neon-active-chatgpt-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "chatgpt-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/royal-dawn-70427749/endpoints/ep-blue-pine-bdkanukb",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.endpoint | {active: (if .current_state == \"active\" then 1 elif .current_state == \"idle\" then 0 else null end)}]",
+            "columns": [
+              {
+                "selector": "active",
+                "text": "active",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_active",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-cu-chatgpt-0001",
+      "title": "theseus-neon-cu-chatgpt-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "chatgpt-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/royal-dawn-70427749",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "compute_time_seconds",
+                "text": "compute_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_usage_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-uptime-chatgpt-0001",
+      "title": "theseus-neon-uptime-chatgpt-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "chatgpt-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/royal-dawn-70427749",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "active_time_seconds",
+                "text": "active_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_active_time_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-active-chatgpt-0002",
+      "title": "theseus-neon-active-chatgpt-0002",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "chatgpt-0002",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/noisy-scene-85371900/endpoints/ep-dawn-voice-be0eym34",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.endpoint | {active: (if .current_state == \"active\" then 1 elif .current_state == \"idle\" then 0 else null end)}]",
+            "columns": [
+              {
+                "selector": "active",
+                "text": "active",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_active",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-cu-chatgpt-0002",
+      "title": "theseus-neon-cu-chatgpt-0002",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "chatgpt-0002",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/noisy-scene-85371900",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "compute_time_seconds",
+                "text": "compute_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_usage_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-uptime-chatgpt-0002",
+      "title": "theseus-neon-uptime-chatgpt-0002",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "chatgpt-0002",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/noisy-scene-85371900",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "active_time_seconds",
+                "text": "active_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_active_time_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-active-chatgpt-0003",
+      "title": "theseus-neon-active-chatgpt-0003",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "chatgpt-0003",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/dawn-union-96216334/endpoints/ep-lively-term-bd7cyyvg",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.endpoint | {active: (if .current_state == \"active\" then 1 elif .current_state == \"idle\" then 0 else null end)}]",
+            "columns": [
+              {
+                "selector": "active",
+                "text": "active",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_active",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-cu-chatgpt-0003",
+      "title": "theseus-neon-cu-chatgpt-0003",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "chatgpt-0003",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/dawn-union-96216334",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "compute_time_seconds",
+                "text": "compute_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_usage_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-uptime-chatgpt-0003",
+      "title": "theseus-neon-uptime-chatgpt-0003",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "chatgpt-0003",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/dawn-union-96216334",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "active_time_seconds",
+                "text": "active_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_active_time_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-active-deepseek-0001",
+      "title": "theseus-neon-active-deepseek-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "deepseek-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/morning-tooth-71193579/endpoints/ep-tiny-wave-b5w6yp3q",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.endpoint | {active: (if .current_state == \"active\" then 1 elif .current_state == \"idle\" then 0 else null end)}]",
+            "columns": [
+              {
+                "selector": "active",
+                "text": "active",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_active",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-cu-deepseek-0001",
+      "title": "theseus-neon-cu-deepseek-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "deepseek-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/morning-tooth-71193579",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "compute_time_seconds",
+                "text": "compute_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_usage_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-uptime-deepseek-0001",
+      "title": "theseus-neon-uptime-deepseek-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "deepseek-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/morning-tooth-71193579",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "active_time_seconds",
+                "text": "active_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_active_time_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-active-gemini-0001",
+      "title": "theseus-neon-active-gemini-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "gemini-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/shiny-hall-63095645/endpoints/ep-noisy-thunder-bdjxsjla",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.endpoint | {active: (if .current_state == \"active\" then 1 elif .current_state == \"idle\" then 0 else null end)}]",
+            "columns": [
+              {
+                "selector": "active",
+                "text": "active",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_active",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-cu-gemini-0001",
+      "title": "theseus-neon-cu-gemini-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "gemini-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/shiny-hall-63095645",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "compute_time_seconds",
+                "text": "compute_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_usage_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-uptime-gemini-0001",
+      "title": "theseus-neon-uptime-gemini-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "gemini-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/shiny-hall-63095645",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "active_time_seconds",
+                "text": "active_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_active_time_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-active-xai-0001",
+      "title": "theseus-neon-active-xai-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "xai-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/wild-surf-61625738/endpoints/ep-old-voice-b5qlj8vt",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.endpoint | {active: (if .current_state == \"active\" then 1 elif .current_state == \"idle\" then 0 else null end)}]",
+            "columns": [
+              {
+                "selector": "active",
+                "text": "active",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_active",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-cu-xai-0001",
+      "title": "theseus-neon-cu-xai-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "xai-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/wild-surf-61625738",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "compute_time_seconds",
+                "text": "compute_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_compute_usage_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    },
+    {
+      "uid": "theseus-neon-uptime-xai-0001",
+      "title": "theseus-neon-uptime-xai-0001",
+      "ruleGroup": "theseus-neon-monitoring",
+      "for": "0s",
+      "labels": {
+        "shard_id": "xai-0001",
+        "source": "neon_management_api"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 60,
+            "to": 0
+          },
+          "datasourceUid": "theseus-neon-monitoring",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "theseus-neon-monitoring",
+              "type": "yesoreyeram-infinity-datasource"
+            },
+            "type": "json",
+            "source": "url",
+            "parser": "jq-backend",
+            "format": "table",
+            "url": "https://console.neon.tech/api/v2/projects/wild-surf-61625738",
+            "url_options": {
+              "method": "GET"
+            },
+            "root_selector": "[.project]",
+            "columns": [
+              {
+                "selector": "active_time_seconds",
+                "text": "active_time_seconds",
+                "type": "number"
+              }
+            ],
+            "intervalMs": 60000,
+            "maxDataPoints": 1
+          }
+        }
+      ],
+      "record": {
+        "metric": "theseus_neon_active_time_seconds",
+        "from": "A",
+        "target_datasource_uid": "grafanacloud-prom"
+      },
+      "isPaused": false
+    }
+  ]
+}
