@@ -36,12 +36,14 @@ class ReviewGateWorkflowContractTests(unittest.TestCase):
         self.assertIn('echo "head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"', workflow)
         self.assertIn('needs.classify.outputs.head_sha', workflow)
 
-    def test_posthog_review_receipt_is_advisory_and_scoped(self):
+    def test_posthog_history_is_on_demand_not_a_pr_gate(self):
         qa = (ROOT / 'docs/qa.md').read_text()
-        self.assertIn('POSTHOG_CI_HISTORY:', qa)
-        self.assertIn('sessionsearch', qa)
-        self.assertIn('649512', qa)
+        agents = (ROOT / 'AGENTS.md').read_text()
+        self.assertIn('only for a concrete historical question', qa)
         self.assertIn('not a merge authority', qa)
+        self.assertIn('Без такого вопроса не запрашивать PostHog', agents)
+        self.assertNotIn('POSTHOG_CI_HISTORY:', qa)
+        self.assertNotIn('After exact-head Codex review and before', qa)
 
 
 if __name__ == '__main__':
