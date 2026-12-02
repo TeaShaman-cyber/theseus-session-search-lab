@@ -1,0 +1,72 @@
+name: GroupAssist local rerank research
+on:
+  push:
+    branches: [research/translation-paraphrase-390]
+    paths:
+      - .github/workflows/groupassist-rerank.yml
+      - experiments/028-groupassist-rerank/rerank_probe.py
+permissions:
+  contents: read
+jobs:
+  nemotron:
+    if: contains(github.event.head_commit.message, '[run-groupassist-rerank]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned public dataset and model, compute locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export GROUPASSIST_SCRATCH
+          GROUPASSIST_SCRATCH=$(mktemp -d "$RUNNER_TEMP/groupassist.XXXXXX")
+          trap 'rm -rf -- "$GROUPASSIST_SCRATCH"' EXIT
+          mkdir "$RUNNER_TEMP/groupassist-aggregate"
+          receipt="$RUNNER_TEMP/groupassist-aggregate"
+          git rev-parse HEAD > "$receipt/source.txt"
+          lscpu > "$receipt/cpu.txt"
+          free -b > "$receipt/memory-before.txt"
+          test "$(df -B1 --output=avail "$RUNNER_TEMP" | tail -1)" -gt 10000000000
+          test "$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)" -gt 9500000
+          python -B -m unittest discover -s tests -p test_groupassist_rerank.py
+          cd "$GROUPASSIST_SCRATCH"
+          base=https://huggingface.co/datasets/tencent/GroupAssistBench/resolve/a2f96cdc11087b4f8c18a2ebb2cab76f3ab77e4e/dataset
+          for f in contexts.json contexts_en.json items_full.jsonl items.jsonl cutoffs.json dataset_meta.json; do
+            curl --fail --silent --show-error --location --proto '=https' --max-time 120 "$base/$f" -o "$f"
+          done
+          probe="$GITHUB_WORKSPACE/experiments/028-groupassist-rerank/rerank_probe.py"
+          python -B "$probe" profile nemotron > model-profile.json
+          url=$(jq -er .url model-profile.json)
+          size=$(jq -er .size model-profile.json)
+          digest=$(jq -er .sha model-profile.json)
+          curl --fail --silent --show-error --location --proto '=https' --max-time 900 "$url" -o model.gguf
+          test "$(stat -c %s model.gguf)" -eq "$size"
+          printf '%s  model.gguf\n' "$digest" | sha256sum --check
+          curl --fail --silent --show-error --location --proto '=https' --max-time 180 https://github.com/ggml-org/llama.cpp/releases/download/b12900/llama-b12900-bin-ubuntu-x64.tar.gz -o runtime.tar.gz
+          echo 'a2030e4080284c345ff31209ca4db1221ff31c3e9fa418a326f5740682d73ed2  runtime.tar.gz' | sha256sum -c -
+          mkdir runtime
+          tar -xzf runtime.tar.gz -C runtime
+          for pair in '0 200' '200 400' '400 599' '599 631'; do
+            read -r start end <<< "$pair"
+            python -B "$probe" encode nemotron "$start" "$end"
+          done
+          python -B "$probe" evaluate nemotron > "$receipt/result.json"
+          python -B "$probe" evaluate nemotron | cmp - "$receipt/result.json"
+          free -b > "$receipt/memory-after.txt"
+          cd "$receipt"
+          sha256sum *.json *.txt > SHA256SUMS
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: success()
+        with:
+          name: groupassist-nemotron-aggregate
+          path: ${{ runner.temp }}/groupassist-aggregate
+          retention-days: 7
+          if-no-files-found: error
