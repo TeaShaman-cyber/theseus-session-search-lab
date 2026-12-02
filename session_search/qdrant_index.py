@@ -60,6 +60,31 @@ def record(row):
     return key, vector, generations
 
 
+def membership_record(row, generation):
+    require(isinstance(row, dict) and isinstance(row.get('payload'), dict), 'POINT_SCHEMA')
+    p = row['payload']
+    require(set(p) == {'recipe','text_sha','vector_sha','generations'}, 'PAYLOAD_SCHEMA')
+    require(p['recipe'] == RECIPE, 'RECIPE_MISMATCH')
+    key = checked_key(p['text_sha'])
+    checked_key(p['vector_sha'])
+    require(row.get('id') == point_id(key), 'POINT_ID')
+    generations = p['generations']
+    require(isinstance(generations, list) and len(generations) <= MAX_GENERATIONS, 'GENERATION_ROSTER')
+    require(len(set(map(checked_generation, generations))) == len(generations), 'GENERATION_ROSTER')
+    require(generation in generations, 'GENERATION_MISMATCH')
+    return key
+
+
+def checked_offset(value):
+    require(isinstance(value, str), 'SCROLL_OFFSET')
+    try:
+        observed = str(uuid.UUID(value))
+    except (ValueError, AttributeError):
+        raise ValueError('SCROLL_OFFSET') from None
+    require(observed == value, 'SCROLL_OFFSET')
+    return value
+
+
 class QdrantIndex:
     """Single-writer staging adapter, no collection lifecycle or activation."""
     def __init__(self, transport, tracer, meter):
@@ -161,6 +186,44 @@ class QdrantIndex:
             for gs, ids in groups.items():
                 self._completed('POST','/points/payload?wait=true&ordering=strong',{'points':ids,'payload':{'generations':list(gs)}})
             require(self._read(keys)==expected, 'MEMBERSHIP_READBACK')
+
+    def members(self, generation, *, traceparent=None):
+        with self._observe('members', traceparent):
+            generation = checked_generation(generation)
+            self._check_collection()
+            found = set()
+            offset = None
+            offsets = set()
+            while True:
+                body = {
+                    'filter': {'must': [{'key': 'generations', 'match': {'value': generation}}]},
+                    'limit': MAX_BATCH,
+                    'with_payload': True,
+                    'with_vector': False,
+                }
+                if offset is not None:
+                    body['offset'] = offset
+                result = self._call('POST', '/points/scroll?consistency=all', body)
+                require(
+                    isinstance(result, dict)
+                    and set(result) == {'points', 'next_page_offset'}
+                    and isinstance(result['points'], list)
+                    and len(result['points']) <= MAX_BATCH,
+                    'MEMBERSHIP_PAGE',
+                )
+                for row in result['points']:
+                    key = membership_record(row, generation)
+                    require(key not in found, 'MEMBERSHIP_DUPLICATE')
+                    found.add(key)
+                next_offset = result['next_page_offset']
+                if next_offset is None:
+                    break
+                require(result['points'], 'SCROLL_OFFSET')
+                next_offset = checked_offset(next_offset)
+                require(next_offset not in offsets, 'SCROLL_OFFSET')
+                offsets.add(next_offset)
+                offset = next_offset
+            return sorted(found)
 
     def search(self, vector, generation, *, limit=8, traceparent=None):
         with self._observe('search', traceparent):
