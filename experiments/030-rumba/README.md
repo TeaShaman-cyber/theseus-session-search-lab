@@ -73,8 +73,38 @@ sessions, dense truncates: note before interpreting relative quality.
 E5 run 46861503889 source dabb00bab38bf52c42a2b5a31374bc62fa7b43fd.
 Initial USER2 failed tokenizer parity guard (no result accepted); official
 AutoTokenizer path corrected in 887f7d34e4b2ba2133ee5b0dbb4630e8224b1464;
-retry only USER2 run 46862397740. No raw text/vectors exported, only aggregate
-receipts. Pending model statuses in covering issue until terminal readback.
+retry only USER2 run 46862397740 succeeded. No raw text/vectors exported,
+only aggregate receipts. E5 still pending at USER2 archive time.
+
+### USER2-small result
+
+Run 46862397740 source 887f7d34e4b2ba2133ee5b0dbb4630e8224b1464; artifact
+15595830248, ZIP SHA256
+4192067b674a3ab2f58154b90074512e10ada0431d3f0abf12d06d95c4e62c1d.
+Exact ZIP/member hashes verified on exe.dev; result cohort/source digest
+matches lexical exactly. 8046 unique session texts and2635 distinct query
+texts,10681 vectors,384d,3876506 input tokens,6721 truncated inputs,
+573.861s encoding wall, peak1363644KiB. Four CPU threads, FP32 official
+model, official AutoTokenizer with model-specific prefixes and special tokens.
+Independent scalar ranking of first46 candidates on runner; external replay
+requires regeneration because vectors remain ephemeral.
+
+| Query -> corpus | Gold hits k5 /2076 | Complete k5 /1388 |
+|---|---:|---:|
+| RU -> RU | 1516 | 910 |
+| EN -> EN | 1557 | 941 |
+| RU -> EN | 1501 | 905 |
+| EN -> RU | 1498 | 890 |
+| paired query -> RU | 1513 | 906 |
+| paired query -> EN | 1544 | 936 |
+
+USER2 vastly improves cross-language retrieval over literal BM25, but
+monolingual stemmed BM25 wins at k5. RU->RU USER2 uses88581759 original
+source text bytes vs Russian stem130285458 (same session cap, different
+actual byte use; not a matched byte-budget comparison). The lexical arm
+sees entire sessions, dense arm truncated to512 tokens; do not conclude
+model superiority or infer long-context USER2 performance. No real mixed
+technical dialogue evaluation yet.
 
 Replay in isolated mode0700 RUMBA_SCRATCH: download exact two pinned files;
 run rumba_probe.py lexical, or stemming_probe.py with snowballstemmer==3.0.1.
