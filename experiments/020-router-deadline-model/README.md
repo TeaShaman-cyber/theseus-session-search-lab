@@ -397,14 +397,27 @@ request would behave identically if its deadline were extended.
 Reproduction: deploy the directory from a checked-out revision to the
 issue-owned isolated project using native Neon CLI and nodejs24. Supply
 only the SHA-256 of a fresh random lab token via PROBE_TOKEN_SHA256; rely
-on Neon DATABASE_URL injection for this isolated database. Put the token
-in probe.token and the exact native Function get JSON in function.json
-inside a permission-0700 private directory outside Git. Run
-`node functions/experiments/late-delivery/observe.mjs <private-dir>`.
-Keep only numeric/status observations; never retain raw credentials,
-runtime config, or URLs in public receipts. Delete the disposable Function
-and its local token/config after the trial. Preserve the authorized lab
-project for subsequent research; leave its compute eligible for auto-suspend.
+on Neon DATABASE_URL injection for this isolated database. Supply the
+exact independently verified lab invocation URL via SS386_LAB_URL and
+the lab token via SS386_LAB_TOKEN in the private operator process
+environment; neither belongs in Git or command output. Run
+`node functions/experiments/late-delivery/observe.mjs`.
+No arbitrary local file reads, redirects, or retries. Keep only numeric
+and status observations; delete the disposable Function and local
+token/config after the trial. Preserve the authorized lab project for
+subsequent research; leave its compute eligible for auto-suspend.
+
+Review correction: the shadow timer callback order and a strict elapsed
+5s threshold are separate fields. A valid late response before a delayed
+callback is COMPLETE under the shadow race but TIMEOUT under strict elapsed
+time. A matching observation-horizon abort is CENSORED, with elapsed time
+but no invented delivery time. Other failures remain distinct. The first
+frozen receipt predates these extra fields; its two late cases explicitly
+recorded the shadow callback firing, so their classifications agree.
+Five deterministic observer tests cover these boundary cases. The corrected observer also
+completed a fresh live run (see live-synthetic-replay.json); all three
+responses were valid, and the two delayed cases were both shadow and
+strict TIMEOUT but COMPLETE within the observation horizon.
 
 The next real-shard experiment requires a supported authenticated operator
 binding to the existing protected serving endpoints. A new project does
