@@ -1,0 +1,53 @@
+{
+  "paired": {
+    "m20_b16384": {
+      "complete_gain": 5,
+      "complete_loss": 1,
+      "complete_tie": 26,
+      "hits_gain": 8,
+      "hits_loss": 7,
+      "hits_tie": 17
+    },
+    "m20_b4096": {
+      "complete_gain": 5,
+      "complete_loss": 2,
+      "complete_tie": 25,
+      "hits_gain": 7,
+      "hits_loss": 8,
+      "hits_tie": 17
+    },
+    "m50_b16384": {
+      "complete_gain": 7,
+      "complete_loss": 2,
+      "complete_tie": 23,
+      "hits_gain": 11,
+      "hits_loss": 5,
+      "hits_tie": 16
+    },
+    "m50_b4096": {
+      "complete_gain": 6,
+      "complete_loss": 2,
+      "complete_tie": 24,
+      "hits_gain": 9,
+      "hits_loss": 6,
+      "hits_tie": 17
+    },
+    "m5_b16384": {
+      "complete_gain": 2,
+      "complete_loss": 3,
+      "complete_tie": 27,
+      "hits_gain": 2,
+      "hits_loss": 6,
+      "hits_tie": 24
+    },
+    "m5_b4096": {
+      "complete_gain": 2,
+      "complete_loss": 3,
+      "complete_tie": 27,
+      "hits_gain": 2,
+      "hits_loss": 6,
+      "hits_tie": 24
+    }
+  },
+  "sample_sha": "35d815e9e120a2d95d22ec918f41c27fef427394c86ea896119f58274d273302"
+}

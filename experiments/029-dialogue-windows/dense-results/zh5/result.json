@@ -1,0 +1,442 @@
+{
+  "arm": "zh5",
+  "batches": 431,
+  "dimensions": 384,
+  "independent_rank_pairs": 227,
+  "input_tokens": 651478,
+  "metrics": {
+    "budgets": {
+      "m20_b16384": {
+        "complete": 6,
+        "hits": 24,
+        "messages": 622,
+        "no_hits": 19,
+        "queries": 32,
+        "required": 182,
+        "text_bytes": 79700
+      },
+      "m20_b4096": {
+        "complete": 6,
+        "hits": 24,
+        "messages": 607,
+        "no_hits": 19,
+        "queries": 32,
+        "required": 182,
+        "text_bytes": 58225
+      },
+      "m50_b16384": {
+        "complete": 7,
+        "hits": 37,
+        "messages": 1549,
+        "no_hits": 15,
+        "queries": 32,
+        "required": 182,
+        "text_bytes": 185784
+      },
+      "m50_b4096": {
+        "complete": 7,
+        "hits": 30,
+        "messages": 1305,
+        "no_hits": 14,
+        "queries": 32,
+        "required": 182,
+        "text_bytes": 105447
+      },
+      "m5_b16384": {
+        "complete": 4,
+        "hits": 11,
+        "messages": 154,
+        "no_hits": 22,
+        "queries": 32,
+        "required": 182,
+        "text_bytes": 14674
+      },
+      "m5_b4096": {
+        "complete": 4,
+        "hits": 11,
+        "messages": 154,
+        "no_hits": 22,
+        "queries": 32,
+        "required": 182,
+        "text_bytes": 14674
+      }
+    },
+    "by_cell": {
+      "D1_authored": {
+        "m20_b16384": {
+          "complete": 4,
+          "hits": 4,
+          "messages": 120,
+          "no_hits": 2,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 11080
+        },
+        "m20_b4096": {
+          "complete": 4,
+          "hits": 4,
+          "messages": 120,
+          "no_hits": 2,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 11080
+        },
+        "m50_b16384": {
+          "complete": 5,
+          "hits": 5,
+          "messages": 300,
+          "no_hits": 1,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 35727
+        },
+        "m50_b4096": {
+          "complete": 5,
+          "hits": 5,
+          "messages": 270,
+          "no_hits": 1,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 21227
+        },
+        "m5_b16384": {
+          "complete": 3,
+          "hits": 3,
+          "messages": 30,
+          "no_hits": 3,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 1105
+        },
+        "m5_b4096": {
+          "complete": 3,
+          "hits": 3,
+          "messages": 30,
+          "no_hits": 3,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 1105
+        }
+      },
+      "D1_native": {
+        "m20_b16384": {
+          "complete": 1,
+          "hits": 1,
+          "messages": 118,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 10000
+        },
+        "m20_b4096": {
+          "complete": 1,
+          "hits": 1,
+          "messages": 118,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 10000
+        },
+        "m50_b16384": {
+          "complete": 1,
+          "hits": 1,
+          "messages": 298,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 32219
+        },
+        "m50_b4096": {
+          "complete": 1,
+          "hits": 1,
+          "messages": 249,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 21436
+        },
+        "m5_b16384": {
+          "complete": 1,
+          "hits": 1,
+          "messages": 30,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 2994
+        },
+        "m5_b4096": {
+          "complete": 1,
+          "hits": 1,
+          "messages": 30,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 6,
+          "text_bytes": 2994
+        }
+      },
+      "D2_authored": {
+        "m20_b16384": {
+          "complete": 0,
+          "hits": 1,
+          "messages": 113,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 18,
+          "text_bytes": 21889
+        },
+        "m20_b4096": {
+          "complete": 0,
+          "hits": 1,
+          "messages": 108,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 18,
+          "text_bytes": 9712
+        },
+        "m50_b16384": {
+          "complete": 0,
+          "hits": 2,
+          "messages": 263,
+          "no_hits": 4,
+          "queries": 6,
+          "required": 18,
+          "text_bytes": 31417
+        },
+        "m50_b4096": {
+          "complete": 0,
+          "hits": 2,
+          "messages": 248,
+          "no_hits": 4,
+          "queries": 6,
+          "required": 18,
+          "text_bytes": 18550
+        },
+        "m5_b16384": {
+          "complete": 0,
+          "hits": 1,
+          "messages": 30,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 18,
+          "text_bytes": 4396
+        },
+        "m5_b4096": {
+          "complete": 0,
+          "hits": 1,
+          "messages": 30,
+          "no_hits": 5,
+          "queries": 6,
+          "required": 18,
+          "text_bytes": 4396
+        }
+      },
+      "D2_native": {
+        "m20_b16384": {
+          "complete": 1,
+          "hits": 10,
+          "messages": 111,
+          "no_hits": 3,
+          "queries": 6,
+          "required": 55,
+          "text_bytes": 11827
+        },
+        "m20_b4096": {
+          "complete": 1,
+          "hits": 10,
+          "messages": 106,
+          "no_hits": 3,
+          "queries": 6,
+          "required": 55,
+          "text_bytes": 9915
+        },
+        "m50_b16384": {
+          "complete": 1,
+          "hits": 17,
+          "messages": 291,
+          "no_hits": 3,
+          "queries": 6,
+          "required": 55,
+          "text_bytes": 28751
+        },
+        "m50_b4096": {
+          "complete": 1,
+          "hits": 11,
+          "messages": 246,
+          "no_hits": 2,
+          "queries": 6,
+          "required": 55,
+          "text_bytes": 16266
+        },
+        "m5_b16384": {
+          "complete": 0,
+          "hits": 2,
+          "messages": 24,
+          "no_hits": 4,
+          "queries": 6,
+          "required": 55,
+          "text_bytes": 2837
+        },
+        "m5_b4096": {
+          "complete": 0,
+          "hits": 2,
+          "messages": 24,
+          "no_hits": 4,
+          "queries": 6,
+          "required": 55,
+          "text_bytes": 2837
+        }
+      },
+      "D3_authored": {
+        "m20_b16384": {
+          "complete": 0,
+          "hits": 4,
+          "messages": 120,
+          "no_hits": 3,
+          "queries": 6,
+          "required": 21,
+          "text_bytes": 21001
+        },
+        "m20_b4096": {
+          "complete": 0,
+          "hits": 4,
+          "messages": 115,
+          "no_hits": 3,
+          "queries": 6,
+          "required": 21,
+          "text_bytes": 13615
+        },
+        "m50_b16384": {
+          "complete": 0,
+          "hits": 8,
+          "messages": 300,
+          "no_hits": 1,
+          "queries": 6,
+          "required": 21,
+          "text_bytes": 47298
+        },
+        "m50_b4096": {
+          "complete": 0,
+          "hits": 7,
+          "messages": 215,
+          "no_hits": 1,
+          "queries": 6,
+          "required": 21,
+          "text_bytes": 19909
+        },
+        "m5_b16384": {
+          "complete": 0,
+          "hits": 4,
+          "messages": 30,
+          "no_hits": 3,
+          "queries": 6,
+          "required": 21,
+          "text_bytes": 2334
+        },
+        "m5_b4096": {
+          "complete": 0,
+          "hits": 4,
+          "messages": 30,
+          "no_hits": 3,
+          "queries": 6,
+          "required": 21,
+          "text_bytes": 2334
+        }
+      },
+      "D3_native": {
+        "m20_b16384": {
+          "complete": 0,
+          "hits": 4,
+          "messages": 40,
+          "no_hits": 1,
+          "queries": 2,
+          "required": 76,
+          "text_bytes": 3903
+        },
+        "m20_b4096": {
+          "complete": 0,
+          "hits": 4,
+          "messages": 40,
+          "no_hits": 1,
+          "queries": 2,
+          "required": 76,
+          "text_bytes": 3903
+        },
+        "m50_b16384": {
+          "complete": 0,
+          "hits": 4,
+          "messages": 97,
+          "no_hits": 1,
+          "queries": 2,
+          "required": 76,
+          "text_bytes": 10372
+        },
+        "m50_b4096": {
+          "complete": 0,
+          "hits": 4,
+          "messages": 77,
+          "no_hits": 1,
+          "queries": 2,
+          "required": 76,
+          "text_bytes": 8059
+        },
+        "m5_b16384": {
+          "complete": 0,
+          "hits": 0,
+          "messages": 10,
+          "no_hits": 2,
+          "queries": 2,
+          "required": 76,
+          "text_bytes": 1008
+        },
+        "m5_b4096": {
+          "complete": 0,
+          "hits": 0,
+          "messages": 10,
+          "no_hits": 2,
+          "queries": 2,
+          "required": 76,
+          "text_bytes": 1008
+        }
+      }
+    },
+    "equal_units_diagnostic": {
+      "20": {
+        "complete": 11,
+        "hits": 69,
+        "messages": 3179,
+        "no_hits": 7,
+        "queries": 32,
+        "required": 182,
+        "text_bytes": 533397
+      },
+      "5": {
+        "complete": 7,
+        "hits": 28,
+        "messages": 786,
+        "no_hits": 17,
+        "queries": 32,
+        "required": 182,
+        "text_bytes": 117978
+      },
+      "50": {
+        "complete": 23,
+        "hits": 103,
+        "messages": 7478,
+        "no_hits": 3,
+        "queries": 32,
+        "required": 182,
+        "text_bytes": 1305557
+      }
+    }
+  },
+  "model_sha": "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88",
+  "peak_kib": 993872,
+  "queries": 32,
+  "sample_sha": "35d815e9e120a2d95d22ec918f41c27fef427394c86ea896119f58274d273302",
+  "seconds": 84.499,
+  "threads": 4,
+  "tokenizer_sha": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+  "truncated": 310,
+  "unique_documents": 3960,
+  "vector_count": 3992
+}
