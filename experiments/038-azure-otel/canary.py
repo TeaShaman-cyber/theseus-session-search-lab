@@ -1,7 +1,9 @@
 """One finite synthetic USER2/OTLP canary. No source corpus or serving endpoint."""
 import argparse
+import base64
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -21,9 +23,14 @@ def run(model, reference, trace_ids):
     require(endpoint.scheme == 'https' and endpoint.hostname == 'otlp-gateway-prod-eu-west-2.grafana.net'
             and endpoint.path.rstrip('/') == '/otlp' and not endpoint.username and not endpoint.password
             and not endpoint.query and not endpoint.fragment, 'OTLP_ENDPOINT')
-    require(bool(os.environ.get('OTEL_EXPORTER_OTLP_HEADERS')), 'OTLP_HEADERS_REQUIRED')
-    # The native OTLP exporter consumes its operator-provided configuration.
-    # No credential values are copied, printed, or passed as command arguments.
+    # Azure injects the manually enrolled secret via its native secretRef.
+    # Convert the standard Basic authentication configuration only in process.
+    instance = os.environ.get('GRAFANA_OTLP_INSTANCE_ID', '')
+    token = os.environ.get('GRAFANA_OTLP_TOKEN', '')
+    require(re.fullmatch(r'[0-9]{1,20}', instance), 'OTLP_INSTANCE_REQUIRED')
+    require(re.fullmatch(r'[!-~]{32,512}', token), 'OTLP_TOKEN_REQUIRED')
+    encoded = base64.b64encode((instance + ':' + token).encode('ascii')).decode('ascii')
+    os.environ['OTEL_EXPORTER_OTLP_HEADERS'] = 'authorization=Basic%20' + encoded
     telemetry = telemetry_from_env(backend='azure')
     try:
         service = EmbeddingService(lambda: User2Encoder(model), telemetry.tracer, telemetry.meter)

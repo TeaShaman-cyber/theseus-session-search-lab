@@ -47,14 +47,14 @@ def template(trace_ids):
            'requirements.txt':'\n'.join(x for x in requirements.splitlines() if not x.startswith('torch=='))+'\n'}
     payload=base64.b64encode(zlib.compress(json.dumps([source_files(),files]).encode(),9)).decode()
     bootstrap=f"""import base64,hashlib,json,os,pathlib,subprocess,sys,urllib.request,zlib
-if not os.environ.get('OTEL_EXPORTER_OTLP_HEADERS'):
-    raise SystemExit('OTLP_HEADERS_REQUIRED')
+if len(os.environ.get('GRAFANA_OTLP_TOKEN','')) < 32 or not os.environ.get('GRAFANA_OTLP_INSTANCE_ID','').isdigit():
+    raise SystemExit('MANUAL_OTLP_ENROLLMENT_REQUIRED')
 manifest,files=json.loads(zlib.decompress(base64.b64decode({payload!r})))
 p=pathlib.Path('/tmp/user2-otel-canary');p.mkdir();os.chdir(p)
 for path,data in files.items():
     (p/path).write_text(data)
 # Public pinned dependencies, no telemetry configuration passed to installers.
-install_env={{k:v for k,v in os.environ.items() if not k.startswith('OTEL_')}}
+install_env={{k:v for k,v in os.environ.items() if not k.startswith(('OTEL_', 'GRAFANA_OTLP_'))}}
 subprocess.run([sys.executable,'-m','pip','install','--disable-pip-version-check','--no-cache-dir','--no-deps','--index-url','https://download.pytorch.org/whl/cpu','torch==2.8.0+cpu'],env=install_env,check=True)
 subprocess.run([sys.executable,'-m','pip','install','--disable-pip-version-check','--no-cache-dir','-r','requirements.txt'],env=install_env,check=True)
 (p/'session_search').mkdir()
@@ -78,13 +78,16 @@ subprocess.run([sys.executable,'-B','canary.py','--model',str(model),'--referenc
          'properties':{'environmentId':f"[resourceId('Microsoft.App/managedEnvironments','{ENV}')]",
                        'workloadProfileName':'Consumption',
                        'configuration':{'triggerType':'Manual','replicaTimeout':900,'replicaRetryLimit':0,
+                                        'secrets':[{'name':'grafana-otlp-token','value':'UNCONFIGURED'}],
                                         'manualTriggerConfig':{'parallelism':1,'replicaCompletionCount':1}},
                        'template':{'containers':[{'name':'probe','image':IMAGE,'command':['python'],'args':['-c',bootstrap],
                                                   'resources':{'cpu':2,'memory':'4Gi'},
                                                   'env':[{'name':'SESSION_SEARCH_ENVIRONMENT','value':'azure-embedding-candidate'},
                                                          {'name':'SESSION_SEARCH_SERVICE_VERSION','value':'canary-038'},
                                                          {'name':'OTEL_EXPORTER_OTLP_PROTOCOL','value':'http/protobuf'},
-                                                         {'name':'OTEL_EXPORTER_OTLP_ENDPOINT','value':ENDPOINT}]}]}}}
+                                                         {'name':'OTEL_EXPORTER_OTLP_ENDPOINT','value':ENDPOINT},
+                                                         {'name':'GRAFANA_OTLP_INSTANCE_ID','value':'UNCONFIGURED'},
+                                                         {'name':'GRAFANA_OTLP_TOKEN','secretRef':'grafana-otlp-token'}]}]}}}
     return {'$schema':'https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#','contentVersion':'1.0.0.0','resources':[env,job]}
 
 
