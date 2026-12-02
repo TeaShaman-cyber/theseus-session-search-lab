@@ -1,0 +1,39 @@
+{
+  "delta": {
+    "added_distinct": 6153,
+    "new_encode_fraction": 0.05800886207221646,
+    "new_reuse_fraction": 0.9419911379277836,
+    "removed_distinct": 0,
+    "reuse_avoided_embeddings": 99917,
+    "shared_distinct": 99917
+  },
+  "new": {
+    "capture_seconds": 9.624,
+    "currentness": "UNKNOWN_WITHOUT_SOURCE_WATERMARK",
+    "distinct": 106070,
+    "occurrences": 205810,
+    "verification_level": "projection_consistency"
+  },
+  "old": {
+    "capture_seconds": 7.698,
+    "currentness": "UNKNOWN_WITHOUT_SOURCE_WATERMARK",
+    "distinct": 99917,
+    "occurrences": 194092,
+    "verification_level": "projection_consistency"
+  },
+  "private_local_only": true,
+  "recipe": "deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1",
+  "schema": "theseus.session-search.experiment-042.v1",
+  "source_commit": "b2bc3775e6be7c7b051af284099755d5c82eaf92",
+  "source_text_persisted": false,
+  "user2": {
+    "embedding_requests": 770,
+    "encode_seconds": 1244.369,
+    "encoded_texts": 6153,
+    "encoded_utf8_bytes": 6707434,
+    "model_load_seconds": 7.4,
+    "python": "3.12.3",
+    "texts_per_second": 4.945
+  },
+  "vectors_persisted": false
+}
