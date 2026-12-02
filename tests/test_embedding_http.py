@@ -58,3 +58,16 @@ class EmbeddingHTTPTest(unittest.TestCase):
     def test_invalid_encoder_response_rejected(self):
         self.app=EmbeddingApplication(lambda *a,**kw:{'recipe':RECIPE,'vectors':[[0.]*384]},TOKEN)
         self.assertEqual(self.request(),(500,{'error':'EMBEDDING_FAILED'}))
+
+    def test_http_media_type_and_auth_scheme_are_case_insensitive(self):
+        for media in ('application/json; charset=utf-8','Application/JSON','APPLICATION/JSON; charset=UTF-8'):
+            self.assertEqual(self.request(CONTENT_TYPE=media,HTTP_AUTHORIZATION='bearer '+TOKEN)[0],200)
+        self.assertEqual(self.request(HTTP_AUTHORIZATION='BEARER '+TOKEN.swapcase())[0],401)
+        self.assertEqual(self.request(CONTENT_TYPE='application/json; charset=iso-8859-1')[0],415)
+
+    def test_unauthorized_response_advertises_bearer_challenge(self):
+        observed=[]
+        body=b''.join(self.app({},lambda status,headers:observed.append((status,dict(headers)))))
+        self.assertEqual(observed[0][0],'401 Unauthorized')
+        self.assertEqual(observed[0][1]['WWW-Authenticate'],'Bearer')
+        self.assertNotIn(TOKEN,body.decode())
