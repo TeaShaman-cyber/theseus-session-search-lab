@@ -28,14 +28,17 @@ class ShardIntegrityFaultContracts(unittest.TestCase):
         )
 
     def assert_rejection(self, paths, status, reason, *, provider="chatgpt"):
-        files = [paths.db, *paths.accepted_ledger.glob("*.json"),
-                 *paths.artifacts_sha256.glob("*.zip")]
-        before = {p: p.read_bytes() for p in files}
+        def authority_snapshot():
+            files = [paths.db, *paths.accepted_ledger.glob("*.json"),
+                     *paths.artifacts_sha256.glob("*.zip")]
+            return {p: p.read_bytes() for p in files}
+
+        before = authority_snapshot()
         result = self.verify(paths, provider)
         self.assertEqual((result.get("status"), result.get("reason")), (status, reason))
         self.assertEqual(result["provider"], provider)
         self.assertNotIn("generation_id", result)
-        self.assertEqual({p: p.read_bytes() for p in files}, before)
+        self.assertEqual(authority_snapshot(), before)
         self.assertFalse(paths.mutation_lock.exists())
         return result
 
