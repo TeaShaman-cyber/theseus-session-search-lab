@@ -139,3 +139,22 @@ class EmbeddingServiceTest(unittest.TestCase):
         self.service.encoder.encode=lambda texts,query:[]
         with self.assertRaisesRegex(ValueError,'VECTOR_ROSTER'):
             self.service.execute({'recipe':RECIPE,'kind':'query','texts':['x']})
+
+    def test_return_canonical_fp32_values(self):
+        import math
+        import struct
+        raw=[math.sqrt(0.5),math.sqrt(0.5)]+[0.0]*382
+        self.service.encoder.encode=lambda texts,query:[raw]
+        got=self.service.execute({'recipe':RECIPE,'kind':'document','texts':['x']})['vectors'][0]
+        self.assertEqual(got,list(struct.unpack('<384f',struct.pack('<384f',*raw))))
+
+    def test_google_backend_resource(self):
+        from session_search.embedding_telemetry import EmbeddingTelemetry
+        telemetry=EmbeddingTelemetry(environment='google-test',version='test',backend='google-cloud',trace_exporter=self.exporter)
+        try:
+            service=EmbeddingService(FakeEncoder,telemetry.tracer,telemetry.meter)
+            service.execute({'recipe':RECIPE,'kind':'document','texts':['x']})
+            self.assertTrue(telemetry.flush())
+            self.assertEqual(self.exporter.get_finished_spans()[-1].resource.attributes['session_search.embedding.backend'],'google-cloud')
+        finally:
+            telemetry.shutdown()

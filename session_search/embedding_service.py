@@ -1,6 +1,7 @@
 """Bounded shared USER2 batch execution, independent of transport and corpus."""
 from contextlib import contextmanager
 import time
+import struct
 
 from opentelemetry import trace
 from opentelemetry.context import Context
@@ -87,6 +88,5 @@ class EmbeddingService:
             vectors = self.encoder.encode(texts, query=kind == 'query')
             if len(vectors) != len(texts):
                 raise ValueError('VECTOR_ROSTER')
-            for vector in vectors:
-                vector_blob(vector)
-            return {'recipe': RECIPE, 'vectors': vectors}
+            canonical = [list(struct.unpack('<384f', vector_blob(vector))) for vector in vectors]
+            return {'recipe': RECIPE, 'vectors': canonical}

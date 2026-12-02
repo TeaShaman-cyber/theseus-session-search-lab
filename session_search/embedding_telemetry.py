@@ -13,7 +13,7 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 class EmbeddingTelemetry:
     def __init__(self, *, environment, version, backend, trace_exporter=None, metric_reader=None):
-        if backend not in ('azure', 'local') or not all(isinstance(x, str) and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}', x) for x in (environment, version)):
+        if backend not in ('azure', 'google-cloud', 'local') or not all(isinstance(x, str) and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}', x) for x in (environment, version)):
             raise ValueError('TELEMETRY_RESOURCE')
         resource = Resource({'service.name': 'session-search-embedding', 'service.version': version,
                              'deployment.environment.name': environment, 'session_search.embedding.backend': backend,

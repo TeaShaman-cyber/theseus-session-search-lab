@@ -13,7 +13,7 @@ search, accepted source membership and generation authority remain unchanged.
 object with exactly `recipe` (the existing local semantic RECIPE), `kind`
 (`document` or `query`) and `texts` (ordered list of nonblank strings).
 Response: the exact recipe and ordered vectors. Each result must have 384
-finite, normalized FP32-representable components. Invalid recipe, batch,
+finite, normalized FP32 components; returned values are canonicalized to FP32. Invalid recipe, batch,
 roster or vector is rejected. First boundary limits: 8 texts and 1 MiB UTF-8
 per batch, provisional until real source length distribution and throughput
 are measured. This is a callable application boundary, **not an HTTP server,
@@ -35,7 +35,7 @@ Without an endpoint, export is disabled. `SESSION_SEARCH_ENVIRONMENT` and
 `SESSION_SEARCH_SERVICE_VERSION` use the existing naming convention. Choose a
 separate explicit environment for Azure integration canaries. Resource:
 `service.name=session-search-embedding`, `service.version`,
-`deployment.environment.name`, fixed backend (`azure`/`local`) and USER2 model.
+`deployment.environment.name`, fixed backend (`azure`/`google-cloud`/`local`) and USER2 model.
 
 Spans `session_search.embedding.load` and `session_search.embedding.encode`
 record load/batch execution latency, outcome (`OK`/`ERROR`), bounded error
@@ -70,3 +70,16 @@ credential and deployment secret enrollment must be verified; do not copy
 operator OAuth or existing Neon secrets. The Azure pilot #033 had an ephemeral
 log readback gap; its deployment and billing cleanup are tracked separately in
 #412. No new infrastructure in this PR.
+
+## Google Cloud fallback (planned, not enabled)
+
+Owner requested Cloud Run as a second cloud executor of the identical recipe.
+Existing governed Google CLI is live; Cloud Run API is not enabled. Qualify
+with synthetic parity and independent OTLP readback before routing requests.
+Use the same application boundary, no new corpus or model. Finite route:
+Azure, qualified Google Cloud, qualified local or explicitly deferred work.
+Never retry validation, authentication or policy errors through a different
+provider; no speculative duplicate jobs. Unverified remaining budget fails
+closed. Actual free grant consumption, regional rates and ancillary storage/
+egress charges require provider readback. No auto-provisioning or billing
+change. See #412 and https://cloud.google.com/run/pricing .
