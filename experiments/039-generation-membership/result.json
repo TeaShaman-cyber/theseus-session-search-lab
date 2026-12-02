@@ -1,0 +1,41 @@
+{
+  "cleanup_verified": true,
+  "collection": "theseus-ss412-generation-039",
+  "elapsed_seconds": 32.249,
+  "first": {
+    "batches": 3,
+    "distinct": 130,
+    "encoded": 130,
+    "generation": "9f1a45718722a49b76d4a2ed55868a7b40b68b756341e0cef716ad22a49ae88d",
+    "occurrences": 130,
+    "reused": 0,
+    "status": "READY"
+  },
+  "first_members": 130,
+  "inventory_after": [],
+  "inventory_before": [],
+  "physical_vectors": 133,
+  "recipe": "deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1",
+  "replay": {
+    "batches": 133,
+    "distinct": 133,
+    "encoded": 0,
+    "generation": "d275d13b9c9f4a21c8c3cd3510441ad6dd7aaf67619a1cc139e75f3e232ce69d",
+    "reused": 133,
+    "status": "READY"
+  },
+  "schema": "theseus.session-search.experiment-039.v1",
+  "scroll_pagination_exercised": true,
+  "second": {
+    "batches": 2,
+    "distinct": 133,
+    "encoded": 3,
+    "generation": "d275d13b9c9f4a21c8c3cd3510441ad6dd7aaf67619a1cc139e75f3e232ce69d",
+    "occurrences": 135,
+    "reused": 130,
+    "status": "READY"
+  },
+  "second_members": 133,
+  "source_commit": "8e9cf17496ccdd40aab849d62b130bcc8569e697",
+  "synthetic_only": true
+}
