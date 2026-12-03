@@ -14,6 +14,8 @@ The gate composes existing checks rather than defining a second verification sys
 | --- | --- | --- |
 | Public repository contract / privacy | `python3 scripts/verify_repo.py` | Required public files and sanitized receipts exist; forbidden private/binary corpus artifacts and obvious secret patterns are not tracked. |
 | Unit and regression behavior | `python3 -m unittest discover -s tests -p 'test_*.py'` | Artifact normalization, corpus ingest, provider adapters, retrieval, reconciliation, rebuild, and known regressions behave as encoded by tests. |
+| Python static correctness | `python3 scripts/verify_python_lint.py` | Ruff checks every tracked Python source/stub using an explicit correctness profile; broader lint, format, and mypy diagnostics retain separate advisory status. |
+| Generated property contracts | `tests/test_python_properties.py`, via the existing unittest discovery | Hypothesis exercises independent set/delta invariants and shrinks counterexamples; no external data or services. |
 | Python parse/import sanity | `python3 -m compileall -q session_search scripts tests` | Tracked Python sources compile syntactically. |
 | Patch hygiene | `git diff --check` | Current tracked/staged patch has no whitespace errors. |
 | Live corpus authority/integrity | `python3 -m session_search.corpus verify --corpus <path>` | Accepted ledger and immutable artifacts are valid and the current SQLite/FTS projection derives from accepted artifact evidence. |
@@ -21,6 +23,45 @@ The gate composes existing checks rather than defining a second verification sys
 | Projection repair / equivalence | `python3 -m session_search.corpus rebuild --corpus <path>` | A fresh disposable projection can be regenerated from accepted artifacts and atomically replace the old projection only after verification. |
 
 The live corpus commands operate on private evidence and therefore are not part of public CI. Public CI exercises the same contracts with synthetic fixtures.
+
+## Python QA contour
+
+Install the pinned development requirements with Python 3.11:
+`python -m pip install -r requirements-dev.txt`. The existing canonical
+`tools/dev/check` and its hosted QA workflow use the same endpoint.
+No separate test runner or additional hosted job is required.
+
+The configuration transfers existing Theseus practice, not a new independent
+toolchain: Repo Search at `901d57a` supplies the Ruff 0.16.8, mypy 2.3.1 and
+Hypothesis 6.168.0 version pins, extended Ruff rules, mypy config and
+deterministic property-test pattern; Observatory at `d038878` supplies the
+check/format split; the shared cookbook at `06f7838` supplies the conservative
+correctness-first policy. This repository uses its existing version-pinned
+requirements and canonical CI, rather than copying platform-specific hash locks
+or adding duplicate reusable jobs.
+
+- **Required**: Ruff `E9,F` on every tracked `.py` and `.pyi` file from Git
+  inventory, including tests, experiments, QA and Arcade code. Existing
+  unused imports/variables (`F401,F841`) are temporarily advisory rather than
+  mass-edited across active branches. No auto-fixes, no formatting rewrites.
+- **Advisory**: pinned Repo Search Ruff extended profile
+  (`B904,B905,PT018,RUF005,SIM105` plus that version's defaults),
+  Ruff format check, and mypy on `session_search scripts` with the inherited
+  `check_untyped_defs`/ `ignore_missing_imports` configuration. Findings
+  remain visible as `*_FINDINGS`, not PASS. Invocation failures fail the
+  endpoint. Existing typing errors and ignored missing imports are not proof
+  of runtime defects or complete type safety.
+- **Required behavior**: Hypothesis property tests run through unittest with
+  1000 examples per property, deterministic generation, no example database,
+  and no wall-clock deadline. Existing example tests remain unchanged.
+  The CRAP workflow's existing unittest coverage run includes these properties.
+
+Initial adoption is tracked in #440. Broader Ruff rules, unused-code debt,
+formatting and typing findings should be narrowed and repaired in reviewed
+slices before being made mandatory. Do not copy formatter output wholesale
+into historical experiment code or substitute static diagnostics for tests.
+A missing tool, empty source inventory or failed checker invocation is not
+a passing result.
 
 ## Deployment/promotion claim boundary
 

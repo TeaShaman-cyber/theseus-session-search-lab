@@ -1,0 +1,8 @@
+# Explicit correctness profile: do not inherit version-dependent default rules.
+target-version = "py311"
+
+[lint]
+select = ["E9", "F"]
+# Existing unused-code diagnostics are visible in the advisory profile.
+# Do not hide them as fixed or introduce mass edits in parallel work.
+ignore = ["F401", "F841"]
