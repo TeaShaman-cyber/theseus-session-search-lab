@@ -1,0 +1,80 @@
+{
+  "all_source_token_streams_reassembled": true,
+  "arms": {
+    "1024_64": {
+      "logical_input_tokens": 358861,
+      "logical_vectors": 1144,
+      "multi_window_sources": 91,
+      "unique_input_tokens": 358861,
+      "unique_vectors": 1144
+    },
+    "256_0": {
+      "logical_input_tokens": 357537,
+      "logical_vectors": 2052,
+      "multi_window_sources": 371,
+      "unique_input_tokens": 357273,
+      "unique_vectors": 2050
+    },
+    "256_32": {
+      "logical_input_tokens": 395074,
+      "logical_vectors": 2171,
+      "multi_window_sources": 371,
+      "unique_input_tokens": 395074,
+      "unique_vectors": 2171
+    },
+    "512_0": {
+      "logical_input_tokens": 353106,
+      "logical_vectors": 1419,
+      "multi_window_sources": 229,
+      "unique_input_tokens": 353106,
+      "unique_vectors": 1419
+    },
+    "512_32": {
+      "logical_input_tokens": 366370,
+      "logical_vectors": 1435,
+      "multi_window_sources": 229,
+      "unique_input_tokens": 366370,
+      "unique_vectors": 1435
+    },
+    "512_64": {
+      "logical_input_tokens": 380729,
+      "logical_vectors": 1452,
+      "multi_window_sources": 229,
+      "unique_input_tokens": 380729,
+      "unique_vectors": 1452
+    }
+  },
+  "baseline_512": {
+    "logical_input_tokens": 220748,
+    "logical_vectors": 1024,
+    "unique_input_tokens": 220748,
+    "unique_vectors": 1024
+  },
+  "capture_source_commit": "129006fb313a4b48c1b4a240219838d670556d77",
+  "capture_wall_s": 12.726,
+  "full_tokens": 350341,
+  "inference_calls": 0,
+  "length_bins": {
+    "le_1024": 138,
+    "le_2048": 75,
+    "le_256": 653,
+    "le_4096": 13,
+    "le_512": 142,
+    "le_8192": 3
+  },
+  "length_max": 5073,
+  "length_p50": 120,
+  "length_p90": 942,
+  "length_p95": 1258,
+  "length_p99": 2438,
+  "lock_released": true,
+  "population_distinct": 106070,
+  "population_occurrences": 205810,
+  "qualification": "Local aggregate-only sample of canonical distinct source texts, no inference, no source text or keys exported. Not full-corpus index size or latency; no freshness claim.",
+  "sample_size": 1024,
+  "scope": "local aggregate-only cost estimate, not retrieval quality",
+  "selection": "first 1024 canonical SHA-sorted distinct texts",
+  "source_stat_unchanged": true,
+  "status": "MEASURED",
+  "tokenization_and_counting_wall_s": 3.057
+}
