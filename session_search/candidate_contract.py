@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from typing import TypeGuard
 
 CANDIDATE_SCHEMA_V1 = 'theseus.session-search-candidate.v1'
 _VALID_SEARCH_CLASSES = {'dialogue', 'evidence', 'trace'}
@@ -19,7 +20,7 @@ _OPTIONAL_FIELDS = (
 )
 
 
-def _is_number(value: object) -> bool:
+def _is_number(value: object) -> TypeGuard[int | float]:
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         return False
     try:
@@ -28,7 +29,7 @@ def _is_number(value: object) -> bool:
         return False
 
 
-def _is_safe_integer(value: object) -> bool:
+def _is_safe_integer(value: object) -> TypeGuard[int | float]:
     return _is_number(value) and abs(value) <= 2**53 - 1 and value == int(value)
 
 
