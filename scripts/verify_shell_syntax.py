@@ -54,6 +54,35 @@ def run_linter(command: list[str], paths: list[str], label: str, root: Path) -> 
     return True
 
 
+def audit_workflow_security(root: Path) -> int:
+    if not check_lint_tool(["zizmor", "--version"], "zizmor 1.30.1"):
+        return 2
+    result = subprocess.run(
+        [
+            "zizmor",
+            "--offline",
+            "--strict-collection",
+            "--no-config",
+            "--no-ignores",
+            "--format",
+            "plain",
+            ".github",
+        ],
+        cwd=root,
+        check=False,
+    )
+    if result.returncode == 0:
+        print("ZIZMOR_PASS")
+        return 0
+    if result.returncode in (11, 12, 13, 14):
+        print(
+            f"ZIZMOR_FINDINGS exit={result.returncode} (advisory; not a clean result)"
+        )
+        return 0
+    print(f"ZIZMOR_FAILED exit={result.returncode}", file=sys.stderr)
+    return 2
+
+
 def lint_repository(root: Path, scripts: list[str], workflows: list[str]) -> int:
     if not workflows:
         print("ACTIONLINT_NO_WORKFLOWS", file=sys.stderr)
@@ -69,22 +98,22 @@ def lint_repository(root: Path, scripts: list[str], workflows: list[str]) -> int
         root,
     ):
         return 1
-    return (
-        0
-        if run_linter(
-            ["actionlint", "-no-color", "-shellcheck=shellcheck", "-pyflakes=", "--"],
-            workflows,
-            "ACTIONLINT",
-            root,
-        )
-        else 1
-    )
+    if not run_linter(
+        ["actionlint", "-no-color", "-shellcheck=shellcheck", "-pyflakes=", "--"],
+        workflows,
+        "ACTIONLINT",
+        root,
+    ):
+        return 1
+    return audit_workflow_security(root)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--lint", action="store_true", help="also run pinned ShellCheck and actionlint"
+        "--lint",
+        action="store_true",
+        help="also run pinned ShellCheck, actionlint and offline Zizmor",
     )
     args = parser.parse_args()
     root = Path(

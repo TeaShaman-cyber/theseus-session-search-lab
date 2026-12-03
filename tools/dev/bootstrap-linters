@@ -1,6 +1,7 @@
 #!/bin/sh
 # Adapted from marcopolo-cookbook 06f7838 tools/dev/bootstrap.sh and tools/ci/workflow-security.
 set -eu
+cd "$(git rev-parse --show-toplevel)"
 DEST=${THESEUS_SESSION_SEARCH_LINT_BIN:-"$HOME/.local/theseus-session-search/bin"}
 [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || {
     echo 'bootstrap-linters: Linux x86_64 required' >&2
@@ -25,8 +26,12 @@ download \
     "$TMP/actionlint.tar.gz"
 tar -xzf "$TMP/shellcheck.tar.gz" -C "$TMP" shellcheck-v0.11.0/shellcheck
 tar -xzf "$TMP/actionlint.tar.gz" -C "$TMP" actionlint
+python3 -m venv "$TMP/zizmor-venv"
+"$TMP/zizmor-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r requirements-workflow-security.txt
 mkdir -p "$DEST"
 install -m 755 "$TMP/shellcheck-v0.11.0/shellcheck" "$DEST/shellcheck"
 install -m 755 "$TMP/actionlint" "$DEST/actionlint"
 "$DEST/shellcheck" --version
 "$DEST/actionlint" -version
+install -m 755 "$TMP/zizmor-venv/bin/zizmor" "$DEST/zizmor"
+"$DEST/zizmor" --version

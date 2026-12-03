@@ -78,10 +78,30 @@ class ShellSyntaxAuditTest(unittest.TestCase):
                 'test "$1" = -no-color && test "$2" = -shellcheck=shellcheck && test "$3" = -pyflakes= && test "$4" = -- && test "$5" = .github/workflows/fixture.yaml\n'
             ),
         }
+        tools["zizmor"] = (
+            'if [ "$1" = --version ]; then echo "zizmor 1.30.1"; exit 0; fi\n'
+            'test "$1" = --offline && test "$2" = --strict-collection && '
+            'test "$3" = --no-config && test "$4" = --no-ignores && '
+            'test "$5" = --format && test "$6" = plain && test "$7" = .github\n'
+        )
         result = self.audit_repo(files, lint=True, tools=tools)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SHELLCHECK_PASS files=1", result.stdout)
         self.assertIn("ACTIONLINT_PASS files=1", result.stdout)
+        self.assertIn("ZIZMOR_PASS", result.stdout)
+        for code in (11, 12, 13, 14, 1, 2, 3, 10, 15, 127):
+            with self.subTest(zizmor_exit=code):
+                fixture = dict(tools)
+                fixture["zizmor"] = tools["zizmor"].splitlines()[0] + f"\nexit {code}\n"
+                observed = self.audit_repo(files, lint=True, tools=fixture)
+                if code in (11, 12, 13, 14):
+                    self.assertEqual(observed.returncode, 0)
+                    self.assertIn(f"ZIZMOR_FINDINGS exit={code}", observed.stdout)
+                else:
+                    self.assertNotEqual(observed.returncode, 0)
+                    self.assertIn(f"ZIZMOR_FAILED exit={code}", observed.stderr)
+                self.assertNotIn("ZIZMOR_PASS", observed.stdout)
+
         for tool, marker in (
             ("shellcheck", "SHELLCHECK_FAILED"),
             ("actionlint", "ACTIONLINT_FAILED"),
