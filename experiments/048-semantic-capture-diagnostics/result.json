@@ -1,0 +1,211 @@
+{
+  "baseline_commit": "f970bd7327709b828a420e86e642f59310b9266e",
+  "decision": "KEEP existing generation implementation. Sample CPU savings do not establish full-scan benefit. No schema, generation identity, verification or production change. Timings are local shared-VM observations, not a population estimate.",
+  "full_rows_initial": {
+    "comparisons": [
+      {
+        "cpu_s": 7.13,
+        "mode": "named",
+        "wall_s": 10.294
+      },
+      {
+        "cpu_s": 8.597,
+        "mode": "positional",
+        "wall_s": 12.687
+      },
+      {
+        "cpu_s": 7.317,
+        "mode": "positional_encoder",
+        "wall_s": 15.176
+      },
+      {
+        "cpu_s": 8.796,
+        "mode": "named",
+        "wall_s": 26.184
+      }
+    ],
+    "distinct": 106070,
+    "exact_plan_equal": true,
+    "lock_released": true,
+    "occurrences": 205810,
+    "source_stat_unchanged": true
+  },
+  "full_scan_initial": {
+    "comparisons": [
+      {
+        "cpu_s": 6.492,
+        "mode": "indexed",
+        "wall_s": 6.768
+      },
+      {
+        "cpu_s": 7.976,
+        "mode": "table_scan",
+        "wall_s": 9.141
+      },
+      {
+        "cpu_s": 8.733,
+        "mode": "indexed",
+        "wall_s": 18.429
+      }
+    ],
+    "distinct": 106070,
+    "exact_plan_equal": true,
+    "lock_released": true,
+    "occurrences": 205810,
+    "source_stat_unchanged": true
+  },
+  "full_slice_abba": {
+    "comparisons": [
+      {
+        "cpu_s": 6.774,
+        "exact_plan_equal": true,
+        "mode": "named",
+        "query_plan": [
+          "SCAN m USING INDEX messages_session_ordinal",
+          "SEARCH s USING INDEX sqlite_autoindex_sessions_1 (session_id=?)",
+          "USE TEMP B-TREE FOR RIGHT PART OF ORDER BY"
+        ],
+        "wall_s": 8.164
+      },
+      {
+        "cpu_s": 7.052,
+        "exact_plan_equal": true,
+        "mode": "slice_encoder",
+        "query_plan": [
+          "SCAN m USING INDEX messages_session_ordinal",
+          "SEARCH s USING INDEX sqlite_autoindex_sessions_1 (session_id=?)",
+          "USE TEMP B-TREE FOR RIGHT PART OF ORDER BY"
+        ],
+        "wall_s": 14.885
+      },
+      {
+        "cpu_s": 8.295,
+        "exact_plan_equal": true,
+        "mode": "slice_encoder",
+        "query_plan": [
+          "SCAN m USING INDEX messages_session_ordinal",
+          "SEARCH s USING INDEX sqlite_autoindex_sessions_1 (session_id=?)",
+          "USE TEMP B-TREE FOR RIGHT PART OF ORDER BY"
+        ],
+        "wall_s": 22.791
+      },
+      {
+        "cpu_s": 8.11,
+        "exact_plan_equal": true,
+        "mode": "named",
+        "query_plan": [
+          "SCAN m USING INDEX messages_session_ordinal",
+          "SEARCH s USING INDEX sqlite_autoindex_sessions_1 (session_id=?)",
+          "USE TEMP B-TREE FOR RIGHT PART OF ORDER BY"
+        ],
+        "wall_s": 12.585
+      }
+    ],
+    "distinct": 106070,
+    "lock_released": true,
+    "occurrences": 205810,
+    "source_stat_unchanged": true,
+    "status": "MEASURED"
+  },
+  "sample_initial": {
+    "distinct": 1478,
+    "exact_plan_equal": true,
+    "lock_released": true,
+    "median_cpu_s": {
+      "named": 0.133364,
+      "slice": 0.11965,
+      "slice_encoder": 0.106596
+    },
+    "sample_rows": 8075,
+    "source_stat_unchanged": true
+  },
+  "sample_replay": {
+    "distinct": 1478,
+    "eligible_occurrences": 8075,
+    "exact_plan_equal": true,
+    "lock_released": true,
+    "median_cpu_s": {
+      "named": 0.1537,
+      "slice": 0.1348495,
+      "slice_encoder": 0.124393
+    },
+    "runs": [
+      {
+        "cpu_s": 0.146512,
+        "mode": "named"
+      },
+      {
+        "cpu_s": 0.122449,
+        "mode": "slice"
+      },
+      {
+        "cpu_s": 0.126149,
+        "mode": "slice_encoder"
+      },
+      {
+        "cpu_s": 0.122637,
+        "mode": "slice_encoder"
+      },
+      {
+        "cpu_s": 0.126658,
+        "mode": "slice"
+      },
+      {
+        "cpu_s": 0.171856,
+        "mode": "named"
+      },
+      {
+        "cpu_s": 0.145857,
+        "mode": "named"
+      },
+      {
+        "cpu_s": 0.113164,
+        "mode": "slice"
+      },
+      {
+        "cpu_s": 0.112315,
+        "mode": "slice_encoder"
+      },
+      {
+        "cpu_s": 0.106913,
+        "mode": "slice_encoder"
+      },
+      {
+        "cpu_s": 0.143041,
+        "mode": "slice"
+      },
+      {
+        "cpu_s": 0.184145,
+        "mode": "named"
+      },
+      {
+        "cpu_s": 0.14885,
+        "mode": "named"
+      },
+      {
+        "cpu_s": 0.144772,
+        "mode": "slice"
+      },
+      {
+        "cpu_s": 0.147479,
+        "mode": "slice_encoder"
+      },
+      {
+        "cpu_s": 0.133213,
+        "mode": "slice_encoder"
+      },
+      {
+        "cpu_s": 0.146007,
+        "mode": "slice"
+      },
+      {
+        "cpu_s": 0.15855,
+        "mode": "named"
+      }
+    ],
+    "sample_rows": 8075,
+    "source_stat_unchanged": true,
+    "status": "MEASURED"
+  },
+  "scope": "local retained accepted projection, aggregate-only"
+}
