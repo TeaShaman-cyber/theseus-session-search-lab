@@ -43,7 +43,9 @@ def _receipt_location(path, corpus):
 
 def _safe_parent(st):
     mode = stat.S_IMODE(st.st_mode)
-    return not (mode & 0o022) or bool(mode & stat.S_ISVTX)
+    return st.st_uid in (0, os.getuid()) and (
+        not (mode & 0o022) or bool(mode & stat.S_ISVTX)
+    )
 
 
 def _open_receipt_dir(path, corpus, *, create):
@@ -56,7 +58,7 @@ def _open_receipt_dir(path, corpus, *, create):
     )
     fd = os.open("/", flags)
     try:
-        for index, part in enumerate(path.parts[1:]):
+        for part in path.parts[1:]:
             parent_st = os.fstat(fd)
             if not _safe_parent(parent_st):
                 raise ValueError("SEMANTIC_RECEIPT_PARENT_UNSAFE")

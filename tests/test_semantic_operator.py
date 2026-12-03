@@ -393,6 +393,27 @@ class SemanticOperatorTest(unittest.TestCase):
             operator_refresh(self.corpus, self.receipts, self.index, self.encode)
         self.assertEqual(self.transport.points, {})
 
+    def test_receipt_directory_requires_trusted_ancestor_ownership(self):
+        from types import SimpleNamespace
+        from session_search.semantic_operator import _safe_parent
+
+        uid = os.getuid()
+        other_uid = uid + 1 if uid != 0 else 1000
+        for mode in (0o755, 0o1777):
+            with self.subTest(mode=oct(mode)):
+                self.assertFalse(_safe_parent(SimpleNamespace(
+                    st_uid=other_uid, st_mode=stat.S_IFDIR | mode,
+                )))
+                self.assertTrue(_safe_parent(SimpleNamespace(
+                    st_uid=0, st_mode=stat.S_IFDIR | mode,
+                )))
+        self.assertTrue(_safe_parent(SimpleNamespace(
+            st_uid=uid, st_mode=stat.S_IFDIR | 0o700,
+        )))
+        self.assertFalse(_safe_parent(SimpleNamespace(
+            st_uid=uid, st_mode=stat.S_IFDIR | 0o777,
+        )))
+
     def test_receipt_directory_rejects_intermediate_symlink(self):
         attacker = self.root / 'attacker'
         attacker.mkdir(mode=0o700)

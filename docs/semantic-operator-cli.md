@@ -93,7 +93,9 @@ different batching strategy cannot change READY identity.
 READY is published with an atomic no-overwrite hard link and immediate
 readback. An existing receipt must be equivalent as structured data. Loose
 permissions, symlinks, conflicting receipts or an in-corpus receipt directory
-fail before any Qdrant mutation. The generation captured by receipt preflight
+fail before any Qdrant mutation. Receipt path ancestors must be owned by
+root or the operator and must not be writable by other users, except for
+trusted sticky directories. The generation captured by receipt preflight
 is also passed into qualification; if the source changes before staging begins,
 refresh fails with SOURCE_CHANGED before encoding or Qdrant mutation.
 
@@ -122,7 +124,10 @@ HTTP_PROXY. The configured timeout is one total request deadline beginning
 before response status/headers are opened and continuing through the bounded
 body read. The POSIX operator enforces that deadline in the calling thread, so
 a timed-out mutating Qdrant request cannot keep running in a detached worker
-after the refresh lock is released. Arbitrary remote bodies, secret values,
+after the refresh lock is released. A client timeout is not proof that
+a remote write has been cancelled. Before retrying an ambiguous write,
+the operator must establish that the earlier remote operation has settled
+and reconcile its effects. Arbitrary remote bodies, secret values,
 source text and filesystem exception messages are not emitted by the CLI
 diagnostic path.
 
