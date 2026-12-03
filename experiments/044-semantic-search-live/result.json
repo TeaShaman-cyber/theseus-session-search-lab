@@ -1,0 +1,21 @@
+{
+  "capture_probe_ms": 3.326,
+  "cli_truncation_pass": true,
+  "cold_cli_truncation_ms": 6949.876,
+  "collection_inventory_restored": true,
+  "distinct": 4,
+  "max_score_error": 7.667053492088627e-08,
+  "membership_probe_ms": 52.265,
+  "occurrence_readbacks": 15,
+  "occurrences": 5,
+  "rank_checks": 3,
+  "recipe": "deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1",
+  "refresh_ms": 432.556,
+  "scope": "synthetic-only",
+  "search_ms": [
+    150.529,
+    108.541,
+    119.831
+  ],
+  "source_commit": "370f504be57a9aa2187840b17e100e86ee2bcad4"
+}
