@@ -2,7 +2,14 @@
 target-version = "py311"
 
 [lint]
-select = ["E9", "F"]
-# Existing unused-code diagnostics are visible in the advisory profile.
-# Do not hide them as fixed or introduce mass edits in parallel work.
-ignore = ["F401", "F841"]
+select = [
+    "E9", "F", "PLE",
+    "E711", "E712", "E713", "E714", "E721", "E722",
+    # Qualified zero-debt Bugbear rules; leave contextual diagnostics advisory.
+    "B002", "B003", "B004", "B005", "B006", "B008", "B011", "B012",
+    "B014", "B015", "B016", "B017", "B018", "B019", "B020", "B021",
+    "B022", "B024", "B025", "B026", "B029", "B030", "B031", "B032",
+    "B033", "B034", "B035", "B039",
+]
+# Two unused-import findings overlap active PRs; F401 remains advisory.
+ignore = ["F401"]

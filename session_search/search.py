@@ -379,7 +379,6 @@ def main(argv: list[str] | None = None) -> int:
         if args.reconcile_registry:
             parser.error("--reconcile-registry requires corpus search")
         rows = search(args.db, args.query, scopes, args.limit)
-        corpus_mode = False
     else:
         try:
             corpus_root = resolve_corpus_root(args.corpus)
@@ -411,7 +410,6 @@ def main(argv: list[str] | None = None) -> int:
                 session_id=args.session,
                 recall=args.recall,
             )
-        corpus_mode = True
 
     if args.json:
         print(json.dumps(reconciliation_result if reconciliation_result is not None else rows, ensure_ascii=False))
