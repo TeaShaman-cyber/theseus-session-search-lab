@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from .embedding_service import MAX_BYTES, checked_batch
-from .local_semantic import RECIPE, require, vector_blob
+from .local_semantic import RECIPE, vector_blob
 from .strict_json import StrictJsonError, loads_strict
 
 

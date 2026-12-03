@@ -84,7 +84,6 @@ class ProtectedAzureV3Tests(unittest.TestCase):
         self.assertEqual(translated[0]["protected_terms"], 1)
 
     def test_private_bundle_is_mode_0600_and_write_once(self):
-        import os
         import tempfile
         m = load()
         with tempfile.TemporaryDirectory() as temp:

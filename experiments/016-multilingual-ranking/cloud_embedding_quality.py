@@ -4,7 +4,6 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import subprocess
 import sys
 import time
 from urllib.request import Request, build_opener, HTTPRedirectHandler

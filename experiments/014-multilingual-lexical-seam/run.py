@@ -8,7 +8,6 @@ import json
 import pathlib
 import re
 import sqlite3
-import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]

@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest import mock
 from wsgiref.simple_server import WSGIRequestHandler, make_server
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 
 from session_search.embedding_http import EmbeddingApplication
 from session_search.embedding_service import EmbeddingService

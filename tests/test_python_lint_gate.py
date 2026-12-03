@@ -22,7 +22,15 @@ class PythonLintGateTest(unittest.TestCase):
             ("valid.py", "def answer():\n    return 42\n", 0, None),
             ("undefined.py", "def answer():\n    return missing_name\n", 1, "F821"),
             ("syntax.py", "def broken(\n", 1, "invalid-syntax"),
-            ("unused.py", "import pathlib\nvalue = 1\n", 0, None),
+            ("unused.py", "import pathlib\nvalue = 1\n", 1, "F401"),
+            ("explicit_export.py", "from pathlib import Path as Path\n", 0, None),
+            (
+                "implicit_strings.py",
+                "items = ['one'\n    'two', 'three']\n",
+                1,
+                "ISC004",
+            ),
+            ("explicit_strings.py", "items = [('one'\n    'two'), 'three']\n", 0, None),
             ("unused_local.py", "def f():\n    value = 1\n    return 2\n", 1, "F841"),
             ("mutable_default.py", "def f(items=[]):\n    return items\n", 1, "B006"),
             (
