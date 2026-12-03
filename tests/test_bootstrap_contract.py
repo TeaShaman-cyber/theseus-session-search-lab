@@ -188,11 +188,11 @@ class BootstrapContract(unittest.TestCase):
 
             q = subprocess.run(
                 ['python3','-c',
-                 'import sqlite3,sys,json; c=sqlite3.connect(sys.argv[1]); '
+                 ('import sqlite3,sys,json; c=sqlite3.connect(sys.argv[1]); '
                  'print(json.dumps({"session":c.execute("select coverage_state,has_previous_page,has_next_page from sessions").fetchone(),'
                  '"ids":[r[0] for r in c.execute("select message_id from messages order by ordinal")],'
                  '"pages":c.execute("select count(*) from payload_pages").fetchone()[0],'
-                 '"sources":c.execute("select count(*) from message_sources where message_id=\'m2\'").fetchone()[0]}))',
+                 '"sources":c.execute("select count(*) from message_sources where message_id=\'m2\'").fetchone()[0]}))'),
                  str(db)], cwd=ROOT, text=True, capture_output=True
             )
             self.assertEqual(q.returncode, 0, q.stderr)

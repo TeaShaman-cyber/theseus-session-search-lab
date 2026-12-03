@@ -3,7 +3,7 @@ target-version = "py311"
 
 [lint]
 select = [
-    "E9", "F", "PLE",
+    "E9", "F", "PLE", "ISC004",
     "E711", "E712", "E713", "E714", "E721", "E722",
     # Qualified zero-debt Bugbear rules; leave contextual diagnostics advisory.
     "B002", "B003", "B004", "B005", "B006", "B008", "B011", "B012",
@@ -11,5 +11,7 @@ select = [
     "B022", "B024", "B025", "B026", "B029", "B030", "B031", "B032",
     "B033", "B034", "B035", "B039",
 ]
-# Two unused-import findings overlap active PRs; F401 remains advisory.
-ignore = ["F401"]
+# Narrow the previously global F401 exemption to the one remaining legacy file.
+# PR #58 owns concurrent changes there; remove after coordinated cleanup (#440).
+[lint.per-file-ignores]
+"scripts/verify_repo.py" = ["F401"]

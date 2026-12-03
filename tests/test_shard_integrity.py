@@ -226,7 +226,6 @@ class ShardSourceIntegrityTest(unittest.TestCase):
 
     def test_unrelated_corrupted_blob_is_outside_chatgpt_family_closure(self):
         from session_search.chatgpt_export import ingest_export, materialize_export
-        from session_search.artifact import normalize_artifact
         from session_search.neon_materializer import _load_rows_for_sessions
 
         helper = ChatGPTExportAdapterTest()

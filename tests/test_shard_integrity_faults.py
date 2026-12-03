@@ -54,8 +54,8 @@ class ShardIntegrityFaultContracts(unittest.TestCase):
             ("UPDATE artifact_routes SET artifact_id=999 WHERE artifact_id=1",
              "RECONCILIATION_REQUIRED", "artifact route membership disagreement",
              {"route_count": 2, "missing_route_count": 1, "orphan_route_count": 1}),
-            ("INSERT INTO artifact_routes SELECT 999,accepted_session_id,projected_session_id,"
-             "route_state,route_reason,route_version FROM artifact_routes WHERE artifact_id=1",
+            (("INSERT INTO artifact_routes SELECT 999,accepted_session_id,projected_session_id,"
+             "route_state,route_reason,route_version FROM artifact_routes WHERE artifact_id=1"),
              "RECONCILIATION_REQUIRED", "artifact route membership disagreement",
              {"route_count": 3, "missing_route_count": 0, "orphan_route_count": 1}),
             ("UPDATE artifact_routes SET route_state='unknown' WHERE artifact_id=1",

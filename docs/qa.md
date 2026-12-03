@@ -85,8 +85,11 @@ or adding duplicate reusable jobs.
   versioned profile is `ruff.toml`: Pyflakes (including unused locals F841),
   syntax errors, Pylint errors, selected comparison/exception errors and
   qualified Bugbear rules (including mutable defaults and duplicate exception
-  handlers). F401 unused imports remain advisory pending coordination with
-  overlapping PRs. No automatic fixes in the gate or mass formatting rewrites.
+  handlers), and explicit grouping of concatenated string literals in
+  collections (ISC004). F401 unused imports are required except for the one
+  remaining legacy file, `scripts/verify_repo.py`, pending coordination with
+  PR #58 (#440). The extended profile still reports that exception.
+  No automatic fixes in the gate or mass formatting rewrites.
 - **Advisory**: pinned Repo Search Ruff extended profile
   (`B904,B905,PT018,RUF005,SIM105` plus that version's defaults),
   Ruff format check, and mypy on `session_search scripts` with the inherited

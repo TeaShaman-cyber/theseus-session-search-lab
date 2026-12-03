@@ -22,8 +22,8 @@ class NativeNeonRulesTests(unittest.TestCase):
             base = f"https://console.neon.tech/api/v2/projects/{project}"
             for suffix, metric, url, root, column in (
                 ("active", "compute_active", f"{base}/endpoints/{endpoint}",
-                 '[.endpoint | {active: (if .current_state == "active" then 1 '
-                 'elif .current_state == "idle" then 0 else null end)}]', "active"),
+                 ('[.endpoint | {active: (if .current_state == "active" then 1 '
+                 'elif .current_state == "idle" then 0 else null end)}]'), "active"),
                 ("cu", "compute_usage_seconds", base, "[.project]",
                  "compute_time_seconds"),
                 ("uptime", "active_time_seconds", base, "[.project]",

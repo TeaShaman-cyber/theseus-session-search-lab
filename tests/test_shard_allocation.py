@@ -9,7 +9,6 @@ import unittest
 from pathlib import Path
 
 from session_search.shard_allocation import (
-    HARD_LIMIT_BYTES,
     FIXED_OVERHEAD_BYTES,
     allocate_sessions,
     estimate_session_bytes,
