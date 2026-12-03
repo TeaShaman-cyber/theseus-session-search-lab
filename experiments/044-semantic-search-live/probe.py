@@ -108,7 +108,7 @@ def run(model):
                 scores = {text: math.fsum(a * b for a, b in zip(q, vector, strict=True))
                           for text, vector in zip(plan.texts, docs, strict=True)}
                 expected = sorted(scores, key=lambda text: -scores[text])
-                result, elapsed = timed(lambda: operator_search(
+                result, elapsed = timed(lambda query=query: operator_search(
                     corpus, receipts, index, service.execute, query, limit=4, max_bytes=65536))
                 search_ms.append(elapsed)
                 require(result["status"] == "FOUND" and not result["output_truncated"], "SEARCH")

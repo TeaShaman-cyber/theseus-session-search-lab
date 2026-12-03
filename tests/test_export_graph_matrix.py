@@ -77,9 +77,9 @@ class ExportGraphMatrix(unittest.TestCase):
         ]:
             mapping = encode_mapping(parents, parents)
             calls = (
-                lambda: chatgpt_export._mapping_graph({"mapping": mapping, "current_node": "r"}),
-                lambda: deepseek_export._mapping_paths(mapping),
-                lambda: xai_export._response_graph({"id": "synthetic"}, encode_xai(parents, parents)),
+                lambda mapping=mapping: chatgpt_export._mapping_graph({"mapping": mapping, "current_node": "r"}),
+                lambda mapping=mapping: deepseek_export._mapping_paths(mapping),
+                lambda parents=parents: xai_export._response_graph({"id": "synthetic"}, encode_xai(parents, parents)),
             )
             for call, error in zip(calls, errors, strict=True):
                 with self.subTest(parents=parents, error=error):

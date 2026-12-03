@@ -95,7 +95,7 @@ class ShardIntegrityFaultContracts(unittest.TestCase):
             with self.subTest(key=key), tempfile.TemporaryDirectory() as td:
                 paths = self.make_corpus(Path(td))
 
-                def inconsistent(*args, **kwargs):
+                def inconsistent(*args, key=key, **kwargs):
                     shard, ids, adapters = select(*args, **kwargs)
                     return {**shard, key: shard[key] + 1}, ids, adapters
 
@@ -115,7 +115,7 @@ class ShardIntegrityFaultContracts(unittest.TestCase):
             with self.subTest(fault=fault), tempfile.TemporaryDirectory() as td:
                 paths = self.make_corpus(Path(td))
 
-                def inconsistent_routes(*args):
+                def inconsistent_routes(*args, fault=fault):
                     rows = read_routes(*args)
                     return [] if fault == "empty" else rows + rows[:1]
 
@@ -143,7 +143,7 @@ class ShardIntegrityFaultContracts(unittest.TestCase):
                 paths = self.make_corpus(Path(td))
                 candidates = []
 
-                def faulty_replay(source, target, entries):
+                def faulty_replay(source, target, entries, *, candidates=candidates, fault=fault):
                     candidates.append(target)
                     if fault == "subset":
                         entries = dict(list(entries.items())[:1])
