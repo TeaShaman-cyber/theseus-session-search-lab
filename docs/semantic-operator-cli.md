@@ -4,7 +4,7 @@ This is the operator seam for the cross-generation reuse contract qualified
 under #412. It does not replace lexical Session Search, does not make
 embeddings source authority, and does not activate production serving.
 
-The command has three operations:
+The command has four operations:
 
 - capture: verify the current accepted projection and print only aggregate
   occurrence/distinct counts plus the existing verification/currentness level.
@@ -15,8 +15,11 @@ The command has three operations:
 - status: recapture the current projection, require its matching private READY
   receipt, and independently compare exact Qdrant membership. It does not call
   the embedding backend.
+- search: explicit private discovery using the current verified READY
+  generation, exact Qdrant candidates and original source occurrence readback.
+  The query is read from stdin and encoded locally; no default route changes.
 
-CLI stdout is aggregate-only. It contains no source text, session/message IDs,
+Capture, refresh and status stdout is aggregate-only. It contains no source text, session/message IDs,
 generation hash, content/occurrence/accepted-set hashes, vectors, credential
 values, endpoint URLs or local paths. Corpus-derived digests remain
 correlation-sensitive private state inside the READY receipt.
@@ -81,6 +84,38 @@ counts, encoded/reused counts, batch count, whether this invocation created
 the immutable receipt, and unchanged currentness/evidence labels. Replaying
 the same generation reuses verified vectors and the same READY receipt; it
 does not overwrite that receipt.
+
+## Private discovery
+
+Use the existing pinned offline USER2 mode and supply the query on stdin.
+Search emits private text and occurrence metadata, unlike the aggregate-only
+operator commands; use it only in an authorized private consumer.
+
+    python -m session_search.semantic_operator search --limit 8 --max-occurrences 256 --max-bytes 16384
+
+The current generation must have its exact private READY receipt and exact
+Qdrant membership. The search uses exact filtered ranking, no ANN, and checks
+the current source again under its mutation lock before returning evidence.
+The canonical refresh lock serializes search with this operator's refresh
+operations; it does not coordinate independently configured writers.
+Query encoding is local-only in this first search slice. No source text is
+stored in Qdrant. The query vector is sent to the configured collection and is potentially
+correlation-sensitive. A real-corpus or real-query cloud transfer requires
+its own approved data-handling boundary; this command does not authorize it.
+
+The group budget counts JSON-encoded bytes of the groups array (not the small
+outer envelope); occurrence and byte caps admit a ranked prefix of complete
+groups, never a partial occurrence list. A truncation can yield zero returned
+groups even when candidates exist. Check output_truncated and candidate_count;
+TRUNCATED is not NO_SIGNAL. FOUND is discovery evidence, not adjudication.
+COMPLETE_PROJECTION describes the verified accepted projection, not the live
+provider history; currentness is unchanged. An empty semantic projection is
+not proof of absence. A short exact response for a nonempty generation is an
+error, not a clean miss.
+
+This conservative first path verifies the complete membership and captures the
+source twice for each search. Its cost must be measured before use at scale;
+READY is not used as a shortcut around verification.
 
 ## READY and failure semantics
 
