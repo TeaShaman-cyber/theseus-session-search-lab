@@ -1,0 +1,25 @@
+{
+  "candidate_count": 8,
+  "comparisons": [
+    {
+      "mode": "individual",
+      "selects": 16,
+      "wall_s": 53.496
+    },
+    {
+      "mode": "grouped",
+      "selects": 2,
+      "wall_s": 6.309
+    }
+  ],
+  "distinct": 106070,
+  "exact_group_parity": true,
+  "lock_released": true,
+  "occurrences": 205810,
+  "qualification_note": "One paired run, individual first; shared VM and cache variability. Capture cost excluded from readback times; exact evidence parity and SELECT counts are the primary result.",
+  "returned_occurrences": 24,
+  "scope": "local retained accepted projection; aggregate-only",
+  "source_commit": "53b532dcc06bc47b8991657c21717ef61589e9c9",
+  "source_stat_unchanged": true,
+  "status": "MEASURED"
+}

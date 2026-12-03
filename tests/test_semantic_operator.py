@@ -201,6 +201,102 @@ class SemanticOperatorTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'SOURCE_CHANGED'):
                 operator_search_batch(self.corpus, self.receipts, self.index, self.encode, ['alpha', 'beta'])
 
+    def test_grouped_readback_uses_two_queries_and_preserves_ranked_groups(self):
+        from session_search.local_semantic import readonly
+        from session_search.semantic_operator import _bounded_source_groups
+
+        plan = capture_generation(self.corpus)
+        keys = dict(zip(plan.texts, plan.keys, strict=True))
+        candidates = [{'text_sha': keys['beta'], 'score': 1.0},
+                      {'text_sha': keys['alpha'], 'score': 0.5}]
+        statements = []
+
+        @contextlib.contextmanager
+        def traced(path):
+            with readonly(path) as db:
+                db.set_trace_callback(statements.append)
+                yield db
+
+        with mock.patch('session_search.semantic_operator.readonly', traced):
+            groups = _bounded_source_groups(self.corpus, plan, candidates, 3, 16384)
+        self.assertEqual([g['text'] for g in groups], ['beta', 'alpha'])
+        self.assertEqual([g['representative']['score'] for g in groups], [1.0, 0.5])
+        self.assertEqual([[o['message_id'] for o in g['occurrences']] for g in groups],
+                         [['m2'], ['m1', 'm3']])
+        self.assertEqual(sum(stmt.lstrip().upper().startswith('SELECT') for stmt in statements), 2)
+
+    def test_grouped_readback_does_not_fetch_over_budget_occurrences(self):
+        from session_search.local_semantic import source_groups
+        from session_search.semantic_operator import _bounded_source_groups
+
+        plan = capture_generation(self.corpus)
+        keys = dict(zip(plan.texts, plan.keys, strict=True))
+        candidates = [{'text_sha': keys['beta'], 'score': 1.0},
+                      {'text_sha': keys['alpha'], 'score': 0.5}]
+        with mock.patch('session_search.semantic_operator.source_groups', wraps=source_groups) as fetch:
+            groups = _bounded_source_groups(self.corpus, plan, candidates, 2, 16384)
+        self.assertEqual([g['text'] for g in groups], ['beta'])
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(fetch.call_args.args[1], [('beta', 1.0)])
+
+    def test_grouped_readback_rejects_missing_candidate_even_after_truncated_prefix(self):
+        from dataclasses import replace
+        from session_search.semantic_operator import _bounded_source_groups
+
+        plan = capture_generation(self.corpus)
+        keys = dict(zip(plan.texts, plan.keys, strict=True))
+        invalid = replace(plan, texts=tuple('missing' if t == 'beta' else t for t in plan.texts))
+        candidates = [{'text_sha': keys['alpha'], 'score': 1.0},
+                      {'text_sha': keys['beta'], 'score': 0.5}]
+        with self.assertRaisesRegex(ValueError, 'SOURCE_READBACK'):
+            _bounded_source_groups(self.corpus, invalid, candidates, 1, 16384)
+
+    def test_grouped_readback_matches_complete_prefix_under_unicode_and_count_budgets(self):
+        from session_search.local_semantic import readonly, source_groups
+        from session_search.semantic_operator import _bounded_source_groups
+
+        text = 'Чай 🍵\n"чай"'
+        source = _write_capture(self.root / 'unicode.zip', 'session-unicode',
+                                [_message('u1', text, 4.0, role='user'),
+                                 _message('u2', text, 5.0, role='assistant')], title='Unicode')
+        ingest_artifact(source, self.corpus)
+        plan = capture_generation(self.corpus)
+        keys = dict(zip(plan.texts, plan.keys, strict=True))
+        selected = [(text, 1.0), ('beta', 0.5), ('alpha', 0.0)]
+        candidates = [{'text_sha': keys[t], 'score': score} for t, score in selected]
+        with readonly(self.corpus / 'corpus.sqlite3') as db:
+            full = source_groups(db, selected, None)
+        def size(groups):
+            return len(json.dumps(groups, sort_keys=True, separators=(',', ':')).encode('utf-8'))
+
+        for count in (1, 2, 3, 5):
+            for budget in (2, size(full[:1]) - 1, size(full[:1]), size(full[:2]), size(full)):
+                with self.subTest(count=count, budget=budget):
+                    expected = []
+                    for group in full:
+                        candidate = expected + [group]
+                        if sum(g['occurrence_count'] for g in candidate) > count or size(candidate) > budget:
+                            break
+                        expected = candidate
+                    self.assertEqual(_bounded_source_groups(self.corpus, plan, candidates, count, budget),
+                                     expected)
+
+    def test_grouped_readback_rejects_count_mismatch(self):
+        from session_search.local_semantic import source_groups
+        from session_search.semantic_operator import _bounded_source_groups
+
+        plan = capture_generation(self.corpus)
+        candidates = [{'text_sha': k, 'score': 0.5} for k in plan.keys]
+
+        def incomplete(*args):
+            groups = source_groups(*args)
+            groups[-1]['occurrence_count'] = 0
+            return groups
+
+        with mock.patch('session_search.semantic_operator.source_groups', side_effect=incomplete):
+            with self.assertRaisesRegex(ValueError, 'SOURCE_READBACK'):
+                _bounded_source_groups(self.corpus, plan, candidates, 3, 16384)
+
     def test_search_reads_ranked_source_groups_and_duplicate_occurrences(self):
         from session_search.semantic_operator import operator_search
 
