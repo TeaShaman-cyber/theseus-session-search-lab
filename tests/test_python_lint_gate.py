@@ -23,6 +23,20 @@ class PythonLintGateTest(unittest.TestCase):
             ("undefined.py", "def answer():\n    return missing_name\n", 1, "F821"),
             ("syntax.py", "def broken(\n", 1, "invalid-syntax"),
             ("unused.py", "import pathlib\nvalue = 1\n", 0, None),
+            ("unused_local.py", "def f():\n    value = 1\n    return 2\n", 1, "F841"),
+            ("mutable_default.py", "def f(items=[]):\n    return items\n", 1, "B006"),
+            (
+                "duplicate_handler.py",
+                "try:\n    pass\nexcept ValueError:\n    pass\nexcept ValueError:\n    pass\n",
+                1,
+                "B025",
+            ),
+            (
+                "literal_comparison.py",
+                "def f(value):\n    return value == None\n",
+                1,
+                "E711",
+            ),
         ]
         with tempfile.TemporaryDirectory() as td:
             for name, source, expected, diagnostic in cases:

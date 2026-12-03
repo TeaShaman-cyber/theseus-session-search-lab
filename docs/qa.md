@@ -40,10 +40,13 @@ correctness-first policy. This repository uses its existing version-pinned
 requirements and canonical CI, rather than copying platform-specific hash locks
 or adding duplicate reusable jobs.
 
-- **Required**: Ruff `E9,F` on every tracked `.py` and `.pyi` file from Git
-  inventory, including tests, experiments, QA and Arcade code. Existing
-  unused imports/variables (`F401,F841`) are temporarily advisory rather than
-  mass-edited across active branches. No auto-fixes, no formatting rewrites.
+- **Required**: Ruff on every tracked `.py` and `.pyi` file from Git
+  inventory, including tests, experiments, QA and Arcade code. The exact
+  versioned profile is `ruff.toml`: Pyflakes (including unused locals F841),
+  syntax errors, Pylint errors, selected comparison/exception errors and
+  qualified Bugbear rules (including mutable defaults and duplicate exception
+  handlers). F401 unused imports remain advisory pending coordination with
+  overlapping PRs. No automatic fixes in the gate or mass formatting rewrites.
 - **Advisory**: pinned Repo Search Ruff extended profile
   (`B904,B905,PT018,RUF005,SIM105` plus that version's defaults),
   Ruff format check, and mypy on `session_search scripts` with the inherited
