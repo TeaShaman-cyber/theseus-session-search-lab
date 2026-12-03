@@ -1,7 +1,7 @@
 """Verify one accepted semantic generation around reusable content vectors."""
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 import hashlib
 import json
@@ -128,33 +128,51 @@ def _build_plan(accepted_set_sha256, rows):
     )
 
 
-def capture_generation(corpus_root):
-    """Capture private staging texts plus a row-id-independent accepted identity."""
+def _initialized_paths(corpus_root):
     paths = CorpusPaths.from_root(Path(corpus_root))
     if not paths.accepted_ledger.is_dir() or not paths.db.is_file():
         raise ValueError('CORPUS_NOT_INITIALIZED')
+    return paths
+
+
+def _capture_generation_locked(paths):
+    verification = verify_projection_consistency(paths.root)
+    if verification.get('status') != 'PROJECTION_CONSISTENT':
+        raise ValueError('PROJECTION_NOT_CONSISTENT')
+    ledger = read_accepted_ledger(paths)
+    accepted_set_sha256 = set_digest(ledger)
+    with closing(_readonly(paths.db)) as db:
+        rows = db.execute(
+            'SELECT m.session_id,s.title AS session_title,s.coverage_state AS session_coverage,'
+            's.coverage_reason AS session_coverage_reason,m.ordinal,m.message_id,m.local_identity,'
+            'm.canonical_message_sha256,m.role,m.content_type,m.search_class,m.create_time,'
+            'm.provider_order,m.text FROM messages m JOIN sessions s ON s.session_id=m.session_id '
+            'WHERE ' + ELIGIBLE +
+            ' ORDER BY m.session_id,m.ordinal,m.local_identity'
+        )
+        return _build_plan(accepted_set_sha256, rows)
+
+
+def capture_generation(corpus_root):
+    """Capture private staging texts plus a row-id-independent accepted identity."""
+    paths = _initialized_paths(corpus_root)
     with CorpusMutationLock(paths, 'semantic-generation-capture'):
-        verification = verify_projection_consistency(paths.root)
-        if verification.get('status') != 'PROJECTION_CONSISTENT':
-            raise ValueError('PROJECTION_NOT_CONSISTENT')
-        ledger = read_accepted_ledger(paths)
-        accepted_set_sha256 = set_digest(ledger)
-        with closing(_readonly(paths.db)) as db:
-            rows = db.execute(
-                'SELECT m.session_id,s.title AS session_title,s.coverage_state AS session_coverage,'
-                's.coverage_reason AS session_coverage_reason,m.ordinal,m.message_id,m.local_identity,'
-                'm.canonical_message_sha256,m.role,m.content_type,m.search_class,m.create_time,'
-                'm.provider_order,m.text FROM messages m JOIN sessions s ON s.session_id=m.session_id '
-                'WHERE ' + ELIGIBLE +
-                ' ORDER BY m.session_id,m.ordinal,m.local_identity'
-            )
-            return _build_plan(accepted_set_sha256, rows)
+        return _capture_generation_locked(paths)
 
 
-def qualify_generation(corpus_root, index, execute, *, batch_size=MAX_BATCH, traceparent=None):
+@contextmanager
+def locked_generation(corpus_root, operation='semantic-generation-locked-capture'):
+    """Yield one generation while retaining the corpus mutation lock."""
+    paths = _initialized_paths(corpus_root)
+    with CorpusMutationLock(paths, operation):
+        yield _capture_generation_locked(paths)
+
+
+def qualify_generation(corpus_root, index, execute, *, batch_size=MAX_BATCH, traceparent=None, expected_generation=None):
     """Stage and verify one whole projection generation under a single-writer caller."""
     require(type(batch_size) is int and 1 <= batch_size <= MAX_BATCH, 'BATCH_SIZE')
     before = capture_generation(corpus_root)
+    require(expected_generation is None or before.generation == expected_generation, 'SOURCE_CHANGED')
     encoded = reused = batches = 0
     for start in range(0, len(before.texts), batch_size):
         result = stage_batch(

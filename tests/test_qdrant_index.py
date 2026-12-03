@@ -68,6 +68,14 @@ class QdrantIndexTest(unittest.TestCase):
         self.reader=InMemoryMetricReader();meters=MeterProvider(metric_readers=[self.reader]);self.addCleanup(meters.shutdown)
         self.index=QdrantIndex(self.transport,traces.get_tracer('test'),meters.get_meter('test'))
 
+    def test_sanitized_qdrant_http_status_is_preserved(self):
+        def denied(method, path, body):
+            raise RuntimeError('QDRANT_HTTP_403')
+
+        self.index.transport = denied
+        with self.assertRaisesRegex(RuntimeError, '^QDRANT_HTTP_403$'):
+            self.index.members('a' * 64)
+
     def test_content_reuse_and_generation_isolation(self):
         a,b,c=map(key,('a','b','c'))
         self.assertEqual(self.index.store({a:basis(0),b:basis(1)}),{'inserted':2,'reused':0})

@@ -1,0 +1,139 @@
+# Qualified semantic generation operator CLI
+
+This is the operator seam for the cross-generation reuse contract qualified
+under #412. It does not replace lexical Session Search, does not make
+embeddings source authority, and does not activate production serving.
+
+The command has three operations:
+
+- capture: verify the current accepted projection and print only aggregate
+  occurrence/distinct counts plus the existing verification/currentness level.
+  It performs no Qdrant or embedding call.
+- refresh: encode only missing exact texts, attach the current generation,
+  require exact Qdrant membership readback plus an unchanged source recapture,
+  then atomically publish one private immutable READY receipt.
+- status: recapture the current projection, require its matching private READY
+  receipt, and independently compare exact Qdrant membership. It does not call
+  the embedding backend.
+
+CLI stdout is aggregate-only. It contains no source text, session/message IDs,
+generation hash, content/occurrence/accepted-set hashes, vectors, credential
+values, endpoint URLs or local paths. Corpus-derived digests remain
+correlation-sensitive private state inside the READY receipt.
+
+## Configuration
+
+Trusted operator/runtime configuration is supplied through environment
+variables, not command-line secret arguments.
+
+Required for refresh and status:
+
+    SESSION_SEARCH_CORPUS=/private/corpus
+    SESSION_SEARCH_SEMANTIC_RECEIPT_DIR=/private/semantic-ready
+    SESSION_SEARCH_QDRANT_COLLECTION_URL=https://qdrant.example/collections/existing-collection
+
+The receipt directory must be outside the corpus and mode 0700. Path traversal
+uses directory file descriptors with O_NOFOLLOW, rejects unsafe writable parent
+directories, and validates final ownership/mode before use. On first creation,
+each new directory entry is fsynced through its parent before READY can be
+reported. READY files and the refresh lock are mode 0600. The CLI never
+creates, deletes, resizes or
+reconfigures a Qdrant collection; the supplied URL must already bind exactly
+one collection. If direct Qdrant authentication is required,
+SESSION_SEARCH_QDRANT_API_KEY may be injected by the runtime. The API key is
+sent only in the Qdrant api-key header and is never placed in receipts or
+diagnostics. Provider credential-injecting proxies may omit it.
+
+Choose exactly one embedding mode for refresh.
+
+Authenticated HTTP boundary:
+
+    SESSION_SEARCH_EMBEDDING_MODE=http
+    SESSION_SEARCH_EMBEDDING_URL=https://embedding.example/v1/embeddings
+    SESSION_SEARCH_EMBEDDING_TOKEN=runtime-injected-secret
+
+For a local loopback qualification server, plain HTTP is accepted only for a
+numeric loopback address, 127.0.0.1 or ::1. Non-loopback HTTP, redirects,
+userinfo, query strings and alternate paths are rejected. The bearer token is
+not accepted as a CLI argument.
+
+Pinned offline USER2:
+
+    SESSION_SEARCH_EMBEDDING_MODE=local
+    SESSION_SEARCH_LOCAL_MODEL=/private/pinned-user2-model
+
+Local mode imports the existing User2Encoder, including its exact model-file
+and runtime verification. It does not download model data.
+
+## Use
+
+    python -m session_search.semantic_operator capture
+    python -m session_search.semantic_operator refresh --batch-size 128
+    python -m session_search.semantic_operator status
+
+The optional --corpus PATH has the same meaning as in the existing corpus CLI.
+Batch size is an orchestration chunk bound from 1 to 128; the embedding
+contract still limits each actual encoder request to at most eight texts and
+one MiB UTF-8.
+
+A successful refresh prints an aggregate READY result, occurrence and distinct
+counts, encoded/reused counts, batch count, whether this invocation created
+the immutable receipt, and unchanged currentness/evidence labels. Replaying
+the same generation reuses verified vectors and the same READY receipt; it
+does not overwrite that receipt.
+
+## READY and failure semantics
+
+The private receipt is deterministic generation identity evidence. It contains
+the immutable USER2 recipe, private generation/content/occurrence/accepted-set
+hashes, counts, projection verification level and currentness. Operational work
+counters such as encoded/reused/batches are intentionally excluded so a
+different batching strategy cannot change READY identity.
+
+READY is published with an atomic no-overwrite hard link and immediate
+readback. An existing receipt must be equivalent as structured data. Loose
+permissions, symlinks, conflicting receipts or an in-corpus receipt directory
+fail before any Qdrant mutation. Receipt path ancestors must be owned by
+root or the operator and must not be writable by other users, except for
+trusted sticky directories. The generation captured by receipt preflight
+is also passed into qualification; if the source changes before staging begins,
+refresh fails with SOURCE_CHANGED before encoding or Qdrant mutation.
+
+Refresh uses a nonblocking POSIX file lock in the private receipt directory,
+so two operators sharing the canonical configuration cannot concurrently stage
+the same collection. The local embedding model is instantiated lazily only
+after receipt preflight and lock acquisition. The captured generation identity
+must still match at the start of staging, otherwise refresh fails before encoding
+or Qdrant access. The final source recapture and
+READY publication are performed while the corpus mutation lock is held, so a
+successful refresh cannot publish a generation that became stale in that
+window. The kernel releases the operator lock on process death. The caller must
+use one canonical receipt directory for a corpus/collection; this lock does not
+grant authority over independently configured runtimes.
+
+If encoding or source verification fails, no READY receipt is published.
+Already verified content vectors may remain in Qdrant and are intentionally
+reusable on retry. Status returns UNREADY when the current generation has no
+receipt or when Qdrant membership differs. Source currentness is never upgraded
+by semantic readiness: UNKNOWN_WITHOUT_SOURCE_WATERMARK remains exactly that.
+
+HTTP transport errors are reduced to bounded codes such as EMBEDDING_HTTP_401
+or QDRANT_HTTP_403. Numeric loopback embedding endpoints bypass environment
+proxies so the bearer token and private source text cannot be diverted through
+HTTP_PROXY. The configured timeout is one total request deadline beginning
+before response status/headers are opened and continuing through the bounded
+body read. The POSIX operator enforces that deadline in the calling thread, so
+a timed-out mutating Qdrant request cannot keep running in a detached worker
+after the refresh lock is released. A client timeout is not proof that
+a remote write has been cancelled. Before retrying an ambiguous write,
+the operator must establish that the earlier remote operation has settled
+and reconcile its effects. Arbitrary remote bodies, secret values,
+source text and filesystem exception messages are not emitted by the CLI
+diagnostic path.
+
+## Authority boundary
+
+This module owns no Qdrant collection lifecycle, Azure deployment, public
+ingress, Grafana credential, Neon schema, capture transport or serving
+promotion. A merge of this CLI does not authorize a full private-corpus cloud
+backfill or production semantic activation.

@@ -1,0 +1,398 @@
+"""Operator CLI for qualified semantic generation capture, refresh and status."""
+from __future__ import annotations
+
+import argparse
+import errno
+from contextlib import contextmanager
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - operator refresh is currently POSIX-only.
+    fcntl = None
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import tempfile
+
+from opentelemetry import metrics, trace
+
+from .accepted_membership import CURRENTNESS
+from .corpus_store import resolve_corpus_root
+from .local_semantic import RECIPE
+from .qdrant_index import QdrantIndex
+from .semantic_generation import capture_generation, locked_generation, qualify_generation
+from .semantic_transport import EmbeddingHTTPClient, QdrantHTTPTransport
+from .strict_json import StrictJsonError, loads_strict
+
+
+READY_SCHEMA = "theseus.session-search-semantic-ready.v1"
+HASH = re.compile(r"[0-9a-f]{64}")
+SAFE_ERROR = re.compile(r"[A-Z0-9_:-]{1,128}")
+TELEMETRY_SCOPE = "session_search.semantic_operator"
+
+
+def _receipt_location(path, corpus):
+    path = Path(os.path.abspath(Path(path).expanduser()))
+    corpus = Path(corpus).expanduser().resolve(strict=True)
+    if path == corpus or path.is_relative_to(corpus):
+        raise ValueError("SEMANTIC_RECEIPT_LOCATION")
+    return path
+
+
+def _safe_parent(st):
+    mode = stat.S_IMODE(st.st_mode)
+    return st.st_uid in (0, os.getuid()) and (
+        not (mode & 0o022) or bool(mode & stat.S_ISVTX)
+    )
+
+
+def _open_receipt_dir(path, corpus, *, create):
+    path = _receipt_location(path, corpus)
+    flags = (
+        os.O_RDONLY
+        | os.O_DIRECTORY
+        | getattr(os, "O_CLOEXEC", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+    )
+    fd = os.open("/", flags)
+    try:
+        for part in path.parts[1:]:
+            parent_st = os.fstat(fd)
+            if not _safe_parent(parent_st):
+                raise ValueError("SEMANTIC_RECEIPT_PARENT_UNSAFE")
+            try:
+                child = os.open(part, flags, dir_fd=fd)
+            except FileNotFoundError:
+                if not create:
+                    return None
+                os.mkdir(part, mode=0o700, dir_fd=fd)
+                os.fsync(fd)
+                child = os.open(part, flags, dir_fd=fd)
+            except OSError as exc:
+                if exc.errno in (errno.ELOOP, errno.ENOTDIR):
+                    raise ValueError("SEMANTIC_RECEIPT_SYMLINK") from None
+                raise ValueError("SEMANTIC_RECEIPT_PATH") from None
+            os.close(fd)
+            fd = child
+        final = os.fstat(fd)
+        if not stat.S_ISDIR(final.st_mode):
+            raise ValueError("SEMANTIC_RECEIPT_NOT_PRIVATE")
+        if final.st_uid != os.getuid() or stat.S_IMODE(final.st_mode) & 0o077:
+            raise ValueError("SEMANTIC_RECEIPT_NOT_PRIVATE")
+        observed = path.resolve(strict=True)
+        corpus = Path(corpus).expanduser().resolve(strict=True)
+        if observed == corpus or observed.is_relative_to(corpus):
+            raise ValueError("SEMANTIC_RECEIPT_LOCATION")
+        return observed
+    finally:
+        os.close(fd)
+
+
+def _private_dir(path, corpus):
+    return _open_receipt_dir(path, corpus, create=True)
+
+
+def _existing_private_dir(path, corpus):
+    return _open_receipt_dir(path, corpus, create=False)
+
+
+def ready_receipt_path(receipt_dir, generation):
+    if not isinstance(generation, str) or not HASH.fullmatch(generation):
+        raise ValueError("GENERATION_INVALID")
+    return Path(receipt_dir) / f"ready-{generation}.json"
+
+
+@contextmanager
+def _refresh_lock(receipt_dir):
+    if fcntl is None:
+        raise ValueError("POSIX_REQUIRED")
+    path = Path(receipt_dir) / ".refresh.lock"
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags, 0o600)
+    except OSError:
+        raise ValueError("SEMANTIC_REFRESH_LOCK") from None
+    try:
+        mode = stat.S_IMODE(os.fstat(fd).st_mode)
+        if mode & 0o077:
+            raise ValueError("SEMANTIC_REFRESH_LOCK_NOT_PRIVATE")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError("SEMANTIC_REFRESH_LOCKED") from None
+        try:
+            yield
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+def _ready_record(source):
+    keys = (
+        "recipe",
+        "generation",
+        "accepted_set_sha256",
+        "occurrence_sha256",
+        "content_sha256",
+        "occurrences",
+        "distinct",
+        "verification_level",
+        "currentness",
+    )
+    try:
+        record = {key: source[key] for key in keys}
+    except (KeyError, TypeError):
+        raise ValueError("SEMANTIC_READY_SCHEMA") from None
+    for key in ("generation", "accepted_set_sha256", "occurrence_sha256", "content_sha256"):
+        if not isinstance(record[key], str) or not HASH.fullmatch(record[key]):
+            raise ValueError("SEMANTIC_READY_SCHEMA")
+    if (
+        record["recipe"] != RECIPE
+        or record["verification_level"] != "projection_consistency"
+        or record["currentness"] != CURRENTNESS
+        or type(record["occurrences"]) is not int
+        or type(record["distinct"]) is not int
+        or record["occurrences"] < record["distinct"]
+        or record["distinct"] < 0
+    ):
+        raise ValueError("SEMANTIC_READY_SCHEMA")
+    return {
+        "schema": READY_SCHEMA,
+        "status": "READY",
+        **record,
+        "evidence_status": "UNADJUDICATED",
+    }
+
+
+def _read_ready(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("SEMANTIC_RECEIPT_FILE")
+    if stat.S_IMODE(path.stat().st_mode) & 0o077:
+        raise ValueError("SEMANTIC_RECEIPT_FILE_NOT_PRIVATE")
+    try:
+        value = loads_strict(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, StrictJsonError, OSError):
+        raise ValueError("SEMANTIC_RECEIPT_INVALID") from None
+    if not isinstance(value, dict) or value.get("schema") != READY_SCHEMA:
+        raise ValueError("SEMANTIC_RECEIPT_INVALID")
+    return value
+
+
+def _publish_ready(receipt_dir, corpus, record):
+    receipt_dir = _private_dir(receipt_dir, corpus)
+    destination = ready_receipt_path(receipt_dir, record["generation"])
+    payload = (
+        json.dumps(
+            record,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        + "\n"
+    ).encode("utf-8")
+    fd, temp_name = tempfile.mkstemp(prefix=".semantic-ready-", dir=receipt_dir)
+    created = False
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        try:
+            os.link(temp_name, destination)
+            created = True
+        except FileExistsError:
+            if _read_ready(destination) != record:
+                raise ValueError("SEMANTIC_RECEIPT_CONFLICT")
+        directory_fd = os.open(receipt_dir, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        Path(temp_name).unlink(missing_ok=True)
+    if _read_ready(destination) != record:
+        raise ValueError("SEMANTIC_RECEIPT_READBACK")
+    return created
+
+
+def capture_status(corpus):
+    plan = capture_generation(corpus)
+    receipt = plan.receipt()
+    return {
+        "status": "CAPTURED",
+        "occurrences": plan.occurrences,
+        "distinct": len(plan.keys),
+        "verification_level": receipt["verification_level"],
+        "currentness": receipt["currentness"],
+    }
+
+
+def operator_refresh(corpus, receipt_dir, index, execute, *, batch_size=128):
+    receipt_dir = _private_dir(receipt_dir, corpus)
+    with _refresh_lock(receipt_dir):
+        preflight = capture_generation(corpus)
+        expected = _ready_record(preflight.receipt())
+        generation = preflight.generation
+        existing = ready_receipt_path(receipt_dir, generation)
+        if existing.is_symlink() or existing.exists():
+            if _read_ready(existing) != expected:
+                raise ValueError("SEMANTIC_RECEIPT_CONFLICT")
+        del preflight
+        result = qualify_generation(
+            corpus,
+            index,
+            execute,
+            batch_size=batch_size,
+            expected_generation=generation,
+        )
+        record = _ready_record(result)
+        with locked_generation(corpus, "semantic-ready-publish") as current:
+            if _ready_record(current.receipt()) != record:
+                raise ValueError("SOURCE_CHANGED")
+            created = _publish_ready(receipt_dir, corpus, record)
+    return {
+        "status": "READY",
+        "occurrences": result["occurrences"],
+        "distinct": result["distinct"],
+        "encoded": result["encoded"],
+        "reused": result["reused"],
+        "batches": result["batches"],
+        "receipt_created": created,
+        "verification_level": result["verification_level"],
+        "currentness": result["currentness"],
+        "evidence_status": result["evidence_status"],
+    }
+
+
+def operator_status(corpus, receipt_dir, index):
+    plan = capture_generation(corpus)
+    expected = _ready_record({**plan.receipt(), "evidence_status": "UNADJUDICATED"})
+    receipt_dir = _existing_private_dir(receipt_dir, corpus)
+    base = {
+        "occurrences": plan.occurrences,
+        "distinct": len(plan.keys),
+        "verification_level": expected["verification_level"],
+        "currentness": expected["currentness"],
+        "evidence_status": "UNADJUDICATED",
+    }
+    if receipt_dir is None:
+        return {"status": "UNREADY", "reason": "READY_RECEIPT_MISSING", **base}
+    path = ready_receipt_path(receipt_dir, plan.generation)
+    if not path.exists():
+        return {"status": "UNREADY", "reason": "READY_RECEIPT_MISSING", **base}
+    if _read_ready(path) != expected:
+        return {"status": "UNREADY", "reason": "READY_RECEIPT_MISMATCH", **base}
+    members = index.members(plan.generation)
+    after = capture_generation(corpus)
+    if after != plan:
+        after_receipt = after.receipt()
+        return {
+            "status": "UNREADY",
+            "reason": "SOURCE_CHANGED",
+            "occurrences": after.occurrences,
+            "distinct": len(after.keys),
+            "verification_level": after_receipt["verification_level"],
+            "currentness": after_receipt["currentness"],
+            "evidence_status": "UNADJUDICATED",
+        }
+    if members != list(plan.keys):
+        return {"status": "UNREADY", "reason": "MEMBERSHIP_MISMATCH", **base}
+    return {"status": "READY", **base}
+
+
+def _env(name):
+    value = os.environ.get(name)
+    if not isinstance(value, str) or not value:
+        raise ValueError("CONFIG_MISSING_" + name.removeprefix("SESSION_SEARCH_"))
+    return value
+
+
+def _index_from_env():
+    transport = QdrantHTTPTransport(
+        _env("SESSION_SEARCH_QDRANT_COLLECTION_URL"),
+        api_key=os.environ.get("SESSION_SEARCH_QDRANT_API_KEY") or None,
+    )
+    return QdrantIndex(
+        transport,
+        trace.get_tracer(TELEMETRY_SCOPE),
+        metrics.get_meter(TELEMETRY_SCOPE),
+    )
+
+
+def _execute_from_env():
+    mode = _env("SESSION_SEARCH_EMBEDDING_MODE")
+    if mode == "http":
+        return EmbeddingHTTPClient(
+            _env("SESSION_SEARCH_EMBEDDING_URL"),
+            _env("SESSION_SEARCH_EMBEDDING_TOKEN"),
+        ).execute
+    if mode == "local":
+        from .embedding_service import EmbeddingService
+        from .local_user2 import User2Encoder
+
+        model = Path(_env("SESSION_SEARCH_LOCAL_MODEL")).expanduser().resolve(strict=True)
+        service = None
+
+        def execute(payload, *, traceparent=None):
+            nonlocal service
+            if service is None:
+                service = EmbeddingService(
+                    lambda: User2Encoder(model),
+                    trace.get_tracer(TELEMETRY_SCOPE),
+                    metrics.get_meter(TELEMETRY_SCOPE),
+                )
+            return service.execute(payload, traceparent=traceparent)
+
+        return execute
+    raise ValueError("EMBEDDING_MODE")
+
+
+def _safe_error(exc):
+    message = str(exc)
+    if SAFE_ERROR.fullmatch(message):
+        return message
+    return type(exc).__name__
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Capture, refresh and verify one qualified semantic generation."
+    )
+    parser.add_argument("--corpus")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("capture")
+    refresh = sub.add_parser("refresh")
+    refresh.add_argument("--batch-size", type=int, default=128)
+    sub.add_parser("status")
+    args = parser.parse_args(argv)
+    try:
+        corpus = resolve_corpus_root(args.corpus)
+        if args.command == "capture":
+            result = capture_status(corpus)
+        else:
+            receipt_dir = _env("SESSION_SEARCH_SEMANTIC_RECEIPT_DIR")
+            index = _index_from_env()
+            if args.command == "status":
+                result = operator_status(corpus, receipt_dir, index)
+            else:
+                result = operator_refresh(
+                    corpus,
+                    receipt_dir,
+                    index,
+                    _execute_from_env(),
+                    batch_size=args.batch_size,
+                )
+    except Exception as exc:
+        print("SEMANTIC_OPERATOR_FAILED:" + _safe_error(exc), file=sys.stderr)
+        return 1
+    print(json.dumps(result, sort_keys=True, separators=(",", ":")))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
