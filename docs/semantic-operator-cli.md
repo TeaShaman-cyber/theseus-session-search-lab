@@ -4,7 +4,7 @@ This is the operator seam for the cross-generation reuse contract qualified
 under #412. It does not replace lexical Session Search, does not make
 embeddings source authority, and does not activate production serving.
 
-The command has four operations:
+The command has five operations:
 
 - capture: verify the current accepted projection and print only aggregate
   occurrence/distinct counts plus the existing verification/currentness level.
@@ -18,6 +18,9 @@ The command has four operations:
 - search: explicit private discovery using the current verified READY
   generation, exact Qdrant candidates and original source occurrence readback.
   The query is read from stdin and encoded locally; no default route changes.
+- search-batch: an explicit JSON array of 1–8 queries, sharing the same
+  pre/post generation capture, exact membership check and refresh lock.
+  Query encoding and exact ranking remain per query.
 
 Capture, refresh and status stdout is aggregate-only. It contains no source text, session/message IDs,
 generation hash, content/occurrence/accepted-set hashes, vectors, credential
@@ -116,6 +119,33 @@ error, not a clean miss.
 This conservative first path verifies the complete membership and captures the
 source twice for each search. Its cost must be measured before use at scale;
 READY is not used as a shortcut around verification.
+
+### Bounded multi-query discovery (#449)
+
+    python -m session_search.semantic_operator search-batch --limit 8 --max-occurrences 256 --max-bytes 16384
+
+Supply a JSON array of nonblank strings on stdin (each at most 8192 code
+points; encoded JSON input is bounded). The result is a query_count and
+results array, in input order, including repeated queries and empty or
+truncated evidence slots. Each result has the unchanged single-search shape.
+The byte and occurrence limits apply per query; the sum of configured
+group-byte budgets must not exceed 1 MiB. The small outer envelopes are
+excluded from this cap, as in single search.
+
+The two full source captures and the exact membership scroll are shared
+within a single bounded invocation, not cached across requests. Query
+inference remains one query at a time using the same lazy local model;
+no change in embedding arithmetic or score tolerance is needed. The
+canonical refresh lock covers the batch, and all source evidence is read
+under the final corpus mutation lock. A failure anywhere in the batch or
+a changed source produces no evidence output for the whole invocation.
+This assumes the same cooperative writer boundary as single search; it is
+not an independent remote snapshot or a new distributed lock.
+
+This amortizes verification and model load for multi-query investigations;
+single-query full-scale latency is not improved by this change. No new
+persistent cache, lease, service, default search route or cloud data
+authorization is introduced.
 
 ## READY and failure semantics
 

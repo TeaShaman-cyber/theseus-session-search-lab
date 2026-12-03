@@ -355,22 +355,7 @@ def _bounded_source_groups(corpus, plan, candidates, max_occurrences, max_bytes)
     return groups
 
 
-def operator_search(corpus, receipt_dir, index, execute, query, *, limit=8,
-                    max_occurrences=256, max_bytes=16384):
-    """Discover candidates in one verified READY generation; source remains authority."""
-    require(isinstance(query, str) and query.strip() and len(query) <= 8192, "QUERY_INVALID")
-    require(type(limit) is int and 1 <= limit <= 20, "RESULT_LIMIT_INVALID")
-    require(type(max_occurrences) is int and 1 <= max_occurrences <= 512, "OCCURRENCE_LIMIT_INVALID")
-    require(type(max_bytes) is int and 2 <= max_bytes <= 1048576, "OUTPUT_LIMIT_INVALID")
-    receipt_dir = _existing_private_dir(receipt_dir, corpus)
-    require(receipt_dir is not None, "READY_RECEIPT_MISSING")
-    with _refresh_lock(receipt_dir):
-        plan = capture_generation(corpus)
-        _require_ready(receipt_dir, plan, index)
-        candidates = _query_candidates(index, execute, plan, query, limit)
-        with locked_generation(corpus, "semantic-search-readback") as current:
-            require(current == plan, "SOURCE_CHANGED")
-            groups = _bounded_source_groups(corpus, current, candidates, max_occurrences, max_bytes)
+def _search_result(candidates, groups):
     truncated = len(groups) != len(candidates)
     return {
         "status": "FOUND" if groups else ("TRUNCATED" if truncated else "NO_SIGNAL"),
@@ -382,6 +367,52 @@ def operator_search(corpus, receipt_dir, index, execute, query, *, limit=8,
         "output_truncated": truncated,
         "groups": groups,
     }
+
+
+MAX_SEARCH_QUERIES = 8
+MAX_SEARCH_GROUP_BYTES = 1048576
+# Each Unicode code point can occupy 12 JSON characters as an escaped surrogate pair.
+MAX_SEARCH_BATCH_INPUT = MAX_SEARCH_QUERIES * 8192 * 12 + 128
+
+
+def operator_search_batch(corpus, receipt_dir, index, execute, queries, *, limit=8,
+                          max_occurrences=256, max_bytes=16384):
+    """Reuse one verified generation within an atomic bounded query batch."""
+    require(isinstance(queries, (list, tuple)) and 1 <= len(queries) <= MAX_SEARCH_QUERIES,
+            "QUERY_BATCH_SIZE")
+    require(all(isinstance(q, str) and q.strip() and len(q) <= 8192 for q in queries),
+            "QUERY_INVALID")
+    # Freeze caller-owned mutable input before any external work.
+    queries = tuple(queries)
+    for query in queries:
+        checked_batch({"recipe": RECIPE, "kind": "query", "texts": [query]})
+    require(type(limit) is int and 1 <= limit <= 20, "RESULT_LIMIT_INVALID")
+    require(type(max_occurrences) is int and 1 <= max_occurrences <= 512, "OCCURRENCE_LIMIT_INVALID")
+    require(type(max_bytes) is int and 2 <= max_bytes <= MAX_SEARCH_GROUP_BYTES, "OUTPUT_LIMIT_INVALID")
+    require(len(queries) * max_bytes <= MAX_SEARCH_GROUP_BYTES, "BATCH_OUTPUT_LIMIT_INVALID")
+    receipt_dir = _existing_private_dir(receipt_dir, corpus)
+    require(receipt_dir is not None, "READY_RECEIPT_MISSING")
+    with _refresh_lock(receipt_dir):
+        plan = capture_generation(corpus)
+        _require_ready(receipt_dir, plan, index)
+        candidate_sets = [_query_candidates(index, execute, plan, q, limit) for q in queries]
+        with locked_generation(corpus, "semantic-search-readback") as current:
+            require(current == plan, "SOURCE_CHANGED")
+            results = [
+                _search_result(candidates, _bounded_source_groups(
+                    corpus, current, candidates, max_occurrences, max_bytes))
+                for candidates in candidate_sets
+            ]
+    return {"query_count": len(queries), "results": results}
+
+
+def operator_search(corpus, receipt_dir, index, execute, query, *, limit=8,
+                    max_occurrences=256, max_bytes=16384):
+    """Discover candidates in one verified READY generation; source remains authority."""
+    return operator_search_batch(
+        corpus, receipt_dir, index, execute, [query], limit=limit,
+        max_occurrences=max_occurrences, max_bytes=max_bytes,
+    )["results"][0]
 
 
 def _env(name):
@@ -452,6 +483,10 @@ def main(argv=None):
     search.add_argument("--limit", type=int, default=8)
     search.add_argument("--max-occurrences", type=int, default=256)
     search.add_argument("--max-bytes", type=int, default=16384)
+    batch = sub.add_parser("search-batch", help="Private JSON query array read from stdin")
+    batch.add_argument("--limit", type=int, default=8)
+    batch.add_argument("--max-occurrences", type=int, default=256)
+    batch.add_argument("--max-bytes", type=int, default=16384)
     args = parser.parse_args(argv)
     try:
         corpus = resolve_corpus_root(args.corpus)
@@ -468,6 +503,19 @@ def main(argv=None):
                     corpus, receipt_dir, index, _execute_from_env(),
                     sys.stdin.read(8193), limit=args.limit,
                     max_occurrences=args.max_occurrences, max_bytes=args.max_bytes,
+                )
+            elif args.command == "search-batch":
+                require(_env("SESSION_SEARCH_EMBEDDING_MODE") == "local", "SEARCH_LOCAL_MODE_REQUIRED")
+                raw = sys.stdin.read(MAX_SEARCH_BATCH_INPUT + 1)
+                require(len(raw) <= MAX_SEARCH_BATCH_INPUT, "QUERY_BATCH_INPUT_LIMIT")
+                try:
+                    queries = loads_strict(raw)
+                except StrictJsonError:
+                    raise ValueError("QUERY_BATCH_JSON") from None
+                result = operator_search_batch(
+                    corpus, receipt_dir, index, _execute_from_env(), queries,
+                    limit=args.limit, max_occurrences=args.max_occurrences,
+                    max_bytes=args.max_bytes,
                 )
             else:
                 result = operator_refresh(

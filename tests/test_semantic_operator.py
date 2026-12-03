@@ -65,6 +65,142 @@ class SemanticOperatorTest(unittest.TestCase):
             'vectors': [mapping[text] for text in request['texts']],
         }
 
+    def test_batch_matches_independent_searches_with_single_verification_cycle(self):
+        from session_search.semantic_operator import operator_search, operator_search_batch
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        expected = [operator_search(self.corpus, self.receipts, self.index, self.encode, q)
+                    for q in ['alpha', 'beta', 'alpha']]
+        self.transport.calls.clear()
+        with mock.patch('session_search.semantic_operator.capture_generation', wraps=capture_generation) as capture:
+            result = operator_search_batch(self.corpus, self.receipts, self.index, self.encode,
+                                           ['alpha', 'beta', 'alpha'])
+        self.assertEqual(result['results'], expected)
+        self.assertEqual(result['query_count'], 3)
+        self.assertEqual(capture.call_count, 1)
+        self.assertEqual(sum(call[1] == '/points/scroll?consistency=all' for call in self.transport.calls), 1)
+        self.assertEqual(sum(call[1] == '/points/query?consistency=all' for call in self.transport.calls), 3)
+
+    def test_batch_rejects_all_invalid_inputs_before_inference(self):
+        from session_search.semantic_operator import operator_search_batch
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        calls = len(self.calls)
+        for queries in [[], ['alpha'] * 9, ['alpha', ' '], ['alpha', 7], 'alpha', ['x' * 8193]]:
+            with self.subTest(queries=type(queries)), self.assertRaises(ValueError):
+                operator_search_batch(self.corpus, self.receipts, self.index, self.encode, queries)
+        self.assertEqual(len(self.calls), calls)
+
+    def test_batch_budget_and_ready_guards_precede_inference(self):
+        from session_search.semantic_operator import operator_search_batch
+
+        with self.assertRaisesRegex(ValueError, 'READY_RECEIPT_MISSING'):
+            operator_search_batch(self.corpus, self.receipts, self.index, self.encode, ['alpha', 'beta'])
+        self.assertEqual(self.calls, [])
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        calls = len(self.calls)
+        with self.assertRaisesRegex(ValueError, 'BATCH_OUTPUT_LIMIT_INVALID'):
+            operator_search_batch(self.corpus, self.receipts, self.index, self.encode,
+                                  ['alpha', 'beta'], max_bytes=1048576)
+        self.transport.points.pop(next(iter(self.transport.points)))
+        with self.assertRaisesRegex(ValueError, 'MEMBERSHIP_MISMATCH'):
+            operator_search_batch(self.corpus, self.receipts, self.index, self.encode, ['alpha', 'beta'])
+        self.assertEqual(len(self.calls), calls)
+
+    def test_batch_empty_projection_and_truncated_results_keep_query_slots(self):
+        from session_search.semantic_operator import operator_search_batch
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        result = operator_search_batch(self.corpus, self.receipts, self.index, self.encode,
+                                       ['alpha', 'beta'], limit=1, max_occurrences=1)
+        self.assertEqual([r['status'] for r in result['results']], ['TRUNCATED', 'FOUND'])
+        corpus = self.root / 'empty-batch-corpus'
+        source = _write_capture(self.root / 'blank-batch.zip', 'empty-session',
+                                [_message('blank', '   ', 1.0, role='user')], title='Synthetic empty')
+        ingest_artifact(source, corpus)
+        operator_refresh(corpus, self.receipts, self.index, self.encode)
+        before = len(self.calls)
+        empty = operator_search_batch(corpus, self.receipts, self.index, self.encode, ['alpha', 'beta'])
+        self.assertEqual([r['status'] for r in empty['results']], ['NO_SIGNAL', 'NO_SIGNAL'])
+        self.assertEqual(len(self.calls), before)
+        self.assertTrue(all(r['evidence_status'] == 'UNADJUDICATED' for r in empty['results']))
+
+    def test_batch_cli_json_and_failure_emit_no_partial_stdout(self):
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        for raw, mode, fail, expected_error in [
+            ('["alpha","beta"]', 'local', False, None),
+            ('["alpha","beta"]', 'local', True, 'SYNTHETIC_FAILURE'),
+            ('["alpha","beta"]', 'http', False, 'SEARCH_LOCAL_MODE_REQUIRED'),
+            ('["alpha",', 'local', False, 'QUERY_BATCH_JSON'),
+            ('{"alpha":"beta"}', 'local', False, 'QUERY_BATCH_SIZE'),
+            (' ' * 787000, 'local', False, 'QUERY_BATCH_INPUT_LIMIT'),
+        ]:
+            stdout, stderr = io.StringIO(), io.StringIO()
+            calls = 0
+
+            def execute(request, **kwargs):
+                nonlocal calls
+                calls += 1
+                if fail and calls == 2:
+                    raise RuntimeError('SYNTHETIC_FAILURE')
+                return self.encode(request, **kwargs)
+
+            with self.subTest(mode=mode, error=expected_error), mock.patch.dict(
+                os.environ, {'SESSION_SEARCH_SEMANTIC_RECEIPT_DIR': str(self.receipts),
+                             'SESSION_SEARCH_EMBEDDING_MODE': mode},
+            ), mock.patch('session_search.semantic_operator._index_from_env', return_value=self.index), mock.patch(
+                'session_search.semantic_operator._execute_from_env', return_value=execute
+            ), mock.patch('sys.stdin', io.StringIO(raw)), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                rc = main(['--corpus', str(self.corpus), 'search-batch', '--limit', '1'])
+            if expected_error is None:
+                self.assertEqual(rc, 0)
+                self.assertEqual([r['groups'][0]['text'] for r in json.loads(stdout.getvalue())['results']],
+                                 ['alpha', 'beta'])
+                self.assertEqual(stderr.getvalue(), '')
+            else:
+                self.assertEqual(rc, 1)
+                self.assertEqual(stdout.getvalue(), '')
+                self.assertEqual(stderr.getvalue(), 'SEMANTIC_OPERATOR_FAILED:' + expected_error + '\n')
+
+    def test_batch_middle_failure_returns_no_evidence(self):
+        from session_search.semantic_operator import operator_search_batch
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        original = self.index.search
+        calls = 0
+
+        def fail_second(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError('SYNTHETIC_FAILURE')
+            return original(*args, **kwargs)
+
+        with mock.patch.object(self.index, 'search', side_effect=fail_second):
+            with self.assertRaisesRegex(RuntimeError, 'SYNTHETIC_FAILURE'):
+                operator_search_batch(self.corpus, self.receipts, self.index, self.encode,
+                                      ['alpha', 'beta', 'alpha'])
+        self.assertEqual(calls, 2)
+
+    def test_batch_source_change_discards_all_results(self):
+        from session_search.semantic_operator import operator_search_batch
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        original = self.index.search
+
+        def changed(*args, **kwargs):
+            result = original(*args, **kwargs)
+            source = _write_capture(self.root / 'new.zip', 'session-new',
+                                    [_message('n1', 'gamma', 4.0, role='user')], title='Synthetic new')
+            if not getattr(changed, 'done', False):
+                ingest_artifact(source, self.corpus)
+                changed.done = True
+            return result
+
+        with mock.patch.object(self.index, 'search', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'SOURCE_CHANGED'):
+                operator_search_batch(self.corpus, self.receipts, self.index, self.encode, ['alpha', 'beta'])
+
     def test_search_reads_ranked_source_groups_and_duplicate_occurrences(self):
         from session_search.semantic_operator import operator_search
 
