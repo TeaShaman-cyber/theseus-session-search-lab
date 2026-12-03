@@ -125,9 +125,9 @@ def run(corpus_root: pathlib.Path, gold_file: pathlib.Path, *, k: int = 10) -> d
         ranks = [case['lambda_ranks'][key] for case in cases]
         lambda_summary[key] = {
             'metrics': retrieval_metrics(ranks),
-            'improved': sum(_improved(before, after) for before, after in zip(baseline_ranks, ranks)),
-            'same': sum(before == after for before, after in zip(baseline_ranks, ranks)),
-            'worse': sum(_worse(before, after) for before, after in zip(baseline_ranks, ranks)),
+            'improved': sum(_improved(before, after) for before, after in zip(baseline_ranks, ranks, strict=True)),
+            'same': sum(before == after for before, after in zip(baseline_ranks, ranks, strict=True)),
+            'worse': sum(_worse(before, after) for before, after in zip(baseline_ranks, ranks, strict=True)),
         }
 
     return {

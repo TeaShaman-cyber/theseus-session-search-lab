@@ -17,7 +17,7 @@ class DeepSeekGraphContract(unittest.TestCase):
     def test_all_parent_assignments_on_four_distinct_nodes(self):
         nodes = ("r", "a", "b", "c")
         for values in itertools.product((None, *nodes), repeat=len(nodes)):
-            parents = dict(zip(nodes, values))
+            parents = dict(zip(nodes, values, strict=True))
             roots = [node for node, parent in parents.items() if parent is None]
             mapping = mapping_from_parents(parents)
             if len(roots) != 1:

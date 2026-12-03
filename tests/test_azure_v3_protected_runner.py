@@ -83,6 +83,58 @@ class ProtectedAzureV3Tests(unittest.TestCase):
         self.assertEqual(translated[0]["translated_ru"], "Проверка GitHub.")
         self.assertEqual(translated[0]["protected_terms"], 1)
 
+    def test_unpaired_translation_roster_is_rejected_before_freezing_bundle(self):
+        import tempfile
+        from unittest.mock import Mock, patch
+
+        m = load()
+        azure = Mock()
+        azure._fetch_gold.return_value = [{"case_id": "a", "query_lang": "en"}]
+        azure.validate_frozen_gold.return_value = {}
+        azure._schema_absent.return_value = True
+        azure._get_access_token.return_value = "synthetic-token"
+        azure._translate_rows.return_value = [{"translated_ru": "plain", "query_text": "fixture"}]
+        for plain, protected in ((azure._translate_rows.return_value, []),
+                                 ([], [{"translated_ru": "protected", "protected_terms": 0, "sent_characters": 1}])):
+            with self.subTest(plain=plain, protected=protected), tempfile.TemporaryDirectory() as temp:
+                azure._translate_rows.return_value = plain
+                target = Path(temp) / "bundle.json"
+                with patch.object(m, "_AZURE", azure), patch.object(m, "_runtime"), patch.object(
+                    m, "_protected_translate", return_value=protected
+                ), self.assertRaises(ValueError):
+                    m.translate(target)
+                self.assertFalse(target.exists())
+
+    def test_equal_translation_rosters_preserve_frozen_bundle_and_summary(self):
+        import contextlib
+        import io
+        import json
+        import tempfile
+        from unittest.mock import Mock, patch
+
+        m = load()
+        azure = Mock()
+        azure._fetch_gold.return_value = [{"case_id": "a", "query_lang": "en"}]
+        azure.validate_frozen_gold.return_value = {"fixture": True}
+        azure._schema_absent.return_value = True
+        azure._get_access_token.return_value = "synthetic-token"
+        plain = [{"translated_ru": "plain", "query_text": "fixture"}]
+        protected = [{"translated_ru": "protected", "protected_terms": 0, "sent_characters": 1}]
+        azure._translate_rows.return_value = plain
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "bundle.json"
+            with patch.object(m, "_AZURE", azure), patch.object(m, "_runtime"), patch.object(
+                m, "_protected_translate", return_value=protected
+            ), contextlib.redirect_stdout(io.StringIO()) as output:
+                m.translate(target)
+            self.assertEqual(json.loads(target.read_text()), {
+                "gold": {"fixture": True}, "plain": plain, "protected": protected,
+            })
+            summary = json.loads(output.getvalue())
+            self.assertEqual(summary["translation_changes"], 1)
+            self.assertEqual(summary["rows_per_arm"], 1)
+            self.assertEqual(summary["calls"], 2)
+
     def test_private_bundle_is_mode_0600_and_write_once(self):
         import tempfile
         m = load()

@@ -207,9 +207,9 @@ def run(corpus: pathlib.Path, gold_file: pathlib.Path, *, k: int, candidate_budg
             "mean_unique_top_k_grouped": statistics.fmean(
                 c["grouped_unique_top_k"] for c in subset
             ),
-            "improved": sum(improved(a, b) for a, b in zip(baseline, grouped)),
-            "same": sum(a == b for a, b in zip(baseline, grouped)),
-            "worse": sum(worse(a, b) for a, b in zip(baseline, grouped)),
+            "improved": sum(improved(a, b) for a, b in zip(baseline, grouped, strict=True)),
+            "same": sum(a == b for a, b in zip(baseline, grouped, strict=True)),
+            "worse": sum(worse(a, b) for a, b in zip(baseline, grouped, strict=True)),
         }
 
     public_cases = [

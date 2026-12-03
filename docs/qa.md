@@ -87,7 +87,10 @@ or adding duplicate reusable jobs.
   qualified Bugbear rules (including mutable defaults and duplicate exception
   handlers), and explicit grouping of concatenated string literals in
   collections (ISC004), explicit adjacent-pair iteration (RUF007), intentional
-  unused unpacking names (RUF059), and the Python 3.11 UTC alias (UP017).
+  unused unpacking names (RUF059), the Python 3.11 UTC alias (UP017), and
+  explicit zip length policy (B905). Use strict pairing for equal rosters and
+  explicit non-strict pairing only for intentional truncation (for example,
+  candidate labels and partial experiment journals).
   F401 unused imports are required except for the one
   remaining legacy file, `scripts/verify_repo.py`, pending coordination with
   PR #58 (#440). The extended profile still reports that exception.

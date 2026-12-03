@@ -41,7 +41,7 @@ class ExportGraphMatrix(unittest.TestCase):
         for size in range(1, 5):
             nodes = tuple(str(i) for i in range(size))
             for choices in itertools.product(*(nodes[:i] for i in range(1, size))):
-                parents = dict(zip(nodes, (None, *choices)))
+                parents = dict(zip(nodes, (None, *choices), strict=True))
                 expected = expected_paths(parents)
                 for order in itertools.permutations(nodes):
                     with self.subTest(parents=parents, order=order):
@@ -81,7 +81,7 @@ class ExportGraphMatrix(unittest.TestCase):
                 lambda: deepseek_export._mapping_paths(mapping),
                 lambda: xai_export._response_graph({"id": "synthetic"}, encode_xai(parents, parents)),
             )
-            for call, error in zip(calls, errors):
+            for call, error in zip(calls, errors, strict=True):
                 with self.subTest(parents=parents, error=error):
                     with self.assertRaisesRegex(ValueError, error + "$"):
                         call()

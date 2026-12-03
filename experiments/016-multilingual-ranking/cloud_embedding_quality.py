@@ -62,7 +62,7 @@ def score(d,vectors):
         dense=rank([x["id"] for x in docs],scores)[:8]
         out.append(dict(query=q["id"],gold=q["gold"],lang=q["lang"],dense=dense,
                         hybrid=fusion(r["orders"]["recall"],dense,8),
-                        scores=dict(zip((x["id"] for x in docs),scores))))
+                        scores=dict(zip((x["id"] for x in docs),scores, strict=True))))
     return out
 
 class NoRedirect(HTTPRedirectHandler):

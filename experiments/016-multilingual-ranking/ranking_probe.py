@@ -30,7 +30,7 @@ MODELS={
 def rank(ids,scores):
     if len(ids)!=len(scores) or len(set(ids))!=len(ids) or not all(math.isfinite(x) for x in scores):
         raise ValueError("invalid score roster")
-    return [k for k,_ in sorted(zip(ids,scores),key=lambda p:(-p[1],p[0]))]
+    return [k for k,_ in sorted(zip(ids,scores, strict=True),key=lambda p:(-p[1],p[0]))]
 
 def fusion(a,b,k):
     scores={}
@@ -121,7 +121,7 @@ def run(model_dir):
             hr,hs,hcn=rerank(hybrid)
             orders=dict(strict=strict,recall=lexical,dense=dr,hybrid=hybrid,lexical_cross=lr,hybrid_cross=hr)
             results.append(dict(query=q["id"],gold=q["gold"],lang=q["lang"],orders=orders,
-                scores=dict(dense=dict(zip(ids,ds)),lexical_cross=dict(zip(lexical,ls)),hybrid_cross=dict(zip(hybrid,hs))),
+                scores=dict(dense=dict(zip(ids,ds, strict=True)),lexical_cross=dict(zip(lexical,ls, strict=True)),hybrid_cross=dict(zip(hybrid,hs, strict=True))),
                 latency_ns=dict(strict=sn,recall=ln,dense=dn,lexical_cross=lcn,hybrid_cross=hcn)))
     baseline=base.run_benchmark()
     require_baseline(baseline)
