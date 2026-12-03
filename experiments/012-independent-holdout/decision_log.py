@@ -121,7 +121,7 @@ def main() -> int:
     common.add_argument("--index", type=int, required=True)
     common.add_argument("--reason", required=True)
 
-    reject = sub.add_parser("reject", parents=[common])
+    sub.add_parser("reject", parents=[common])
 
     accept = sub.add_parser("accept", parents=[common])
     accept.add_argument("--corpus-lock", type=pathlib.Path, required=True)

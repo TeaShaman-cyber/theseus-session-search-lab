@@ -1,3 +1,14 @@
 pglast==8.7
 
 -r requirements-embedding-telemetry.txt
+
+# Python QA: versions transferred from Repo Search's ci-heavy/ci-property locks.
+ruff==0.16.8
+mypy==2.3.1
+ast_serialize==0.11.2
+librt==0.15.0
+mypy_extensions==1.1.0
+pathspec==1.1.1
+typing_extensions==4.16.0
+hypothesis==6.168.0
+sortedcontainers==2.4.0

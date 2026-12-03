@@ -65,7 +65,6 @@ class ArcadeInspectOpsTest(unittest.TestCase):
     def test_partial_paginated_discovery_fails_closed(self):
         tools = FakeTools(names=[])
         calls = 0
-        original_list = tools.list
         def paged_list(**kwargs):
             nonlocal calls
             calls += 1

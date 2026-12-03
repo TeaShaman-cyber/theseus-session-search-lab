@@ -40,7 +40,7 @@ jobs:
           /usr/bin/time -v -o "$D/time.txt" python -B "$A/ranking_probe.py" run > "$D/receipt.json"
           python -B "$A/ranking_probe.py" verify-run > "$D/summary.json"
           cd "$D"
-          sha256sum *.json *.txt > SHA256SUMS
+          sha256sum -- *.json *.txt > SHA256SUMS
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: multilingual-ranking-receipt

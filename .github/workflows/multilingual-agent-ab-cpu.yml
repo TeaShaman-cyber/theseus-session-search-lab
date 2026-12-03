@@ -71,7 +71,8 @@ jobs:
         if: always()
         run: |
           cd "$RUNNER_TEMP/agent-receipt"
-          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\0' | sort -z | xargs -0 sha256sum > SHA256SUMS
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\0' | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/agent-receipt.SHA256SUMS"
+          mv "$RUNNER_TEMP/agent-receipt.SHA256SUMS" SHA256SUMS
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
