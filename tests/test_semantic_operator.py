@@ -65,6 +65,123 @@ class SemanticOperatorTest(unittest.TestCase):
             'vectors': [mapping[text] for text in request['texts']],
         }
 
+    def test_opt_in_witness_reuses_one_capture_with_exact_result_parity(self):
+        from session_search import semantic_generation as generation
+        from session_search.semantic_operator import operator_search_batch
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        args = (self.corpus, self.receipts, self.index, self.encode, ['alpha', 'beta'])
+        expected = operator_search_batch(*args)
+        with mock.patch.object(generation, '_capture_generation_locked',
+                               wraps=generation._capture_generation_locked) as capture:
+            result = operator_search_batch(*args, byte_witness=True)
+        self.assertEqual(result, expected)
+        self.assertEqual(capture.call_count, 1)
+        self.assertFalse((self.corpus / 'mutation.lock').exists())
+
+    def test_opt_in_witness_physical_change_rechecks_full_plan(self):
+        from session_search import semantic_generation as generation
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        args = (self.corpus, self.receipts, self.index, self.encode, 'alpha')
+        expected = operator_search(*args)
+        original = self.index.search
+
+        def changed(*a, **kw):
+            result = original(*a, **kw)
+            with sqlite3.connect(self.corpus / 'corpus.sqlite3') as db:
+                db.execute("PRAGMA user_version=1")
+            return result
+
+        with mock.patch.object(self.index, 'search', side_effect=changed), mock.patch.object(
+                generation, '_capture_generation_locked', wraps=generation._capture_generation_locked) as capture:
+            self.assertEqual(operator_search(*args, byte_witness=True), expected)
+        self.assertEqual(capture.call_count, 2)
+
+    def test_opt_in_witness_rejects_source_change_and_ledger_drift(self):
+        from session_search.corpus_store import CorpusPaths
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        original = self.index.search
+        paths = CorpusPaths.from_root(self.corpus)
+
+        def changed(*a, **kw):
+            result = original(*a, **kw)
+            with sqlite3.connect(paths.db) as db:
+                db.execute("UPDATE sessions SET title='Changed'")
+            return result
+
+        with mock.patch.object(self.index, 'search', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'SOURCE_CHANGED'):
+                operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha',
+                                byte_witness=True)
+        self.assertFalse(paths.mutation_lock.exists())
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+
+        def ledger_changed(*a, **kw):
+            result = original(*a, **kw)
+            path = next(paths.accepted_ledger.glob('*.json'))
+            entry = json.loads(path.read_bytes())
+            entry['accepted_at'] = '2000-01-01T00:00:00Z'
+            path.write_text(json.dumps(entry))
+            return result
+
+        with mock.patch.object(self.index, 'search', side_effect=ledger_changed):
+            with self.assertRaisesRegex(ValueError, 'PROJECTION_NOT_CONSISTENT'):
+                operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha',
+                                byte_witness=True)
+        self.assertFalse(paths.mutation_lock.exists())
+
+    def test_opt_in_witness_unavailable_uses_full_comparison(self):
+        from session_search import semantic_generation as generation
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        args = (self.corpus, self.receipts, self.index, self.encode, 'alpha')
+        expected = operator_search(*args)
+        with mock.patch.object(generation, 'source_identity',
+                               side_effect=ValueError('SOURCE_NOT_QUIESCENT')), mock.patch.object(
+                generation, '_capture_generation_locked', wraps=generation._capture_generation_locked) as capture:
+            self.assertEqual(operator_search(*args, byte_witness=True), expected)
+        self.assertEqual(capture.call_count, 2)
+
+    def test_opt_in_witness_unbound_initial_capture_rechecks(self):
+        from session_search import semantic_generation as generation
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        args = (self.corpus, self.receipts, self.index, self.encode, 'alpha')
+        expected = operator_search(*args)
+        with mock.patch.object(generation, '_optional_byte_witness', side_effect=['a', 'b']), mock.patch.object(
+                generation, '_capture_generation_locked', wraps=generation._capture_generation_locked) as capture:
+            self.assertEqual(operator_search(*args, byte_witness=True), expected)
+        self.assertEqual(capture.call_count, 2)
+
+    def test_opt_in_witness_cli_both_commands(self):
+        from session_search import semantic_generation as generation
+        from session_search.semantic_operator import operator_search, operator_search_batch
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        args = (self.corpus, self.receipts, self.index, self.encode)
+        for command, raw, expected in (
+            ('search', 'alpha', operator_search(*args, 'alpha')),
+            ('search-batch', '["alpha","beta"]', operator_search_batch(*args, ['alpha', 'beta'])),
+        ):
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with self.subTest(command=command), mock.patch.dict(os.environ, {
+                    'SESSION_SEARCH_SEMANTIC_RECEIPT_DIR': str(self.receipts),
+                    'SESSION_SEARCH_EMBEDDING_MODE': 'local'}), mock.patch(
+                    'session_search.semantic_operator._index_from_env', return_value=self.index), mock.patch(
+                    'session_search.semantic_operator._execute_from_env', return_value=self.encode), mock.patch(
+                    'sys.stdin', io.StringIO(raw)), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), mock.patch.object(
+                    generation, '_capture_generation_locked', wraps=generation._capture_generation_locked) as capture:
+                self.assertEqual(main(['--corpus', str(self.corpus), command, '--byte-witness']), 0)
+            self.assertEqual(json.loads(stdout.getvalue()), expected)
+            self.assertEqual(stderr.getvalue(), '')
+            self.assertEqual(capture.call_count, 1)
+
     def test_batch_matches_independent_searches_with_single_verification_cycle(self):
         from session_search.semantic_operator import operator_search, operator_search_batch
 

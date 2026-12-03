@@ -23,7 +23,10 @@ from .corpus_store import CorpusPaths, resolve_corpus_root
 from .embedding_service import checked_batch
 from .local_semantic import RECIPE, SCOPES, readonly, require, source_groups
 from .qdrant_index import QdrantIndex
-from .semantic_generation import capture_generation, locked_generation, qualify_generation
+from .semantic_generation import (
+    capture_bound_generation, capture_generation, locked_generation,
+    locked_recheck_generation, qualify_generation,
+)
 from .semantic_transport import EmbeddingHTTPClient, QdrantHTTPTransport
 from .strict_json import StrictJsonError, loads_strict
 
@@ -397,7 +400,7 @@ MAX_SEARCH_BATCH_INPUT = MAX_SEARCH_QUERIES * 8192 * 12 + 128
 
 
 def operator_search_batch(corpus, receipt_dir, index, execute, queries, *, limit=8,
-                          max_occurrences=256, max_bytes=16384):
+                          max_occurrences=256, max_bytes=16384, byte_witness=False):
     """Reuse one verified generation within an atomic bounded query batch."""
     require(isinstance(queries, (list, tuple)) and 1 <= len(queries) <= MAX_SEARCH_QUERIES,
             "QUERY_BATCH_SIZE")
@@ -411,13 +414,19 @@ def operator_search_batch(corpus, receipt_dir, index, execute, queries, *, limit
     require(type(max_occurrences) is int and 1 <= max_occurrences <= 512, "OCCURRENCE_LIMIT_INVALID")
     require(type(max_bytes) is int and 2 <= max_bytes <= MAX_SEARCH_GROUP_BYTES, "OUTPUT_LIMIT_INVALID")
     require(len(queries) * max_bytes <= MAX_SEARCH_GROUP_BYTES, "BATCH_OUTPUT_LIMIT_INVALID")
+    require(type(byte_witness) is bool, "BYTE_WITNESS_INVALID")
     receipt_dir = _existing_private_dir(receipt_dir, corpus)
     require(receipt_dir is not None, "READY_RECEIPT_MISSING")
     with _refresh_lock(receipt_dir):
-        plan = capture_generation(corpus)
+        if byte_witness:
+            plan, witness = capture_bound_generation(corpus)
+        else:
+            plan, witness = capture_generation(corpus), None
         _require_ready(receipt_dir, plan, index)
         candidate_sets = [_query_candidates(index, execute, plan, q, limit) for q in queries]
-        with locked_generation(corpus, "semantic-search-readback") as current:
+        recheck = (locked_recheck_generation(corpus, plan, witness) if byte_witness
+                   else locked_generation(corpus, "semantic-search-readback"))
+        with recheck as current:
             require(current == plan, "SOURCE_CHANGED")
             results = [
                 _search_result(candidates, _bounded_source_groups(
@@ -428,11 +437,11 @@ def operator_search_batch(corpus, receipt_dir, index, execute, queries, *, limit
 
 
 def operator_search(corpus, receipt_dir, index, execute, query, *, limit=8,
-                    max_occurrences=256, max_bytes=16384):
+                    max_occurrences=256, max_bytes=16384, byte_witness=False):
     """Discover candidates in one verified READY generation; source remains authority."""
     return operator_search_batch(
         corpus, receipt_dir, index, execute, [query], limit=limit,
-        max_occurrences=max_occurrences, max_bytes=max_bytes,
+        max_occurrences=max_occurrences, max_bytes=max_bytes, byte_witness=byte_witness,
     )["results"][0]
 
 
@@ -508,6 +517,9 @@ def main(argv=None):
     batch.add_argument("--limit", type=int, default=8)
     batch.add_argument("--max-occurrences", type=int, default=256)
     batch.add_argument("--max-bytes", type=int, default=16384)
+    for command in (search, batch):
+        command.add_argument("--byte-witness", action="store_true",
+                             help="Opt in to request-local byte equality with full fallback")
     args = parser.parse_args(argv)
     try:
         corpus = resolve_corpus_root(args.corpus)
@@ -524,6 +536,7 @@ def main(argv=None):
                     corpus, receipt_dir, index, _execute_from_env(),
                     sys.stdin.read(8193), limit=args.limit,
                     max_occurrences=args.max_occurrences, max_bytes=args.max_bytes,
+                    byte_witness=args.byte_witness,
                 )
             elif args.command == "search-batch":
                 require(_env("SESSION_SEARCH_EMBEDDING_MODE") == "local", "SEARCH_LOCAL_MODE_REQUIRED")
@@ -537,6 +550,7 @@ def main(argv=None):
                     corpus, receipt_dir, index, _execute_from_env(), queries,
                     limit=args.limit, max_occurrences=args.max_occurrences,
                     max_bytes=args.max_bytes,
+                    byte_witness=args.byte_witness,
                 )
             else:
                 result = operator_refresh(
