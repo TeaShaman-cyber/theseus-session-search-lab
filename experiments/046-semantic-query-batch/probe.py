@@ -8,14 +8,7 @@ import sys
 import tempfile
 from unittest.mock import patch
 
-from opentelemetry import metrics, trace
-from session_search.corpus_store import ingest_artifact
-from session_search.embedding_service import EmbeddingService
-from session_search.local_user2 import User2Encoder
-from session_search.qdrant_index import QdrantIndex
 from session_search import semantic_operator as operator
-from session_search.semantic_transport import QdrantHTTPTransport
-from test_corpus_store import _message, _write_capture
 
 # Reuse the existing synthetic-only lab transport and inventory guard.
 prior = runpy.run_path(str(Path(__file__).resolve().parents[1] /
@@ -39,22 +32,8 @@ def run(model):
                     {"field_name": "generations", "field_schema": "keyword"}, "PUT")["status"]
                 == "completed", "INDEX")
         with tempfile.TemporaryDirectory(prefix="ss449-synthetic-") as directory:
-            root = Path(directory)
-            corpus, receipts = root / "corpus", root / "receipts"
-            texts = [
-                "PostgreSQL transactions commit atomically.",
-                "Проверка точного поиска в Qdrant.",
-                "Tea leaves are dried after rolling.",
-                "Результаты тестирования сохранены в отчёте.",
-            ]
-            ingest_artifact(_write_capture(root / "a.zip", "synthetic-a",
-                [_message("a" + str(i), text, float(i + 1), role="user")
-                 for i, text in enumerate(texts)], title="Synthetic A"), corpus)
-            ingest_artifact(_write_capture(root / "b.zip", "synthetic-b",
-                [_message("b0", texts[0], 5.0, role="user")], title="Synthetic B"), corpus)
-            tracer, meter = trace.get_tracer("synthetic"), metrics.get_meter("synthetic")
-            service = EmbeddingService(lambda: User2Encoder(model), tracer, meter)
-            index = QdrantIndex(QdrantHTTPTransport(BASE + COLLECTION), tracer, meter)
+            corpus, receipts, _, service, index = prior["build_fixture"](
+                Path(directory), COLLECTION, model)
             refresh = operator.operator_refresh(corpus, receipts, index, service.execute)
             require((refresh["status"], refresh["occurrences"], refresh["distinct"]) == ("READY", 5, 4),
                     "READY")

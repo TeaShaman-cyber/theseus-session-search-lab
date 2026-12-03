@@ -30,8 +30,63 @@
   ],
   "distinct": 4,
   "exact_result_parity": true,
+  "fixture_refactor_recheck": {
+    "cold_batch_cli_ms": 9360.24,
+    "cold_batch_cli_parity": true,
+    "collection_inventory_restored": true,
+    "comparisons": [
+      {
+        "membership_checks": 3,
+        "mode": "single",
+        "source_captures": 6,
+        "wall_ms": 314.286
+      },
+      {
+        "membership_checks": 1,
+        "mode": "batch",
+        "source_captures": 2,
+        "wall_ms": 252.513
+      },
+      {
+        "membership_checks": 1,
+        "mode": "batch",
+        "source_captures": 2,
+        "wall_ms": 352.995
+      },
+      {
+        "membership_checks": 3,
+        "mode": "single",
+        "source_captures": 6,
+        "wall_ms": 235.151
+      }
+    ],
+    "distinct": 4,
+    "exact_result_parity": true,
+    "occurrences": 5,
+    "queries": 3,
+    "scope": "synthetic-only"
+  },
   "implementation_commit": "31adfd54021fab3e0478b126d6ce2f64bd60d1c0",
   "occurrences": 5,
+  "prior_044_recheck": {
+    "capture_probe_ms": 2.796,
+    "cli_truncation_pass": true,
+    "cold_cli_truncation_ms": 11389.212,
+    "collection_inventory_restored": true,
+    "distinct": 4,
+    "max_score_error": 7.667053492088627e-08,
+    "membership_probe_ms": 41.021,
+    "occurrence_readbacks": 15,
+    "occurrences": 5,
+    "rank_checks": 3,
+    "refresh_ms": 427.647,
+    "scope": "synthetic-only",
+    "search_ms": [
+      302.04,
+      143.166,
+      119.537
+    ]
+  },
   "qualification_note": "Run before rebase; search implementation and synthetic probe unchanged by unrelated JS-only base update.",
   "queries": 3,
   "scope": "synthetic-only"
