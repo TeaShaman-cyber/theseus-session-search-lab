@@ -28,3 +28,5 @@ operator smoke, not an assertion of live-provider source freshness or actual
 cloud billing.
 
 Recheck: after transport and receipt-directory hardening, the same smoke was repeated on f9a23643637f8a8b714491da49cea88ab1e2dee8. See recheck/ for exact source identity, probe and result. The collection inventory again returned to its prior empty state.
+
+Recheck 2: repeated on exact source 1b0779197abf040d49da84504de12282a7a168d7, after syncing current main 5bf23cd and tightening receipt ancestor ownership. See recheck-2/ for reproducible probe and receipt. Synthetic only, inventory restored.
