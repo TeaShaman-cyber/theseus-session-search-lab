@@ -13,11 +13,12 @@ from .artifact_overlap import set_digest
 from .corpus_store import (
     CorpusMutationLock,
     CorpusPaths,
+    accepted_entry_digest,
     read_accepted_ledger,
     verify_projection_consistency,
 )
 from .embedding_service import MAX_BYTES
-from .local_semantic import RECIPE, require
+from .local_semantic import RECIPE, require, source_identity
 from .qdrant_index import MAX_BATCH
 from .semantic_batch import stage_batch
 
@@ -166,6 +167,46 @@ def locked_generation(corpus_root, operation='semantic-generation-locked-capture
     paths = _initialized_paths(corpus_root)
     with CorpusMutationLock(paths, operation):
         yield _capture_generation_locked(paths)
+
+
+def _optional_byte_witness(paths):
+    """Ephemeral equality witness, only while the corpus mutation lock is held."""
+    try:
+        resolved = paths.db.resolve(strict=True)
+        identity = source_identity(resolved)
+        ledger = read_accepted_ledger(paths)
+        require(paths.db.resolve(strict=True) == resolved, "SOURCE_CHANGED")
+        return resolved, identity, tuple(sorted(
+            (key, accepted_entry_digest(value)) for key, value in ledger.items()))
+    except OSError:
+        return None
+    except ValueError as exc:
+        if str(exc) not in ("SOURCE_NOT_QUIESCENT", "SOURCE_CHANGED"):
+            raise
+        return None
+
+
+def capture_bound_generation(corpus_root):
+    """Fully verify once and bind an optional witness under the same lock."""
+    paths = _initialized_paths(corpus_root)
+    with CorpusMutationLock(paths, "semantic-generation-bound-capture"):
+        before = _optional_byte_witness(paths)
+        plan = _capture_generation_locked(paths)
+        after = _optional_byte_witness(paths) if before is not None else None
+        return plan, before if before == after else None
+
+
+@contextmanager
+def locked_recheck_generation(corpus_root, plan, witness):
+    """Hold the original cooperative writer boundary through evidence readback."""
+    paths = _initialized_paths(corpus_root)
+    with CorpusMutationLock(paths, "semantic-search-readback"):
+        if witness is not None and _optional_byte_witness(paths) == witness:
+            yield plan
+        else:
+            current = _capture_generation_locked(paths)
+            require(current == plan, "SOURCE_CHANGED")
+            yield current
 
 
 def qualify_generation(corpus_root, index, execute, *, batch_size=MAX_BATCH, traceparent=None, expected_generation=None):

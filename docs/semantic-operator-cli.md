@@ -154,6 +154,27 @@ single-query full-scale latency is not improved by this change. No new
 persistent cache, lease, service, default search route or cloud data
 authorization is introduced.
 
+### Optional request-local byte witness (#458)
+
+Both search commands accept `--byte-witness`. The default remains two full
+captures. This opt-in path binds the fully verified plan to the existing
+SQLite byte identity (SHA-256, quiescence and stable file stat during
+hashing) plus the complete canonical accepted ledger entry identities.
+The witness must agree before and after the first capture under the corpus
+mutation lock. The lock is released during retrieval and reacquired before
+readback. Only equality with that request-local witness permits reuse of the
+plan; a missing, unavailable or changed witness requires the original full
+capture and exact plan comparison. The readback remains under the lock.
+The same READY and exact membership checks are mandatory.
+
+No witness survives a request or appears in the output. This relies on the
+existing cooperative writer contract, not an immutable filesystem, an
+external-writer guarantee or provider currentness. Physical byte changes
+alone need not change logical identity. The fallback handles such changes
+without relaxing the original validation; a changed logical generation or
+inconsistent projection fails as before. The opt-in is not a serving default
+or a performance SLA. See #60 experiment 049 for full-corpus measurements.
+
 ## READY and failure semantics
 
 The private receipt is deterministic generation identity evidence. It contains
