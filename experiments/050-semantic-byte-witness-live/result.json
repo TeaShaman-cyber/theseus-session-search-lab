@@ -1,0 +1,32 @@
+{
+  "collection_inventory_restored": true,
+  "comparisons": [
+    {
+      "byte_witness": false,
+      "full_captures": 2,
+      "wall_ms": 290.238
+    },
+    {
+      "byte_witness": true,
+      "full_captures": 1,
+      "wall_ms": 226.335
+    },
+    {
+      "byte_witness": true,
+      "full_captures": 1,
+      "wall_ms": 190.921
+    },
+    {
+      "byte_witness": false,
+      "full_captures": 2,
+      "wall_ms": 305.803
+    }
+  ],
+  "distinct": 4,
+  "exact_result_parity": true,
+  "occurrences": 5,
+  "qualification_note": "Synthetic ABBA on warm USER2; exact result parity and full-capture counts primary, no full-corpus latency claim.",
+  "queries": 3,
+  "scope": "synthetic-only",
+  "source_commit": "a85e6714f75dfb86e90571277900cc62e9e6a0cf"
+}
