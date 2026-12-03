@@ -331,27 +331,48 @@ def _query_candidates(index, execute, plan, query, limit):
     return candidates
 
 
+def _source_counts(db, texts):
+    placeholders = ",".join("?" for _ in texts)
+    counts = dict(db.execute(
+        "SELECT text,COUNT(*) FROM messages WHERE " + SCOPES
+        + " AND text IN (" + placeholders + ") GROUP BY text",
+        texts,
+    ))
+    require(set(counts) == set(texts), "SOURCE_READBACK")
+    return counts
+
+
+def _admissible_prefix(selected, counts, max_occurrences, max_bytes):
+    prefix, occurrences, text_bytes = [], 0, 0
+    for text, score in selected:
+        occurrences += counts[text]
+        text_bytes += len(text.encode("utf-8"))
+        # Raw UTF-8 bytes are a lower bound on the JSON group budget.
+        if occurrences > max_occurrences or text_bytes > max_bytes:
+            break
+        prefix.append((text, score))
+    return prefix
+
+
 def _bounded_source_groups(corpus, plan, candidates, max_occurrences, max_bytes):
+    if not candidates:
+        return []
     by_key = dict(zip(plan.keys, plan.texts, strict=True))
     require(all(c["text_sha"] in by_key for c in candidates), "SOURCE_READBACK")
-    groups, occurrences = [], 0
+    selected = [(by_key[c["text_sha"]], c["score"]) for c in candidates]
     with readonly(CorpusPaths.from_root(Path(corpus)).db) as db:
-        for candidate in candidates:
-            text = by_key[candidate["text_sha"]]
-            count = db.execute(
-                "SELECT COUNT(*) FROM messages WHERE " + SCOPES + " AND text=?",
-                (text,),
-            ).fetchone()[0]
-            require(count > 0, "SOURCE_READBACK")
-            if occurrences + count > max_occurrences or len(text.encode("utf-8")) > max_bytes:
-                break
-            group = source_groups(db, [(text, candidate["score"])], None)[0]
-            require(group["occurrence_count"] == count, "SOURCE_READBACK")
-            packed = json.dumps(groups + [group], sort_keys=True, separators=(",", ":")).encode("utf-8")
-            if len(packed) > max_bytes:
-                break
-            groups.append(group)
-            occurrences += count
+        counts = _source_counts(db, [text for text, _ in selected])
+        prefix = _admissible_prefix(selected, counts, max_occurrences, max_bytes)
+        fetched = source_groups(db, prefix, None) if prefix else []
+    require([g["text"] for g in fetched] == [text for text, _ in prefix], "SOURCE_READBACK")
+    require(all(g["occurrence_count"] == counts[g["text"]] == len(g["occurrences"])
+                for g in fetched), "SOURCE_READBACK")
+    groups = []
+    for group in fetched:
+        packed = json.dumps(groups + [group], sort_keys=True, separators=(",", ":")).encode("utf-8")
+        if len(packed) > max_bytes:
+            break
+        groups.append(group)
     return groups
 
 

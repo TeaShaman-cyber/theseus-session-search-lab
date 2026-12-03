@@ -116,6 +116,13 @@ provider history; currentness is unchanged. An empty semantic projection is
 not proof of absence. A short exact response for a nonempty generation is an
 error, not a clean miss.
 
+For each query, source evidence uses one set-based occurrence count for all
+ranked candidates, then at most one combined source readback for the
+count-admissible prefix. The cumulative raw text-byte lower bound avoids
+fetching groups that cannot fit; the original serialized JSON budget is
+checked exactly afterward. Missing candidates fail closed even if an earlier
+group would truncate the result. No new SQLite index or schema is required.
+
 This conservative first path verifies the complete membership and captures the
 source twice for each search. Its cost must be measured before use at scale;
 READY is not used as a shortcut around verification.
