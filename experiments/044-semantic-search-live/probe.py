@@ -61,6 +61,26 @@ def timed(call):
     return value, round((time.monotonic() - started) * 1000, 3)
 
 
+def build_fixture(root, collection, model):
+    """Shared four-text synthetic fixture, including one duplicate occurrence."""
+    corpus, receipts = root / "corpus", root / "receipts"
+    texts = [
+        "PostgreSQL transactions commit atomically.",
+        "Проверка точного поиска в Qdrant.",
+        "Tea leaves are dried after rolling.",
+        "Результаты тестирования сохранены в отчёте.",
+    ]
+    ingest_artifact(_write_capture(root / "a.zip", "synthetic-a",
+        [_message("a" + str(i), text, float(i + 1), role="user")
+         for i, text in enumerate(texts)], title="Synthetic A"), corpus)
+    ingest_artifact(_write_capture(root / "b.zip", "synthetic-b",
+        [_message("b0", texts[0], 5.0, role="user")], title="Synthetic B"), corpus)
+    tracer, meter = trace.get_tracer("synthetic"), metrics.get_meter("synthetic")
+    service = EmbeddingService(lambda: User2Encoder(model), tracer, meter)
+    index = QdrantIndex(QdrantHTTPTransport(BASE + collection), tracer, meter)
+    return corpus, receipts, texts, service, index
+
+
 def run(model):
     before = inventory()
     require(NAME not in before, "COLLECTION_EXISTS")
@@ -73,22 +93,8 @@ def run(model):
                     {"field_name": "generations", "field_schema": "keyword"}, "PUT")["status"]
                 == "completed", "INDEX")
         with tempfile.TemporaryDirectory(prefix="ss446-synthetic-") as directory:
-            root = Path(directory)
-            corpus, receipts = root / "corpus", root / "receipts"
-            texts = [
-                "PostgreSQL transactions commit atomically.",
-                "Проверка точного поиска в Qdrant.",
-                "Tea leaves are dried after rolling.",
-                "Результаты тестирования сохранены в отчёте.",
-            ]
-            ingest_artifact(_write_capture(root / "a.zip", "synthetic-a",
-                [_message("a" + str(i), text, float(i + 1), role="user")
-                 for i, text in enumerate(texts)], title="Synthetic A"), corpus)
-            ingest_artifact(_write_capture(root / "b.zip", "synthetic-b",
-                [_message("b0", texts[0], 5.0, role="user")], title="Synthetic B"), corpus)
-            tracer, meter = trace.get_tracer("synthetic"), metrics.get_meter("synthetic")
-            service = EmbeddingService(lambda: User2Encoder(model), tracer, meter)
-            index = QdrantIndex(QdrantHTTPTransport(BASE + COLLECTION), tracer, meter)
+            corpus, receipts, texts, service, index = build_fixture(
+                Path(directory), COLLECTION, model)
             refresh, refresh_ms = timed(lambda: operator_refresh(corpus, receipts, index, service.execute))
             require((refresh["status"], refresh["occurrences"], refresh["distinct"]) == ("READY", 5, 4),
                     "READY")
