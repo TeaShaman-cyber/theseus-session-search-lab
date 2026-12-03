@@ -1,0 +1,32 @@
+#!/bin/sh
+# Adapted from marcopolo-cookbook 06f7838 tools/dev/bootstrap.sh and tools/ci/workflow-security.
+set -eu
+DEST=${THESEUS_SESSION_SEARCH_LINT_BIN:-"$HOME/.local/theseus-session-search/bin"}
+[ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || {
+    echo 'bootstrap-linters: Linux x86_64 required' >&2
+    exit 2
+}
+umask 077
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/ss-linters.XXXXXX")
+trap 'rm -rf "$TMP"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+download() {
+    curl -fsSL --retry 2 --max-time 120 -o "$3" "$1"
+    printf '%s  %s\n' "$2" "$3" | sha256sum -c -
+}
+download \
+    https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz \
+    b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6 \
+    "$TMP/shellcheck.tar.gz"
+download \
+    https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+    8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 \
+    "$TMP/actionlint.tar.gz"
+tar -xzf "$TMP/shellcheck.tar.gz" -C "$TMP" shellcheck-v0.11.0/shellcheck
+tar -xzf "$TMP/actionlint.tar.gz" -C "$TMP" actionlint
+mkdir -p "$DEST"
+install -m 755 "$TMP/shellcheck-v0.11.0/shellcheck" "$DEST/shellcheck"
+install -m 755 "$TMP/actionlint" "$DEST/actionlint"
+"$DEST/shellcheck" --version
+"$DEST/actionlint" -version

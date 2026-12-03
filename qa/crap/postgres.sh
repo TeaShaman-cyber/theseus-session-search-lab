@@ -20,7 +20,7 @@ trap cleanup EXIT
 docker run -d --name "$name" --mount "type=bind,source=$socket_root/socket,target=/qa-socket" -e POSTGRES_HOST_AUTH_METHOD=trust postgres@sha256:07abc3f43c9395b0bdbbab36bc25ddb0e8d83cd4fcafb5fb7d6abe14ff156dd8 -c listen_addresses='' -c unix_socket_directories=/var/run/postgresql,/qa-socket >/dev/null
 docker exec "$name" sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends postgresql-16-plpgsql-check=2.11.1-1.pgdg13+1' > "$OUT/pg-install.log" 2>&1
 docker network disconnect bridge "$name"
-for i in $(seq 1 30); do
+for _ in $(seq 1 30); do
     if docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; then break; fi
     sleep 1
 done

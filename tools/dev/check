@@ -11,6 +11,12 @@ CACHE=${THESEUS_SESSION_SEARCH_DEV_CACHE:-/tmp/theseus-session-search-dev}
 export PYTHONPYCACHEPREFIX="$CACHE/pycache"
 mkdir -p "$PYTHONPYCACHEPREFIX"
 
+PATH="${THESEUS_SESSION_SEARCH_LINT_BIN:-"$HOME/.local/theseus-session-search/bin"}:$PATH"
+export PATH
+
+printf '%s\n' '== shell syntax, ShellCheck and workflow lint =='
+python3 scripts/verify_shell_syntax.py --lint
+
 printf '%s\n' '== repository contract =='
 python3 scripts/verify_repo.py
 
@@ -39,9 +45,6 @@ npm --prefix functions run test:bundle
 
 printf '%s\n' '== python syntax =='
 python3 -m compileall -q session_search scripts tests
-
-printf '%s\n' '== shell syntax and extensionless test discovery =='
-python3 scripts/verify_shell_syntax.py
 
 printf '%s\n' '== whitespace =='
 git diff --check

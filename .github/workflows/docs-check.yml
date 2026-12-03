@@ -22,5 +22,7 @@ jobs:
         run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
       - name: Install pinned QA parser
         run: python -m pip install --disable-pip-version-check --quiet -r requirements-dev.txt
+      - name: Install pinned shell and workflow linters
+        run: ./tools/dev/bootstrap-linters
       - name: Run canonical repository QA
         run: ./tools/dev/check
