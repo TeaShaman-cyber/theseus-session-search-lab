@@ -71,7 +71,7 @@ def roster(db, session_id, cap):
     clause, params = scope_clause(session_id)
     if session_id is not None:
         require(db.execute('SELECT 1 FROM sessions WHERE session_id=?', params).fetchone(), 'SESSION_NOT_FOUND')
-    found = {}
+    found: dict[str, int] = {}
     for r in db.execute('SELECT row_id,text FROM messages WHERE '+clause+' ORDER BY row_id', params):
         t = r['text']
         if t in found:

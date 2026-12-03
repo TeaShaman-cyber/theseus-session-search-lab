@@ -72,7 +72,7 @@ def _readonly(path):
 
 
 def _build_plan(accepted_set_sha256, rows):
-    content = {}
+    content: dict[str, str] = {}
     occurrence = hashlib.sha256()
     count = 0
     for row in rows:

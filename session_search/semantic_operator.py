@@ -370,7 +370,7 @@ def _bounded_source_groups(corpus, plan, candidates, max_occurrences, max_bytes)
     require([g["text"] for g in fetched] == [text for text, _ in prefix], "SOURCE_READBACK")
     require(all(g["occurrence_count"] == counts[g["text"]] == len(g["occurrences"])
                 for g in fetched), "SOURCE_READBACK")
-    groups = []
+    groups: list[dict[str, object]] = []
     for group in fetched:
         packed = json.dumps(groups + [group], sort_keys=True, separators=(",", ":")).encode("utf-8")
         if len(packed) > max_bytes:

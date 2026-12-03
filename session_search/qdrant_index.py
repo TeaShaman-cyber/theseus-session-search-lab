@@ -6,6 +6,7 @@ import re
 import struct
 import time
 import uuid
+from typing import TypedDict
 
 from opentelemetry import trace
 from .embedding_service import parent_context
@@ -84,6 +85,11 @@ def checked_offset(value):
         raise ValueError('SCROLL_OFFSET') from None
     require(observed == value, 'SCROLL_OFFSET')
     return value
+
+
+class _SearchHit(TypedDict):
+    text_sha: str
+    score: int | float
 
 
 class QdrantIndex:
@@ -184,13 +190,13 @@ class QdrantIndex:
             old = self._read(keys)
             require(set(old)==set(keys), 'MISSING_VECTOR')
             expected = {k:(v,sorted(set(gs+[generation]))) for k,(v,gs) in old.items()}
-            groups = {}
+            groups: dict[tuple[str, ...], list[str]] = {}
             for k,(_,gs) in expected.items():
                 require(len(gs)<=MAX_GENERATIONS, 'GENERATION_ROSTER')
                 if gs != old[k][1]:
                     groups.setdefault(tuple(gs),[]).append(point_id(k))
-            for gs, ids in groups.items():
-                self._completed('POST','/points/payload?wait=true&ordering=strong',{'points':ids,'payload':{'generations':list(gs)}})
+            for generation_group, ids in groups.items():
+                self._completed('POST','/points/payload?wait=true&ordering=strong',{'points':ids,'payload':{'generations':list(generation_group)}})
             require(self._read(keys)==expected, 'MEMBERSHIP_READBACK')
 
     def members(self, generation, *, traceparent=None):
@@ -239,7 +245,7 @@ class QdrantIndex:
             self._check_collection()
             result = self._call('POST','/points/query?consistency=all',{'query':query,'filter':{'must':[{'key':'generations','match':{'value':generation}}]},'limit':limit,'params':{'exact':True,'quantization':{'ignore':True}},'with_payload':True,'with_vector':True})
             require(isinstance(result,dict) and isinstance(result.get('points'),list) and len(result['points'])<=limit, 'RESULT_ROSTER')
-            hits = []
+            hits: list[_SearchHit] = []
             seen = set()
             for row in result['points']:
                 key,v,gs = record(row)

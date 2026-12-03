@@ -85,7 +85,7 @@ def import_export(source: pathlib.Path, db_path: pathlib.Path) -> dict:
             page_ids[page.capture_sequence] = int(cur.lastrowid)
 
         indexed = 0
-        class_counts = {}
+        class_counts: dict[str, int] = {}
         for ordinal, message in enumerate(artifact.messages):
             class_counts[message.search_class] = class_counts.get(message.search_class, 0) + 1
             message_id = message.message_id or ""

@@ -84,6 +84,7 @@ def _owners_for_member(
     name: str, provenance: dict[tuple[str, str], set[str]]
 ) -> tuple[str, str, set[str]]:
     request_key, expected = _payload_descriptor(name)
+    endpoints: tuple[str, ...]
     if expected == "conversation_messages":
         endpoints = ("conversation_messages",)
     else:
