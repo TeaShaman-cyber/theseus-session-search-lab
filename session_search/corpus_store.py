@@ -1196,6 +1196,118 @@ def _has_accepted_branched_chatgpt_family(paths: CorpusPaths, session_id: str) -
         conn.close()
 
 
+def _require_reconciled_projection_membership(
+    paths: CorpusPaths, existing_entries: dict[str, dict]
+) -> None:
+    conn = _open_existing_projection(paths.db)
+    try:
+        if conn is None:
+            db_shas: set[str] = set()
+        else:
+            try:
+                db_shas = {
+                    str(row[0])
+                    for row in conn.execute("SELECT sha256 FROM artifacts").fetchall()
+                }
+            except sqlite3.Error as exc:
+                raise RuntimeError(
+                    f"RECONCILIATION_REQUIRED: projection artifact registry unreadable: {exc}"
+                ) from exc
+        if set(existing_entries) != db_shas:
+            raise RuntimeError(
+                "RECONCILIATION_REQUIRED: ledger/projection membership disagreement"
+            )
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+def _prepare_reconciled_entries(
+    paths: CorpusPaths, source_paths: Sequence[pathlib.Path],
+    existing_entries: dict[str, dict],
+) -> tuple[dict[str, dict], list[str], set[str]]:
+    combined_entries = dict(existing_entries)
+    input_shas: list[str] = []
+    new_shas: set[str] = set()
+    seen_input_shas: set[str] = set()
+    accepted_at = _utc_now()
+    for source in source_paths:
+        artifact = normalize_artifact(source)
+        sha = artifact.artifact_sha256
+        if sha in seen_input_shas:
+            raise RuntimeError("FAILED_DUPLICATE_INGEST_SOURCE")
+        seen_input_shas.add(sha)
+        input_shas.append(sha)
+        _copy_artifact_blob(paths, artifact)
+        if sha in combined_entries:
+            continue
+        combined_entries[sha] = _accepted_entry_for_artifact(artifact, accepted_at)
+        new_shas.add(sha)
+        del artifact
+    return combined_entries, input_shas, new_shas
+
+
+def _verify_reconciled_noop(
+    paths: CorpusPaths, input_shas: list[str], combined_entries: dict[str, dict],
+) -> list[dict]:
+    results = []
+    conn = _connect_corpus(paths)
+    try:
+        for index, sha in enumerate(input_shas):
+            entry = combined_entries[sha]
+            artifact = _normalize_accepted_entry(paths, sha, entry)
+            db_row = conn.execute(
+                "SELECT * FROM artifacts WHERE sha256=?", (sha,)
+            ).fetchone()
+            if db_row is None:
+                raise RuntimeError(
+                    "RECONCILIATION_REQUIRED: existing reconciled membership missing"
+                )
+            results.append(
+                _verify_existing_membership(
+                    conn, paths, artifact, entry, db_row,
+                    # The same locked connection is read-only after open.
+                    # Retain the first post-connect scan, including any
+                    # schema migration performed by _connect_corpus.
+                    check_sqlite_integrity=index == 0,
+                )
+            )
+    finally:
+        conn.close()
+    return results
+
+
+def _record_reconciled_results(
+    paths: CorpusPaths, input_shas: list[str], combined_entries: dict[str, dict],
+    new_shas: set[str], routes: dict[str, ProjectionRoute],
+) -> list[dict]:
+    results = []
+    for sha in input_shas:
+        entry = combined_entries[sha]
+        artifact = _normalize_accepted_entry(paths, sha, entry)
+        route = routes[sha]
+        status = "INGESTED" if sha in new_shas else "ALREADY_INGESTED"
+        postconditions = verify_ingest_postconditions(
+            paths,
+            sha,
+            check_sqlite_integrity=False,
+        )
+        write_ingest_receipt(paths, sha, status, postconditions)
+        results.append(
+            {
+                "status": status,
+                "mutation": "applied" if status == "INGESTED" else "none",
+                "artifact_sha256": sha,
+                "session_id": artifact.session_id,
+                "projected_session_id": route.projected_session_id,
+                "route_state": route.state,
+                "coverage_state": artifact.coverage_state,
+                **postconditions,
+            }
+        )
+    return results
+
+
 def ingest_reconciled_many(
     sources: Sequence[pathlib.Path],
     corpus_root: pathlib.Path,
@@ -1207,46 +1319,10 @@ def ingest_reconciled_many(
     with CorpusMutationLock(paths, "reconciled-ingest"):
         paths.ensure_layout()
         existing_entries = read_accepted_ledger(paths)
-        conn = _open_existing_projection(paths.db)
-        try:
-            if conn is None:
-                db_shas: set[str] = set()
-            else:
-                try:
-                    db_shas = {
-                        str(row[0])
-                        for row in conn.execute("SELECT sha256 FROM artifacts").fetchall()
-                    }
-                except sqlite3.Error as exc:
-                    raise RuntimeError(
-                        f"RECONCILIATION_REQUIRED: projection artifact registry unreadable: {exc}"
-                    ) from exc
-            if set(existing_entries) != db_shas:
-                raise RuntimeError(
-                    "RECONCILIATION_REQUIRED: ledger/projection membership disagreement"
-                )
-        finally:
-            if conn is not None:
-                conn.close()
-
-        combined_entries = dict(existing_entries)
-        input_shas: list[str] = []
-        new_shas: set[str] = set()
-        seen_input_shas: set[str] = set()
-        accepted_at = _utc_now()
-        for source in source_paths:
-            artifact = normalize_artifact(source)
-            sha = artifact.artifact_sha256
-            if sha in seen_input_shas:
-                raise RuntimeError("FAILED_DUPLICATE_INGEST_SOURCE")
-            seen_input_shas.add(sha)
-            input_shas.append(sha)
-            _copy_artifact_blob(paths, artifact)
-            if sha in combined_entries:
-                continue
-            combined_entries[sha] = _accepted_entry_for_artifact(artifact, accepted_at)
-            new_shas.add(sha)
-            del artifact
+        _require_reconciled_projection_membership(paths, existing_entries)
+        combined_entries, input_shas, new_shas = _prepare_reconciled_entries(
+            paths, source_paths, existing_entries
+        )
 
         current_verify = _verify_projection(paths, paths.db)
         delta = None
@@ -1265,30 +1341,7 @@ def ingest_reconciled_many(
             if bootstrap:
                 delta["baseline_verification"] = "empty_uninitialized_corpus"
         if not new_shas and current_verify.get("status") == "VERIFIED":
-            results = []
-            conn = _connect_corpus(paths)
-            try:
-                for index, sha in enumerate(input_shas):
-                    entry = combined_entries[sha]
-                    artifact = _normalize_accepted_entry(paths, sha, entry)
-                    db_row = conn.execute(
-                        "SELECT * FROM artifacts WHERE sha256=?", (sha,)
-                    ).fetchone()
-                    if db_row is None:
-                        raise RuntimeError(
-                            "RECONCILIATION_REQUIRED: existing reconciled membership missing"
-                        )
-                    results.append(
-                        _verify_existing_membership(
-                            conn, paths, artifact, entry, db_row,
-                            # The same locked connection is read-only after open.
-                            # Retain the first post-connect scan, including any
-                            # schema migration performed by _connect_corpus.
-                            check_sqlite_integrity=index == 0,
-                        )
-                    )
-            finally:
-                conn.close()
+            results = _verify_reconciled_noop(paths, input_shas, combined_entries)
             if delta is not None:
                 delta.update(status="NO_NEW_ARTIFACTS", added=[], changed=[], removed=[])
             return {
@@ -1342,30 +1395,9 @@ def ingest_reconciled_many(
             raise RuntimeError(
                 f"RECONCILIATION_REQUIRED: reconciled ingest postcondition failed: {final}"
             )
-        results = []
-        for sha in input_shas:
-            entry = combined_entries[sha]
-            artifact = _normalize_accepted_entry(paths, sha, entry)
-            route = routes[sha]
-            status = "INGESTED" if sha in new_shas else "ALREADY_INGESTED"
-            postconditions = verify_ingest_postconditions(
-                paths,
-                sha,
-                check_sqlite_integrity=False,
-            )
-            write_ingest_receipt(paths, sha, status, postconditions)
-            results.append(
-                {
-                    "status": status,
-                    "mutation": "applied" if status == "INGESTED" else "none",
-                    "artifact_sha256": sha,
-                    "session_id": artifact.session_id,
-                    "projected_session_id": route.projected_session_id,
-                    "route_state": route.state,
-                    "coverage_state": artifact.coverage_state,
-                    **postconditions,
-                }
-            )
+        results = _record_reconciled_results(
+            paths, input_shas, combined_entries, new_shas, routes
+        )
         return {
             "status": "COMPLETE", "results": results, "batch_verification": final,
             **({"session_delta": delta} if delta is not None else {}),
