@@ -488,7 +488,7 @@ function normalizeShardGroup(shard, group) {
   };
 }
 
-export function mergeGroupedShardOutcomes(selected, outcomes, limit) {
+function collectRankedShardGroups(selected, outcomes) {
   const queried = [];
   const unavailable = [];
   const ranked = [];
@@ -528,15 +528,26 @@ export function mergeGroupedShardOutcomes(selected, outcomes, limit) {
       });
     }
   }
+  return { queried, unavailable, ranked };
+}
 
-  ranked.sort((a, b) =>
+function compareRankedGroups(a, b) {
+  // normalizeShardGroup has already validated text and representative shape.
+  const left = a.group.representative;
+  const right = b.group.representative;
+  return (
     b.reciprocal - a.reciprocal
     || a.shard_id.localeCompare(b.shard_id)
-    || String(a.group?.text ?? '').localeCompare(String(b.group?.text ?? ''))
-    || String(a.group?.representative?.session_id ?? '').localeCompare(String(b.group?.representative?.session_id ?? ''))
-    || Number(a.group?.representative?.ordinal ?? 0) - Number(b.group?.representative?.ordinal ?? 0)
-    || String(a.group?.representative?.message_id ?? '').localeCompare(String(b.group?.representative?.message_id ?? ''))
+    || String(a.group.text ?? '').localeCompare(String(b.group.text ?? ''))
+    || String(left.session_id ?? '').localeCompare(String(right.session_id ?? ''))
+    || Number(left.ordinal ?? 0) - Number(right.ordinal ?? 0)
+    || String(left.message_id ?? '').localeCompare(String(right.message_id ?? ''))
   );
+}
+
+export function mergeGroupedShardOutcomes(selected, outcomes, limit) {
+  const { queried, unavailable, ranked } = collectRankedShardGroups(selected, outcomes);
+  ranked.sort(compareRankedGroups);
   unavailable.sort((a, b) => a.shard_id.localeCompare(b.shard_id));
 
   const candidateCount = outcomes.reduce((count, outcome) =>
