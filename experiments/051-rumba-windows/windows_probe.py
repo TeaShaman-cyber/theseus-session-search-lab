@@ -110,7 +110,7 @@ def token_roster(tok,docs):
     prefix=tok("search_document:",add_special_tokens=False)["input_ids"]
     full=tok(docs,truncation=False,verbose=False)["input_ids"]
     heads={cap:tok(docs,truncation=True,max_length=cap)["input_ids"] for cap in (512,2048)}
-    windows=[window_ids(row,prefix,tok.bos_token_id,tok.eos_token_id) for row in full]
+    windows=[window_ids(row,prefix,tok.cls_token_id,tok.sep_token_id) for row in full]
     require(all(w[0]==h for w,h in zip(windows,heads[512],strict=True)),"HEAD_PARITY")
     require(all(h==row if len(row)<=2048 else h==row[:2047]+[row[-1]]
                 for row,h in zip(full,heads[2048],strict=True)),"LONG_HEAD_PARITY")
