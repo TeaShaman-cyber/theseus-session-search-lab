@@ -14,7 +14,7 @@ from .corpus_store import CorpusPaths, resolve_corpus_root
 
 def _projection_stamp(path: pathlib.Path) -> str:
     """Best-effort local revision guard, not a cryptographic corpus verification."""
-    parts = []
+    parts: list[list[int] | None] = []
     for candidate in (path, pathlib.Path(str(path) + "-wal")):
         try:
             s = candidate.stat()

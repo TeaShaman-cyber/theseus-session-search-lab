@@ -58,7 +58,7 @@ def run_handoff(inbox: pathlib.Path, corpus_root: pathlib.Path) -> dict:
         try:
             ingest = ingest_artifact(source, paths.root)
         except Exception as exc:
-            receipt = {
+            receipt: dict[str, object] = {
                 "schema": HANDOFF_RECEIPT_SCHEMA,
                 "recorded_at": _utc_now(),
                 "source": str(source),

@@ -9,7 +9,7 @@ import pathlib
 import re
 import subprocess
 import tempfile
-from typing import Any
+from typing import Any, TypeGuard
 
 
 INPUT_SCHEMA = "theseus.session-search-serving-promotion-readiness-input.v1"
@@ -61,7 +61,7 @@ def _positive_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
-def _finite(value: Any) -> bool:
+def _finite(value: Any) -> TypeGuard[int | float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
 
 

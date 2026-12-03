@@ -8,7 +8,7 @@ from .qdrant_index import MAX_BATCH as INDEX_BATCH, checked_generation
 
 def _content_roster(texts):
     require(isinstance(texts, (list, tuple)) and 1 <= len(texts) <= INDEX_BATCH, 'TEXT_BATCH')
-    roster = {}
+    roster: dict[str, tuple[str, int]] = {}
     for text in texts:
         require(isinstance(text, str) and text.strip() and len(text) <= MAX_BYTES, 'BATCH_TEXT')
         raw = text.encode('utf-8')
@@ -20,7 +20,9 @@ def _content_roster(texts):
 
 
 def _encode_batches(roster, missing):
-    keys, texts, size = [], [], 0
+    keys: list[str] = []
+    texts: list[str] = []
+    size = 0
     for key in missing:
         text, length = roster[key]
         if len(keys) == ENCODE_BATCH or size + length > MAX_BYTES:

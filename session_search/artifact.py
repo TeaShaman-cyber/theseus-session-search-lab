@@ -284,7 +284,7 @@ def _normalize_session_pages(raw_pages: list[dict]) -> tuple[str, str, str, bool
         raise ValueError("BLOCKED_MIXED_SESSION_ARTIFACT: multiple conversation_id values in artifact")
     session_id = next(iter(session_ids))
 
-    detail = next(
+    detail: dict[str, object] = next(
         (
             page["object"]
             for page in raw_pages
