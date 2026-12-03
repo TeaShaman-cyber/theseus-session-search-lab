@@ -253,7 +253,8 @@ def _conversation_variants(item: dict) -> list[dict]:
 
     by_id, source_order, root_id, children, leaves = _response_graph(conversation, item.get("responses"))
     explicit_leaf = conversation.get("leaf_response_id")
-    if not by_id:
+    # _response_graph returns no root exactly when the response graph is empty.
+    if root_id is None:
         if explicit_leaf is not None:
             raise ValueError("BLOCKED_UNSUPPORTED_XAI_EXPORT: active leaf declared for empty response graph")
         return [{

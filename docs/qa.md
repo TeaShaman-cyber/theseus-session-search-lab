@@ -16,7 +16,7 @@ The gate composes existing checks rather than defining a second verification sys
 | Public repository contract / privacy | `python3 scripts/verify_repo.py` | Required public files and sanitized receipts exist; forbidden private/binary corpus artifacts and obvious secret patterns are not tracked. |
 | Unit and regression behavior | `python3 -m unittest discover -s tests -p 'test_*.py'` | Artifact normalization, corpus ingest, provider adapters, retrieval, reconciliation, rebuild, and known regressions behave as encoded by tests. |
 | Shell and workflow correctness | `python3 scripts/verify_shell_syntax.py --lint` | Native shell syntax, ShellCheck, actionlint (including inline shell steps), and advisory offline Zizmor; tracked shell scripts including extensionless entrypoints, tracked workflow YAML. |
-| Python static correctness | `python3 scripts/verify_python_lint.py` | Ruff checks every tracked Python source/stub using an explicit correctness profile; broader lint, format, and mypy diagnostics retain separate advisory status. |
+| Python static correctness | `python3 scripts/verify_python_lint.py` | Ruff checks every tracked Python source/stub using an explicit correctness profile; mypy is required on session_search and scripts. Broader Ruff lint and format diagnostics remain advisory. |
 | Generated property contracts | `tests/test_python_properties.py`, via the existing unittest discovery | Hypothesis exercises independent set/delta invariants and shrinks counterexamples; no external data or services. |
 | Python parse/import sanity | `python3 -m compileall -q session_search scripts tests` | Tracked Python sources compile syntactically. |
 | Patch hygiene | `git diff --check` | Current tracked/staged patch has no whitespace errors. |
@@ -92,19 +92,22 @@ or adding duplicate reusable jobs.
   No automatic fixes in the gate or mass formatting rewrites.
 - **Advisory**: pinned Repo Search Ruff extended profile
   (`B904,B905,PT018,RUF005,SIM105` plus that version's defaults),
-  Ruff format check, and mypy on `session_search scripts` with the inherited
-  `check_untyped_defs`/ `ignore_missing_imports` configuration. Findings
-  remain visible as `*_FINDINGS`, not PASS. Invocation failures fail the
-  endpoint. Existing typing errors and ignored missing imports are not proof
-  of runtime defects or complete type safety.
+  and Ruff format check. Findings remain visible as `*_FINDINGS`, not PASS.
+  Invocation failures fail the endpoint.
+- **Required**: mypy on `session_search scripts` with the inherited
+  `check_untyped_defs` / `ignore_missing_imports` configuration. The existing
+  profile reached zero diagnostics; exit 1 now blocks QA, and execution
+  errors remain distinct failures. This is not strict typing of all Python
+  files: untyped definitions and missing third-party stubs limit assurance.
+  No new ignores or blanket casts were added to reach zero diagnostics.
 - **Required behavior**: Hypothesis property tests run through unittest with
   1000 examples per property, deterministic generation, no example database,
   and no wall-clock deadline. Existing example tests remain unchanged.
   The CRAP workflow's existing unittest coverage run includes these properties.
 
 Initial adoption is tracked in #440. Broader Ruff rules, unused-code debt,
-formatting and typing findings should be narrowed and repaired in reviewed
-slices before being made mandatory. Do not copy formatter output wholesale
+formatting findings should be narrowed and repaired in reviewed slices
+before being made mandatory. Do not copy formatter output wholesale
 into historical experiment code or substitute static diagnostics for tests.
 A missing tool, empty source inventory or failed checker invocation is not
 a passing result.

@@ -74,7 +74,11 @@ def _load_network_provenance(zf: zipfile.ZipFile) -> dict[tuple[str, str], set[s
         request_key = data.get("request_key")
         endpoint = data.get("endpointClass")
         conversation_id = data.get("conversationId")
-        if not all(isinstance(v, str) and v for v in (request_key, endpoint, conversation_id)):
+        if not (
+            isinstance(request_key, str) and request_key
+            and isinstance(endpoint, str) and endpoint
+            and isinstance(conversation_id, str) and conversation_id
+        ):
             continue
         mapping.setdefault((request_key, endpoint), set()).add(conversation_id)
     return mapping

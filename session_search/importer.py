@@ -7,6 +7,7 @@ import sqlite3
 import sys
 
 from .artifact import normalize_artifact
+from .sqlite_contract import inserted_rowid
 
 def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(
@@ -82,7 +83,7 @@ def import_export(source: pathlib.Path, db_path: pathlib.Path) -> dict:
                 "INSERT INTO payload_pages(session_id,capture_sequence,member_name,start_cursor,end_cursor,has_previous_page,has_next_page,message_count,min_create_time,max_create_time) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (artifact.session_id, page.capture_sequence, page.member_name, page.start_cursor, page.end_cursor, int(page.has_previous_page), int(page.has_next_page), page.message_count, page.min_create_time, page.max_create_time),
             )
-            page_ids[page.capture_sequence] = int(cur.lastrowid)
+            page_ids[page.capture_sequence] = inserted_rowid(cur)
 
         indexed = 0
         class_counts: dict[str, int] = {}
@@ -93,7 +94,7 @@ def import_export(source: pathlib.Path, db_path: pathlib.Path) -> dict:
                 "INSERT INTO messages(session_id,ordinal,message_id,role,content_type,search_class,create_time,text) VALUES (?,?,?,?,?,?,?,?)",
                 (artifact.session_id, ordinal, message_id, message.role, message.content_type, message.search_class, message.create_time, message.text),
             )
-            row_id = int(cur.lastrowid)
+            row_id = inserted_rowid(cur)
             for source_ref in message.sources:
                 conn.execute(
                     "INSERT INTO message_sources(message_row_id,message_id,page_id,page_position) VALUES (?,?,?,?)",

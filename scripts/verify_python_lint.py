@@ -150,7 +150,11 @@ def main() -> int:
         capture_output=True,
     )
     emit_result(typing)
-    # mypy's invocation/configuration/internal errors must not be reported as debt.
+    # The qualified typing profile is required; findings and execution failures
+    # are distinct nonzero outcomes.
+    if typing.returncode == 1:
+        print("MYPY_FINDINGS (required; QA blocked)", file=sys.stderr)
+        return 1
     return advisory_status("MYPY", typing.returncode)
 
 

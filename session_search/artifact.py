@@ -243,11 +243,15 @@ def _validated_chatgpt_child_provenance(manifest: dict, raw_pages: list[dict]) -
         manifest_value = manifest.get(manifest_key)
         payload_value = payload.get(payload_key)
         if expected_type is int:
-            manifest_valid = isinstance(manifest_value, int) and not isinstance(
-                manifest_value, bool
+            manifest_valid = (
+                isinstance(manifest_value, int)
+                and not isinstance(manifest_value, bool)
+                and manifest_value > 0
             )
-            payload_valid = isinstance(payload_value, int) and not isinstance(
-                payload_value, bool
+            payload_valid = (
+                isinstance(payload_value, int)
+                and not isinstance(payload_value, bool)
+                and payload_value > 0
             )
         else:
             manifest_valid = isinstance(manifest_value, expected_type)
@@ -255,9 +259,6 @@ def _validated_chatgpt_child_provenance(manifest: dict, raw_pages: list[dict]) -
         if expected_type is str:
             manifest_valid = manifest_valid and bool(manifest_value)
             payload_valid = payload_valid and bool(payload_value)
-        if expected_type is int:
-            manifest_valid = manifest_valid and manifest_value > 0
-            payload_valid = payload_valid and payload_value > 0
         if not manifest_valid or not payload_valid:
             raise ValueError(
                 "BLOCKED_UNSUPPORTED_CHATGPT_EXPORT: branch provenance missing or invalid: "
