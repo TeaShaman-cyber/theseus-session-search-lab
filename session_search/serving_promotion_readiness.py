@@ -337,14 +337,9 @@ def _validate_unchanged(
     return output
 
 
-def evaluate_serving_promotion_readiness(
-    raw: Any,
-    *,
-    repo_state: dict[str, Any],
-    qa_state: dict[str, Any] | None,
-) -> dict[str, Any]:
-    blockers = [f"FORBIDDEN_INPUT_KEY:{path}" for path in _forbidden_paths(raw)]
-
+def _validate_repository_evidence(
+    repo_state: Any, qa_state: Any, blockers: list[str]
+) -> tuple[dict[str, Any], dict[str, Any]]:
     head = repo_state.get("head") if isinstance(repo_state, dict) else None
     branch = repo_state.get("branch") if isinstance(repo_state, dict) else None
     clean = bool(repo_state.get("clean")) if isinstance(repo_state, dict) else False
@@ -358,6 +353,67 @@ def evaluate_serving_promotion_readiness(
     qa = _safe_qa(qa_state)
     if qa["status"] != "PASS" or qa["exit_code"] != 0 or qa["output_sha256"] is None:
         blockers.append("CANONICAL_QA_NOT_PASS")
+    return {"head": head, "branch": branch, "clean": clean}, qa
+
+
+def _evaluate_provider_currentness(
+    accepted_sets: dict[str, set[str]],
+    provider_max: dict[str, float],
+    watermark_by_provider: dict[str, dict[str, Any]],
+    snapshot_by_provider: dict[str, dict[str, Any]],
+    blockers: list[str],
+) -> dict[str, str]:
+    source_currentness_modes: dict[str, str] = {}
+    for provider, sets in accepted_sets.items():
+        if len(sets) != 1:
+            blockers.append(f"ACCEPTED_SET_INCONSISTENT:{provider}")
+
+        watermark = watermark_by_provider.get(provider)
+        snapshot = snapshot_by_provider.get(provider)
+        if watermark is not None and snapshot is not None:
+            source_currentness_modes[provider] = "UNKNOWN_WITHOUT_SOURCE_WATERMARK"
+            blockers.append(f"SOURCE_CURRENTNESS_BINDING_CONFLICT:{provider}")
+            continue
+
+        data_max = provider_max.get(provider)
+        if snapshot is not None:
+            source_currentness_modes[provider] = "BOUND_PROVIDER_SNAPSHOT"
+            if (
+                data_max is not None
+                and _finite(snapshot["observed_through"])
+                and float(snapshot["observed_through"]) < data_max
+            ):
+                blockers.append(f"SNAPSHOT_BEFORE_DATA_MAX:{provider}")
+            if len(sets) == 1 and snapshot["accepted_set_sha256"] not in sets:
+                blockers.append(f"SOURCE_SNAPSHOT_ACCEPTED_SET_MISMATCH:{provider}")
+            continue
+
+        if watermark is None:
+            source_currentness_modes[provider] = "UNKNOWN_WITHOUT_SOURCE_WATERMARK"
+            continue
+
+        source_currentness_modes[provider] = "BOUND_PROVIDER_WATERMARK"
+        if (
+            data_max is not None
+            and _finite(watermark["observed_through"])
+            and float(watermark["observed_through"]) < data_max
+        ):
+            blockers.append(f"WATERMARK_BEFORE_DATA_MAX:{provider}")
+        if len(sets) == 1 and watermark["accepted_set_sha256"] not in sets:
+            blockers.append(f"ACCEPTED_SET_MISMATCH:{provider}")
+    return source_currentness_modes
+
+
+def evaluate_serving_promotion_readiness(
+    raw: Any,
+    *,
+    repo_state: dict[str, Any],
+    qa_state: dict[str, Any] | None,
+) -> dict[str, Any]:
+    blockers = [f"FORBIDDEN_INPUT_KEY:{path}" for path in _forbidden_paths(raw)]
+
+    repo, qa = _validate_repository_evidence(repo_state, qa_state, blockers)
+    head = repo["head"]
 
     source_commit: str | None = None
     watermarks: list[dict[str, Any]] = []
@@ -397,50 +453,16 @@ def evaluate_serving_promotion_readiness(
             new_shards=new_shards,
         )
 
-        for provider, sets in accepted_sets.items():
-            if len(sets) != 1:
-                blockers.append(f"ACCEPTED_SET_INCONSISTENT:{provider}")
-
-            watermark = watermark_by_provider.get(provider)
-            snapshot = snapshot_by_provider.get(provider)
-            if watermark is not None and snapshot is not None:
-                source_currentness_modes[provider] = "UNKNOWN_WITHOUT_SOURCE_WATERMARK"
-                blockers.append(f"SOURCE_CURRENTNESS_BINDING_CONFLICT:{provider}")
-                continue
-
-            data_max = provider_max.get(provider)
-            if snapshot is not None:
-                source_currentness_modes[provider] = "BOUND_PROVIDER_SNAPSHOT"
-                if (
-                    data_max is not None
-                    and _finite(snapshot["observed_through"])
-                    and float(snapshot["observed_through"]) < data_max
-                ):
-                    blockers.append(f"SNAPSHOT_BEFORE_DATA_MAX:{provider}")
-                if len(sets) == 1 and snapshot["accepted_set_sha256"] not in sets:
-                    blockers.append(f"SOURCE_SNAPSHOT_ACCEPTED_SET_MISMATCH:{provider}")
-                continue
-
-            if watermark is None:
-                source_currentness_modes[provider] = "UNKNOWN_WITHOUT_SOURCE_WATERMARK"
-                continue
-
-            source_currentness_modes[provider] = "BOUND_PROVIDER_WATERMARK"
-            if (
-                data_max is not None
-                and _finite(watermark["observed_through"])
-                and float(watermark["observed_through"]) < data_max
-            ):
-                blockers.append(f"WATERMARK_BEFORE_DATA_MAX:{provider}")
-            if len(sets) == 1 and watermark["accepted_set_sha256"] not in sets:
-                blockers.append(f"ACCEPTED_SET_MISMATCH:{provider}")
+        source_currentness_modes = _evaluate_provider_currentness(
+            accepted_sets, provider_max, watermark_by_provider, snapshot_by_provider, blockers
+        )
 
     blockers = list(dict.fromkeys(blockers))
     return {
         "schema": RECEIPT_SCHEMA,
         "state": "READY_FOR_RUNTIME_GATES" if not blockers else "BLOCKED",
         "source_commit": source_commit,
-        "repo": {"head": head, "branch": branch, "clean": clean},
+        "repo": repo,
         "qa": qa,
         "source_watermarks": watermarks,
         "source_snapshots": snapshots,
