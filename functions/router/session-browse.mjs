@@ -127,7 +127,7 @@ function blocked(input, reason, queried = []) {
   };
 }
 
-function confirmedPayload(input, shard, body) {
+function confirmedEnvelope(input, shard, body) {
   if (body?.generation_binding !== 'router_pinned_v1') return 'PINNING_NOT_CONFIRMED';
   if (body.generation_id !== input.generation_id) return 'STALE_GENERATION';
   if (body.shard_id !== shard.shard_id) return 'SHARD_ID_MISMATCH';
@@ -138,21 +138,29 @@ function confirmedPayload(input, shard, body) {
     || !Array.isArray(body.messages) || body.messages.length > input.limit) {
     return 'BROWSE_PAYLOAD_INVALID';
   }
+  return null;
+}
+
+function validBrowseMessage(message) {
+  return message && typeof message === 'object'
+    && validPosition({ ordinal: message.ordinal, message_id: message.message_id,
+      offset: message.text_offset })
+    && typeof message.text === 'string'
+    && Number.isInteger(message.text_total_chars)
+    && message.text_total_chars >= 0
+    && typeof message.complete_message === 'boolean';
+}
+
+function confirmedPayload(input, shard, body) {
+  const envelopeIssue = confirmedEnvelope(input, shard, body);
+  if (envelopeIssue) return envelopeIssue;
   let previous = input.position;
   let totalChars = 0;
   let previousIncomplete = false;
   let first = true;
   for (const message of body.messages) {
     if (previousIncomplete) return 'BROWSE_PAYLOAD_INVALID';
-    if (!message || typeof message !== 'object'
-        || !validPosition({ ordinal: message.ordinal, message_id: message.message_id,
-          offset: message.text_offset })
-        || typeof message.text !== 'string'
-        || !Number.isInteger(message.text_total_chars)
-        || message.text_total_chars < 0
-        || typeof message.complete_message !== 'boolean') {
-      return 'BROWSE_PAYLOAD_INVALID';
-    }
+    if (!validBrowseMessage(message)) return 'BROWSE_PAYLOAD_INVALID';
     const textChars = Array.from(message.text).length;
     totalChars += textChars;
     const expectedOffset = first && input.position.message_id === message.message_id
@@ -161,12 +169,10 @@ function confirmedPayload(input, shard, body) {
     if (message.text_offset !== expectedOffset || message.complete_message !== actuallyComplete) {
       return 'BROWSE_PAYLOAD_INVALID';
     }
-    if (comparePosition({ ordinal: message.ordinal, message_id: message.message_id,
-      offset: message.complete_message ? 0 : message.text_offset + textChars }, previous) <= 0) {
-      return 'NONADVANCING_CURSOR';
-    }
-    previous = { ordinal: message.ordinal, message_id: message.message_id,
+    const next = { ordinal: message.ordinal, message_id: message.message_id,
       offset: message.complete_message ? 0 : message.text_offset + textChars };
+    if (comparePosition(next, previous) <= 0) return 'NONADVANCING_CURSOR';
+    previous = next;
     previousIncomplete = !message.complete_message;
     first = false;
   }
