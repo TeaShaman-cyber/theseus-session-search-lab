@@ -50,10 +50,14 @@ Zizmor uses the cookbook's hash-pinned wheel in
 `requirements-workflow-security.txt`, installed in a temporary Python
 virtual environment by the same bootstrap. The offline audit of `.github`
 uses strict collection, no ambient configuration and no ignore rules.
-Execution is required; finding exit codes 11–14 are explicitly advisory
-(`ZIZMOR_FINDINGS`), not PASS. All other nonzero exits fail the endpoint.
-The initial regular-persona baseline is 23 reported findings (13 high, 9 medium,
-1 informational); the tool reports 39 additional suppressed candidates.
+Execution is required. High-severity findings (exit 14) block QA
+(`ZIZMOR_HIGH_FINDINGS`); lower-severity finding exits 11–13 remain explicitly
+advisory (`ZIZMOR_FINDINGS`), not PASS. Other nonzero exits fail the endpoint.
+The initial regular-persona baseline was 23 reported findings (13 high,
+9 medium, 1 informational). #451 pinned the remaining Actions references,
+removing all 13 high findings. The CRAP measure and postgres jobs now disable
+checkout credential persistence; seven medium and one informational findings
+remain. The profile also reports 39 suppressed candidates.
 Existing operational workflow findings remain open in #440; no workflow
 permissions or deployment behavior were changed by this adoption.
 No shfmt rewrite yet. Offline auditing is not a complete security guarantee.

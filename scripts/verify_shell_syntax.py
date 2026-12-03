@@ -74,7 +74,10 @@ def audit_workflow_security(root: Path) -> int:
     if result.returncode == 0:
         print("ZIZMOR_PASS")
         return 0
-    if result.returncode in (11, 12, 13, 14):
+    if result.returncode == 14:
+        print("ZIZMOR_HIGH_FINDINGS exit=14", file=sys.stderr)
+        return 1
+    if result.returncode in (11, 12, 13):
         print(
             f"ZIZMOR_FINDINGS exit={result.returncode} (advisory; not a clean result)"
         )
