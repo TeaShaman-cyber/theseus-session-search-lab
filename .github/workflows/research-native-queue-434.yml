@@ -1,0 +1,21 @@
+name: Research 434 native Actions queue
+on:
+  push:
+    branches:
+      - research/434-native-queue-a
+      - research/434-native-queue-b
+      - research/434-native-queue-c
+permissions: {}
+concurrency:
+  group: research-434-native-queue
+  queue: max
+jobs:
+  bounded-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Synthetic critical section
+        run: |
+          echo "BEGIN $(date -u +%FT%TZ)"
+          sleep 30
+          echo "END $(date -u +%FT%TZ)"
