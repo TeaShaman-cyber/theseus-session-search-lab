@@ -5,7 +5,7 @@ import argparse
 import json
 import pathlib
 import sys
-from typing import Any
+from typing import Any, TypedDict
 
 MARKER_PREFIX = "<!-- codex-review-state:v1 "
 MARKER_SUFFIX = " -->"
@@ -45,8 +45,13 @@ def normalize_comments(value: Any) -> list[dict[str, Any]]:
     return flattened
 
 
+class _ReviewObservation(TypedDict):
+    updated_at: str
+    review: dict[str, Any]
+
+
 def classify_codex_review(comments: list[dict[str, Any]], head_sha: str) -> dict[str, Any]:
-    observations = []
+    observations: list[_ReviewObservation] = []
     for comment in comments:
         user = comment.get("user") or {}
         login = str(user.get("login") or "")
