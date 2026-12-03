@@ -8,7 +8,7 @@ import pathlib
 import stat
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from session_search.feedback_refresh import build_feedback_refresh, write_feedback_refresh
@@ -91,7 +91,7 @@ def submit_feedback(
     validate_feedback_request(feedback)
     feedback_ref = feedback_ref_for_request(feedback)
     if received_at is None:
-        received_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        received_at = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     record = {
         "schema": FEEDBACK_RECORD_SCHEMA,
         "feedback_ref": feedback_ref,

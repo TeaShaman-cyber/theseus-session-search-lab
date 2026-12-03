@@ -6,7 +6,7 @@ import os
 import pathlib
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .artifact import file_sha256
 from .corpus_store import CorpusPaths, ingest_artifact, resolve_corpus_root
@@ -15,7 +15,7 @@ HANDOFF_RECEIPT_SCHEMA = "theseus.session-search-handoff-receipt.v1"
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _stable_json_bytes(value: object) -> bytes:

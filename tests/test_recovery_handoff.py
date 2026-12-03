@@ -223,7 +223,7 @@ class RecoveryHandoffTest(unittest.TestCase):
     def test_locator_binds_exact_immutable_receipt_bytes(self):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
-            receipt, transport, evidence = self._verified_receipt(root)
+            receipt, _transport, _evidence = self._verified_receipt(root)
             receipt_path = root / "receipt.json"
             locator_path = root / "current.json"
             write_private_json(receipt_path, receipt)
@@ -320,7 +320,7 @@ class RecoveryHandoffTest(unittest.TestCase):
     def test_cli_builders_emit_only_sanitized_status(self):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
-            receipt, transport, evidence = self._verified_receipt(root)
+            _receipt, transport, evidence = self._verified_receipt(root)
             db = root / "v1.sqlite3"
             spec = root / "receipt-spec.json"
             out = root / "receipt.json"

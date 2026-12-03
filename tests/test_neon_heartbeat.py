@@ -8,7 +8,7 @@ from unittest.mock import patch
 from pathlib import Path
 from scripts.neon_heartbeat import TARGETS, allowed_window, api_read, budget_allows, heartbeat, main, query_one, parse_snapshot, SNAPSHOT_SQL
 
-NOW = dt.datetime(2026, 12, 1, 8, tzinfo=dt.timezone.utc)
+NOW = dt.datetime(2026, 12, 1, 8, tzinfo=dt.UTC)
 TARGET = {'name': 'test', 'project': 'project', 'branch': 'branch', 'endpoint': 'endpoint'}
 
 

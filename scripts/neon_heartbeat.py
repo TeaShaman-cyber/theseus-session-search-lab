@@ -89,7 +89,7 @@ def parse_snapshot(raw):
 
 
 def allowed_window(now):
-    return 7 <= now.astimezone(dt.timezone.utc).hour < 17
+    return 7 <= now.astimezone(dt.UTC).hour < 17
 
 
 def budget_allows(project, now):
@@ -99,7 +99,7 @@ def budget_allows(project, now):
     try:
         start = dt.datetime.fromisoformat(project['consumption_period_start'])
         end = dt.datetime.fromisoformat(project['consumption_period_end'])
-        month = now.astimezone(dt.timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        month = now.astimezone(dt.UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         next_month = (month.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
         return start == month and end == next_month and start <= now < end
     except (KeyError, TypeError, ValueError):
@@ -170,13 +170,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--smoke', action='store_true', help='one budget-guarded pass outside the daily window')
     args = parser.parse_args()
-    now = dt.datetime.now(dt.timezone.utc)
+    now = dt.datetime.now(dt.UTC)
     if not args.smoke and not allowed_window(now):
         print(json.dumps({'status': 'outside_window'}))
         return 0
     failed = False
     for name, project, branch, endpoint in TARGETS:
-        now = dt.datetime.now(dt.timezone.utc)
+        now = dt.datetime.now(dt.UTC)
         if not args.smoke and not allowed_window(now):
             break
         result = heartbeat(dict(name=name, project=project, branch=branch, endpoint=endpoint), now)

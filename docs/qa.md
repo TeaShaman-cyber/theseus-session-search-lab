@@ -86,7 +86,9 @@ or adding duplicate reusable jobs.
   syntax errors, Pylint errors, selected comparison/exception errors and
   qualified Bugbear rules (including mutable defaults and duplicate exception
   handlers), and explicit grouping of concatenated string literals in
-  collections (ISC004). F401 unused imports are required except for the one
+  collections (ISC004), explicit adjacent-pair iteration (RUF007), intentional
+  unused unpacking names (RUF059), and the Python 3.11 UTC alias (UP017).
+  F401 unused imports are required except for the one
   remaining legacy file, `scripts/verify_repo.py`, pending coordination with
   PR #58 (#440). The extended profile still reports that exception.
   No automatic fixes in the gate or mass formatting rewrites.

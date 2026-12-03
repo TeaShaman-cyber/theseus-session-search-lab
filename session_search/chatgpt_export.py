@@ -4,6 +4,7 @@ import argparse
 import dataclasses
 import hashlib
 import io
+import itertools
 import json
 import math
 import os
@@ -349,7 +350,7 @@ def _default_child(parent_id: str, siblings: list[str], by_id: dict[str, dict]) 
 
 def _branch_session_id(source_id: str, path_ids: list[str], children: dict[str, list[str]], by_id: dict[str, dict]) -> tuple[str, list[list[str]]]:
     choices: list[list[str]] = []
-    for parent_id, child_id in zip(path_ids, path_ids[1:]):
+    for parent_id, child_id in itertools.pairwise(path_ids):
         siblings = children[parent_id]
         if len(siblings) > 1 and child_id != _default_child(parent_id, siblings, by_id):
             choices.append([parent_id, child_id])

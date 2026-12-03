@@ -3,7 +3,7 @@ target-version = "py311"
 
 [lint]
 select = [
-    "E9", "F", "PLE", "ISC004",
+    "E9", "F", "PLE", "ISC004", "RUF007", "RUF059", "UP017",
     "E711", "E712", "E713", "E714", "E721", "E722",
     # Qualified zero-debt Bugbear rules; leave contextual diagnostics advisory.
     "B002", "B003", "B004", "B005", "B006", "B008", "B011", "B012",
