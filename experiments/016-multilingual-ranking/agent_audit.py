@@ -23,7 +23,7 @@ def audit():
     assert len(rows)==len(expected)==51
     counts={a:Counter() for a in arms}
     by={}
-    for (q,a),r in zip(expected,rows):
+    for (q,a),r in zip(expected,rows, strict=True):
         assert (r["query"],r["arm"])==(q["query"],a)
         ids=q["orders"][a][:5]
         gold=set(q["gold"])
@@ -35,7 +35,8 @@ def audit():
         assert 1<=u["prompt_tokens"]==r["preflight_tokens"]<=1024
         assert 0<=u["completion_tokens"]<=8 and u["total_tokens"]==u["prompt_tokens"]+u["completion_tokens"]
         s=c["message"]["content"].strip()
-        lookup=dict(zip("ABCEF",ids))
+        # A query may have fewer than five candidates.
+        lookup=dict(zip("ABCEF",ids, strict=False))
         if c["finish_reason"]!="stop":
             verdict="invalid"
         elif s=="D":

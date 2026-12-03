@@ -41,8 +41,8 @@ def audit():
             assert summary[lang][arm]["5"]["complete"]==sum(h==2 for h in hits)
         base=[len(set(r["orders"]["recall"][:5])&set(queries[r["query"]]["gold"])) for r in positive]
         candidate=[len(set(r["orders"][arm][:5])&set(queries[r["query"]]["gold"])) for r in positive]
-        counts[arm]["paired_at5"]=dict(gain=sum(c>b for b,c in zip(base,candidate)),
-            loss=sum(c<b for b,c in zip(base,candidate)),equal=sum(c==b for b,c in zip(base,candidate)))
+        counts[arm]["paired_at5"]=dict(gain=sum(c>b for b,c in zip(base,candidate, strict=True)),
+            loss=sum(c<b for b,c in zip(base,candidate, strict=True)),equal=sum(c==b for b,c in zip(base,candidate, strict=True)))
     for r in data["results"]:
         assert r["gold"]==queries[r["query"]]["gold"]
         for arm in arms:

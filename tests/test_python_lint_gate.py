@@ -63,6 +63,14 @@ class PythonLintGateTest(unittest.TestCase):
                 "UP017",
             ),
             ("utc_alias.py", "import datetime as dt\nvalue = dt.UTC\n", 0, None),
+            ("implicit_zip.py", "pairs = list(zip([1], [2]))\n", 1, "B905"),
+            ("strict_zip.py", "pairs = list(zip([1], [2], strict=True))\n", 0, None),
+            (
+                "prefix_zip.py",
+                "pairs = list(zip([1, 2], [3], strict=False))\n",
+                0,
+                None,
+            ),
             ("mutable_default.py", "def f(items=[]):\n    return items\n", 1, "B006"),
             (
                 "duplicate_handler.py",

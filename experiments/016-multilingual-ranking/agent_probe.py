@@ -40,7 +40,8 @@ def roster():
     return out
 
 def payload(r):
-    options="\n".join(f"{letter}: {t}" for letter,t in zip(LETTERS,r["texts"]))
+    # Fewer than five sources is a valid candidate prefix.
+    options="\n".join(f"{letter}: {t}" for letter,t in zip(LETTERS,r["texts"], strict=False))
     letters=LETTERS[:len(r["ids"])]
     grammar='root ::= "D"'+(f' | [{letters}] [{letters}]' if len(letters)>=2 else '')
     return dict(model=MODEL,messages=[dict(role="system",content="You are an evidence analyst. Select the two distinct source records that together answer the question. A related topic is not enough. If two supporting records are not available, answer D. Otherwise output only their two letters, in either order. Never invent a source."),
@@ -98,7 +99,8 @@ def summarize(rows):
     result={a:dict(calls=0,grounded=0,wrong_selection=0,deferred_incomplete=0,missed_available=0,invalid=0,
                    available=0,prompt_tokens=0,output_tokens=0,latency_ns=0) for a in ARMS}
     by={}
-    for r,row in zip(expected,rows):
+    # A partially completed journal is a valid prefix of the expected roster.
+    for r,row in zip(expected,rows, strict=False):
         verdict,p,o=admit(r,row)
         z=result[r["arm"]]
         z["calls"]+=1;z[verdict]+=1

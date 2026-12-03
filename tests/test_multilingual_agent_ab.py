@@ -32,6 +32,31 @@ class AgentProbeTest(unittest.TestCase):
     def test_partial_never_complete(self):
         self.assertEqual(summarize([])["status"],"PARTIAL")
 
+    def test_all_archived_prefixes_preserve_partial_accounting(self):
+        import json
+
+        rows = [json.loads(line) for line in (P / "agent-result/receipt.jsonl").read_bytes().splitlines()][1:]
+        self.assertEqual(len(rows), 51)
+        for n in range(len(rows) + 1):
+            with self.subTest(prefix=n):
+                result = summarize(rows[:n])
+                self.assertEqual(result["status"], "COMPLETE" if n == 51 else "PARTIAL")
+                self.assertEqual(sum(a["calls"] for a in result["arms"].values()), n)
+        with self.assertRaisesRegex(ValueError, "row count"):
+            summarize(rows + rows[:1])
+
+    def test_source_labels_use_only_available_prefix(self):
+        for n in range(6):
+            with self.subTest(count=n):
+                record = {
+                    "ids": [str(i) for i in range(n)],
+                    "texts": [f"source-{i}" for i in range(n)],
+                    "question": "fixture",
+                }
+                prompt = payload(record)["messages"][1]["content"]
+                expected = "\n".join(f"{letter}: source-{i}" for i, letter in enumerate("ABCEF"[:n]))
+                self.assertEqual(prompt, f"Question: fixture\nSources:\n{expected or '(none)'}\nAnswer:")
+
     def test_exact_archived_run(self):
         import json
         import subprocess

@@ -163,6 +163,7 @@ def translate(bundle_path: Path) -> None:
     endpoint = os.environ.get("ISSUE127_TRANSLATOR_ENDPOINT", _AZURE.DEFAULT_TRANSLATOR_ENDPOINT)
     plain = _AZURE._translate_rows(en, endpoint=endpoint, token=token)
     protected = _protected_translate(en, endpoint=endpoint, token=token)
+    translation_changes = sum(a["translated_ru"] != b["translated_ru"] for a, b in zip(plain, protected, strict=True))
     _save_private(bundle_path, {"gold": gold, "plain": plain, "protected": protected})
     print(json.dumps({
         "phase": "translation_frozen", "rows_per_arm": len(en),
@@ -170,7 +171,7 @@ def translate(bundle_path: Path) -> None:
         "protected_spans": sum(r["protected_terms"] for r in protected),
         "protected_input_chars": sum(r["sent_characters"] for r in protected),
         "plain_input_chars": sum(len(r["query_text"]) for r in plain),
-        "translation_changes": sum(a["translated_ru"] != b["translated_ru"] for a, b in zip(plain, protected)),
+        "translation_changes": translation_changes,
         "bundle_bytes": bundle_path.stat().st_size,
     }))
 

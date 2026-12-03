@@ -52,7 +52,7 @@ class ResponseGraphContract(unittest.TestCase):
         # through at most N parent hops. No child-adjacency traversal.
         ids = ("a", "b", "c")
         for values in itertools.product((None, "outside", *ids), repeat=len(ids)):
-            parents = dict(zip(ids, values))
+            parents = dict(zip(ids, values, strict=True))
             roots = [rid for rid in ids if parents[rid] not in ids]
             error = None
             if len(roots) != 1:

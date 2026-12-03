@@ -43,7 +43,7 @@ class SessionReadModel(unittest.TestCase):
                 fixtures = []
                 for i, contents in enumerate(itertools.product(ALPHABET, repeat=2)):
                     sid = str(i)
-                    rows = list(zip((2, 5), contents))
+                    rows = list(zip((2, 5), contents, strict=True))
                     fixtures.append((sid, rows))
                     con.execute("INSERT INTO sessions(session_id,title,coverage_state,coverage_reason) VALUES (?,?,?,?)",
                                 (sid, "synthetic", "PARTIAL_SESSION_SLICE", "fixture"))

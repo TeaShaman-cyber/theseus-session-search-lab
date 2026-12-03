@@ -9,7 +9,7 @@ select = [
     "B002", "B003", "B004", "B005", "B006", "B008", "B011", "B012",
     "B014", "B015", "B016", "B017", "B018", "B019", "B020", "B021",
     "B022", "B024", "B025", "B026", "B029", "B030", "B031", "B032",
-    "B033", "B034", "B035", "B039",
+    "B033", "B034", "B035", "B039", "B905",
 ]
 # Narrow the previously global F401 exemption to the one remaining legacy file.
 # PR #58 owns concurrent changes there; remove after coordinated cleanup (#440).
