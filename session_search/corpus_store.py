@@ -13,7 +13,7 @@ import uuid
 import zipfile
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
 
 from .artifact import NormalizedArtifact, file_sha256, normalize_artifact
@@ -81,7 +81,7 @@ def resolve_corpus_root(
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _stable_json_bytes(obj: object) -> bytes:

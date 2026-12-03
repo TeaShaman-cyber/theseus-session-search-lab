@@ -252,7 +252,7 @@ class SpeedBoosterExportAdapterTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             first_obj = self.export_object()
-            legacy_artifact, legacy_session_id = self._legacy_artifact(root, first_obj)
+            legacy_artifact, _legacy_session_id = self._legacy_artifact(root, first_obj)
 
             corpus = root / "corpus"
             self.assertEqual(ingest_artifact(legacy_artifact, corpus)["status"], "INGESTED")

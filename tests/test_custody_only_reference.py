@@ -85,7 +85,7 @@ class CustodyReferenceTest(unittest.TestCase):
         mm["mapping"]["u"]["message"] = f.message("m-u", "user", "multimodal_text", ["question"], 10.0)
         a = t.export("a", [f.conversation(cid="raw"), mm]) + [raw]
         b = t.export("b", [f.conversation(cid="raw", current="a"), mm])
-        prepared, target, receipt = self.run_case(a, b)
+        prepared, _target, receipt = self.run_case(a, b)
         self.assertEqual(receipt["custody_only"], 0)
         self.assertEqual(receipt["replayed"], len(prepared[2]))
 

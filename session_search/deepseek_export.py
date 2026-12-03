@@ -5,6 +5,7 @@ import base64
 import dataclasses
 import io
 import hashlib
+import itertools
 import json
 import os
 import pathlib
@@ -186,7 +187,7 @@ def _conversation_payload(conversation: dict, nodes: list[dict], leaf_id: str, b
     if not isinstance(source_session_id, str) or not source_session_id or not isinstance(title, str):
         raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: conversation identity/title missing")
     branch_choices = []
-    for parent, child in zip(nodes, nodes[1:]):
+    for parent, child in itertools.pairwise(nodes):
         children = [str(value) for value in (parent.get("children") or [])]
         if len(children) > 1:
             selected = str(child.get("id") or "")

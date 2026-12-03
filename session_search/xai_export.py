@@ -4,6 +4,7 @@ import argparse
 import dataclasses
 import hashlib
 import io
+import itertools
 import json
 import os
 import pathlib
@@ -251,7 +252,7 @@ def _conversation_variants(item: dict) -> list[dict]:
     if not isinstance(source_session_id, str) or not source_session_id or not isinstance(title, str):
         raise ValueError("BLOCKED_UNSUPPORTED_XAI_EXPORT: conversation identity/title missing")
 
-    by_id, source_order, root_id, children, leaves = _response_graph(conversation, item.get("responses"))
+    by_id, _source_order, root_id, children, leaves = _response_graph(conversation, item.get("responses"))
     explicit_leaf = conversation.get("leaf_response_id")
     # _response_graph returns no root exactly when the response graph is empty.
     if root_id is None:
@@ -285,7 +286,7 @@ def _conversation_variants(item: dict) -> list[dict]:
         path_ids = _path_to_root(by_id, root_id, leaf_id)
         selected = set(path_ids)
         branch_choices = []
-        for parent_id, child_id in zip(path_ids, path_ids[1:]):
+        for parent_id, child_id in itertools.pairwise(path_ids):
             siblings = children[parent_id]
             if len(siblings) > 1:
                 if mode == "explicit-active":

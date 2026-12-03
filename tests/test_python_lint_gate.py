@@ -32,6 +32,37 @@ class PythonLintGateTest(unittest.TestCase):
             ),
             ("explicit_strings.py", "items = [('one'\n    'two'), 'three']\n", 0, None),
             ("unused_local.py", "def f():\n    value = 1\n    return 2\n", 1, "F841"),
+            (
+                "adjacent.py",
+                "def edges(path):\n    return list(zip(path, path[1:]))\n",
+                1,
+                "RUF007",
+            ),
+            (
+                "pairwise.py",
+                "from itertools import pairwise\ndef edges(path):\n    return list(pairwise(path))\n",
+                0,
+                None,
+            ),
+            (
+                "unused_unpack.py",
+                "def f(pair):\n    first, second = pair\n    return first\n",
+                1,
+                "RUF059",
+            ),
+            (
+                "intentional_unpack.py",
+                "def f(pair):\n    first, _second = pair\n    return first\n",
+                0,
+                None,
+            ),
+            (
+                "legacy_utc.py",
+                "import datetime as dt\nvalue = dt.timezone.utc\n",
+                1,
+                "UP017",
+            ),
+            ("utc_alias.py", "import datetime as dt\nvalue = dt.UTC\n", 0, None),
             ("mutable_default.py", "def f(items=[]):\n    return items\n", 1, "B006"),
             (
                 "duplicate_handler.py",
