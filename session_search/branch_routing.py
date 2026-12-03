@@ -71,13 +71,13 @@ def build_official_families(
             source_has_branched_snapshot[artifact.source_conversation_id] = True
 
     for snapshot_key, expected_count in snapshot_expected.items():
-        source_id = snapshot_key[1]
+        snapshot_source_id = snapshot_key[1]
         branch_ids = snapshot_branches[snapshot_key]
         if len(branch_ids) != expected_count:
             raise RuntimeError(
                 "RECONCILIATION_REQUIRED: incomplete ChatGPT branch family"
             )
-        if source_id not in branch_ids:
+        if snapshot_source_id not in branch_ids:
             raise RuntimeError("RECONCILIATION_REQUIRED: ChatGPT base branch missing")
 
     for artifact in materialized:
@@ -99,7 +99,7 @@ def route_artifact(
         if artifact.source_adapter == "chatgpt-export"
         else artifact.session_id
     )
-    branches = families.get(source_id)
+    branches = families.get(source_id) if source_id is not None else None
     if not branches or len(branches) <= 1:
         return ProjectionRoute(
             accepted_session_id=artifact.session_id,

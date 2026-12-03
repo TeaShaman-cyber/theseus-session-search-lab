@@ -140,7 +140,7 @@ class PythonLintGateTest(unittest.TestCase):
             (
                 0,
                 (1, 1, 1),
-                0,
+                1,
                 ("RUFF_EXTENDED_FINDINGS", "RUFF_FORMAT_FINDINGS", "MYPY_FINDINGS"),
                 ("MYPY_PASS",),
             ),

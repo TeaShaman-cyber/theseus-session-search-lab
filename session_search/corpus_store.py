@@ -18,6 +18,7 @@ from functools import lru_cache
 
 from .artifact import NormalizedArtifact, file_sha256, normalize_artifact
 from .artifact_overlap import set_digest
+from .sqlite_contract import inserted_rowid
 from .branch_routing import (
     ROUTING_VERSION,
     ProjectionRoute,
@@ -504,7 +505,7 @@ def _insert_artifact_row(conn: sqlite3.Connection, artifact: NormalizedArtifact,
             len(artifact.messages),
         ),
     )
-    return int(cur.lastrowid)
+    return inserted_rowid(cur)
 
 
 def _insert_route_row(
@@ -558,7 +559,7 @@ def _insert_pages(
                 page.max_create_time,
             ),
         )
-        page_ids[page.capture_sequence] = int(cur.lastrowid)
+        page_ids[page.capture_sequence] = inserted_rowid(cur)
     return page_ids
 
 
@@ -742,7 +743,7 @@ def _upsert_messages(
                     message.text,
                 ),
             )
-            row_id = int(cur.lastrowid)
+            row_id = inserted_rowid(cur)
             if message.text and message.search_class != "hidden":
                 conn.execute("INSERT INTO messages_fts(rowid,text) VALUES (?,?)", (row_id, message.text))
             novel += 1

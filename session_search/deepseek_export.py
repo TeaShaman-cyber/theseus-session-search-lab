@@ -50,8 +50,6 @@ class _MaterializedSnapshot:
 
 
 def _mapping_root(mapping: dict) -> str:
-    if not isinstance(mapping, dict) or not mapping:
-        raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: mapping missing")
     roots = [node for node in mapping.values() if isinstance(node, dict) and node.get("parent") is None]
     if len(roots) != 1:
         raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: expected one root")
@@ -97,7 +95,9 @@ def _validate_mapping_reachability(mapping: dict, root_id: str) -> None:
         raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: disconnected mapping")
 
 
-def _mapping_paths(mapping: dict) -> list[tuple[str, list[dict]]]:
+def _mapping_paths(mapping: object) -> list[tuple[str, list[dict]]]:
+    if not isinstance(mapping, dict) or not mapping:
+        raise ValueError("BLOCKED_UNSUPPORTED_DEEPSEEK_EXPORT: mapping missing")
     root_id = _mapping_root(mapping)
     for node_id, node in mapping.items():
         _validate_mapping_node(mapping, root_id, node_id, node)

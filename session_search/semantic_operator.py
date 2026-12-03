@@ -4,10 +4,15 @@ from __future__ import annotations
 import argparse
 import errno
 from contextlib import contextmanager
+from types import ModuleType
+
+fcntl: ModuleType | None
 try:
-    import fcntl
+    import fcntl as _fcntl
 except ImportError:  # pragma: no cover - operator refresh is currently POSIX-only.
     fcntl = None
+else:
+    fcntl = _fcntl
 import json
 import os
 from pathlib import Path
