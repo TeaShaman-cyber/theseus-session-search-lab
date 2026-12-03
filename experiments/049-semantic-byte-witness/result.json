@@ -1,0 +1,187 @@
+{
+  "baseline_commit": "1121d71c895afc2f1433c86a6bff60f5b7fe52e1",
+  "initial": {
+    "comparisons": [
+      {
+        "captures": [
+          {
+            "cpu_s": 6.437,
+            "wall_s": 7.773
+          },
+          {
+            "cpu_s": 8.171,
+            "wall_s": 10.26
+          }
+        ],
+        "mode": "full",
+        "wall_s": 18.033
+      },
+      {
+        "capture": {
+          "cpu_s": 9.715,
+          "wall_s": 14.34
+        },
+        "mode": "witness",
+        "wall_s": 18.178,
+        "witnesses": [
+          {
+            "cpu_s": 1.13,
+            "wall_s": 1.475
+          },
+          {
+            "cpu_s": 1.174,
+            "wall_s": 1.199
+          },
+          {
+            "cpu_s": 1.139,
+            "wall_s": 1.164
+          }
+        ]
+      },
+      {
+        "capture": {
+          "cpu_s": 9.054,
+          "wall_s": 14.237
+        },
+        "mode": "witness",
+        "wall_s": 17.867,
+        "witnesses": [
+          {
+            "cpu_s": 1.0,
+            "wall_s": 1.03
+          },
+          {
+            "cpu_s": 1.36,
+            "wall_s": 1.409
+          },
+          {
+            "cpu_s": 1.069,
+            "wall_s": 1.191
+          }
+        ]
+      },
+      {
+        "captures": [
+          {
+            "cpu_s": 9.719,
+            "wall_s": 15.811
+          },
+          {
+            "cpu_s": 10.084,
+            "wall_s": 18.073
+          }
+        ],
+        "mode": "full",
+        "wall_s": 33.884
+      }
+    ],
+    "distinct": 106070,
+    "exact_plan_equal": true,
+    "lock_released": true,
+    "occurrences": 205810,
+    "source_stat_unchanged": true,
+    "status": "MEASURED"
+  },
+  "qualification": "Request-local research prototype. Cooperative mutation locks only; does not establish immutable storage, adversarial concurrent-writer safety, provider freshness or index correctness. Full capture fallback on witness mismatch/unavailability; preserve exact logical equality. Full benchmark holds one lock to isolate verification costs; lock-gap behavior separately tested on synthetic corpus. No production activation.",
+  "replay": {
+    "comparisons": [
+      {
+        "captures": [
+          {
+            "cpu_s": 7.488,
+            "wall_s": 10.631
+          },
+          {
+            "cpu_s": 6.948,
+            "wall_s": 6.966
+          }
+        ],
+        "mode": "full",
+        "wall_s": 17.597
+      },
+      {
+        "capture": {
+          "cpu_s": 6.544,
+          "wall_s": 7.126
+        },
+        "mode": "witness",
+        "wall_s": 11.939,
+        "witnesses": [
+          {
+            "cpu_s": 0.79,
+            "wall_s": 0.797
+          },
+          {
+            "cpu_s": 1.104,
+            "wall_s": 1.707
+          },
+          {
+            "cpu_s": 1.033,
+            "wall_s": 2.309
+          }
+        ]
+      },
+      {
+        "capture": {
+          "cpu_s": 8.757,
+          "wall_s": 20.419
+        },
+        "mode": "witness",
+        "wall_s": 25.469,
+        "witnesses": [
+          {
+            "cpu_s": 0.965,
+            "wall_s": 1.935
+          },
+          {
+            "cpu_s": 1.008,
+            "wall_s": 1.301
+          },
+          {
+            "cpu_s": 1.079,
+            "wall_s": 1.814
+          }
+        ]
+      },
+      {
+        "captures": [
+          {
+            "cpu_s": 9.415,
+            "wall_s": 23.942
+          },
+          {
+            "cpu_s": 8.948,
+            "wall_s": 18.541
+          }
+        ],
+        "mode": "full",
+        "wall_s": 42.483
+      }
+    ],
+    "distinct": 106070,
+    "exact_plan_equal": true,
+    "lock_released": true,
+    "occurrences": 205810,
+    "source_stat_unchanged": true,
+    "status": "MEASURED"
+  },
+  "scope": "local retained accepted projection; aggregate-only",
+  "synthetic": {
+    "checks": [
+      "unchanged",
+      "same-membership ledger metadata changed",
+      "session metadata changed",
+      "different bytes but equal logical generation",
+      "reject -wal",
+      "reject -journal",
+      "reject -shm",
+      "lock released",
+      "unchanged across separate locks",
+      "physical-only change falls back to full equality",
+      "physical replacement falls back to full equality",
+      "semantic change across lock gap rejected",
+      "ledger mismatch across lock gap rejected"
+    ],
+    "status": "PASS"
+  }
+}
