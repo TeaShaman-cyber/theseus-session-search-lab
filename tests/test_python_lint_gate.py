@@ -71,6 +71,18 @@ class PythonLintGateTest(unittest.TestCase):
                 0,
                 None,
             ),
+            (
+                "late_capture.py",
+                "def f():\n    callbacks = []\n    for value in range(3):\n        callbacks.append(lambda: value)\n    return callbacks\n",
+                1,
+                "B023",
+            ),
+            (
+                "bound_capture.py",
+                "def f():\n    callbacks = []\n    for value in range(3):\n        callbacks.append(lambda value=value: value)\n    return callbacks\n",
+                0,
+                None,
+            ),
             ("mutable_default.py", "def f(items=[]):\n    return items\n", 1, "B006"),
             (
                 "duplicate_handler.py",

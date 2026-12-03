@@ -60,7 +60,7 @@ def audit():
         scores=[sum(x*y for x,y in zip(u,w,strict=True)) for w in normalized]
         order=sorted(range(36),key=lambda j:(-scores[j],groups[j]["text"]))[:5]
         assert [groups[j]["text"] for j in order]==[g["text"] for g in r["arms"]["semantic"]]
-        def hits(arm):
+        def hits(arm, *, r=r, q=q):
             return {o["message_id"] for g in r["arms"][arm] for o in g["occurrences"]}&set(q["gold"])
         paired.append(dict(query=q["id"],lang=q["lang"],
                            recall=len(hits("recall")),anchor=len(hits("anchor")),semantic=len(hits("semantic")),

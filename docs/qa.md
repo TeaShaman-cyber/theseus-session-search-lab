@@ -85,7 +85,8 @@ or adding duplicate reusable jobs.
   versioned profile is `ruff.toml`: Pyflakes (including unused locals F841),
   syntax errors, Pylint errors, selected comparison/exception errors and
   qualified Bugbear rules (including mutable defaults and duplicate exception
-  handlers), and explicit grouping of concatenated string literals in
+  handlers and explicit binding of loop variables in callbacks, B023), and
+  explicit grouping of concatenated string literals in
   collections (ISC004), explicit adjacent-pair iteration (RUF007), intentional
   unused unpacking names (RUF059), the Python 3.11 UTC alias (UP017), and
   explicit zip length policy (B905). Use strict pairing for equal rosters and

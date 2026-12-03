@@ -255,7 +255,7 @@ class SemanticOperatorTest(unittest.TestCase):
             stdout, stderr = io.StringIO(), io.StringIO()
             calls = 0
 
-            def execute(request, **kwargs):
+            def execute(request, *, fail=fail, **kwargs):
                 nonlocal calls
                 calls += 1
                 if fail and calls == 2:

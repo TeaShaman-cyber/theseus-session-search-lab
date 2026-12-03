@@ -108,12 +108,12 @@ def run(model_dir):
     with tempfile.TemporaryDirectory() as tmp:
         corpus=build(Path(tmp),docs)
         for q in queries:
-            lexical,ln=timed(lambda:[r["message_id"] for r in search_corpus_flat(corpus,q["text"],["dialogue","evidence"],BUDGET,recall=True)])
-            strict,sn=timed(lambda:[r["message_id"] for r in search_corpus_flat(corpus,q["text"],["dialogue","evidence"],BUDGET)])
-            ds,dn=timed(lambda:(vectors@dense.infer([q["text"]])[0]).tolist())
+            lexical,ln=timed(lambda q=q:[r["message_id"] for r in search_corpus_flat(corpus,q["text"],["dialogue","evidence"],BUDGET,recall=True)])
+            strict,sn=timed(lambda q=q:[r["message_id"] for r in search_corpus_flat(corpus,q["text"],["dialogue","evidence"],BUDGET)])
+            ds,dn=timed(lambda q=q:(vectors@dense.infer([q["text"]])[0]).tolist())
             dr=rank(ids,ds)[:BUDGET]
             hybrid=fusion(lexical,dr,BUDGET)
-            def rerank(pool):
+            def rerank(pool, *, q=q):
                 if not pool:return [],[],0
                 scores,ns=timed(lambda:cross.infer([(q["text"],text[i]) for i in pool]).tolist())
                 return rank(pool,scores),scores,ns

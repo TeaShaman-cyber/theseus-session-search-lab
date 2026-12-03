@@ -170,7 +170,7 @@ class ReconciledBatchContract(unittest.TestCase):
         for failure in ("before-write", "readback"):
             with self.subTest(failure=failure):
                 writes = []
-                def faulty_write(paths, entry):
+                def faulty_write(paths, entry, *, writes=writes, failure=failure):
                     writes.append(entry["artifact_sha256"])
                     if failure == "before-write" and len(writes) == 2:
                         raise RuntimeError("synthetic prewrite failure")

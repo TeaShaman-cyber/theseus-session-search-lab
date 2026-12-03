@@ -46,7 +46,7 @@ class LineageIndexTest(unittest.TestCase):
             target = self.t.root / f"{label}.sqlite3"
             counts = collections.Counter()
             original = c.normalize_artifact
-            def observe(path):
+            def observe(path, *, original=original, counts=counts):
                 artifact = original(path)
                 counts[artifact.artifact_sha256] += 1
                 return artifact

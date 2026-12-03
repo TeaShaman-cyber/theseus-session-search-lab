@@ -76,7 +76,7 @@ class EmbeddingHTTPTest(unittest.TestCase):
         for method in ('GET','HEAD','OPTIONS'):
             observed=[]
             env={'HTTP_AUTHORIZATION':'Bearer '+TOKEN,'PATH_INFO':'/v1/embeddings','REQUEST_METHOD':method}
-            body=b''.join(self.app(env,lambda status,headers:observed.append((status,dict(headers)))))
+            body=b''.join(self.app(env,lambda status,headers, observed=observed:observed.append((status,dict(headers)))))
             self.assertEqual(observed[0][0],'405 Method Not Allowed')
             self.assertEqual(observed[0][1]['Allow'],'POST')
             self.assertEqual(json.loads(body),{'error':'METHOD_NOT_ALLOWED'})

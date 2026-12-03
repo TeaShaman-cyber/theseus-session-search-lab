@@ -62,7 +62,7 @@ class HeartbeatTests(unittest.TestCase):
                      (project(), dict(endpoint(), autoscaling_limit_max_cu=1)),
                      (project(), dict(endpoint(), disabled=True))]:
             calls = []
-            def read(path, params=None):
+            def read(path, params=None, *, calls=calls, e=e, p=p):
                 calls.append(path)
                 return {'endpoint': e} if '/endpoints/' in path else {'project': p}
             def query(*args):

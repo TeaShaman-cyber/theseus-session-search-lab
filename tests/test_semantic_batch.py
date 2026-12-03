@@ -47,7 +47,7 @@ class SemanticBatchTest(unittest.TestCase):
 
     def test_malformed_encoder_response_does_not_store(self):
         for response in ({'recipe':'bad','vectors':[basis(0)]},{'recipe':RECIPE,'vectors':[]},{'recipe':RECIPE,'vectors':[basis(0),[0.]*384]}):
-            with self.assertRaises(ValueError):stage_batch(self.index,lambda *a,**kw:response,['a','b'],'g1')
+            with self.assertRaises(ValueError):stage_batch(self.index,lambda *a,response=response,**kw:response,['a','b'],'g1')
         self.assertEqual(self.transport.points,{})
 
     def test_interrupted_inference_reuses_first_batch_on_replay(self):

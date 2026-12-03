@@ -24,7 +24,7 @@ def compare(corpus, receipts, service, index):
     for enabled in (False, True, True, False):
         with patch.object(generation, "_capture_generation_locked",
                           wraps=generation._capture_generation_locked) as capture:
-            observed, elapsed = timed(lambda: operator.operator_search_batch(
+            observed, elapsed = timed(lambda enabled=enabled: operator.operator_search_batch(
                 *args, limit=4, byte_witness=enabled))
         require(observed == expected, "RESULT_PARITY")
         require(capture.call_count == (1 if enabled else 2), "CAPTURE_COUNT")
