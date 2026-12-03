@@ -65,6 +65,136 @@ class SemanticOperatorTest(unittest.TestCase):
             'vectors': [mapping[text] for text in request['texts']],
         }
 
+    def test_search_reads_ranked_source_groups_and_duplicate_occurrences(self):
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        result = operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha', limit=2)
+        self.assertEqual(result['status'], 'FOUND')
+        self.assertEqual(result['coverage'], 'COMPLETE_PROJECTION')
+        self.assertEqual(result['evidence_status'], 'UNADJUDICATED')
+        self.assertEqual(result['currentness'], 'UNKNOWN_WITHOUT_SOURCE_WATERMARK')
+        self.assertEqual([g['text'] for g in result['groups']], ['alpha', 'beta'])
+        self.assertEqual([o['message_id'] for o in result['groups'][0]['occurrences']], ['m1', 'm3'])
+        self.assertFalse(result['output_truncated'])
+        self.assertEqual(self.calls[-1]['kind'], 'query')
+
+    def test_search_rejects_missing_ready_before_inference(self):
+        from session_search.semantic_operator import operator_search
+
+        with self.assertRaisesRegex(ValueError, 'READY_RECEIPT_MISSING'):
+            operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha')
+        self.assertEqual(self.calls, [])
+
+    def test_search_rejects_membership_mismatch_before_inference(self):
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        count = len(self.calls)
+        self.transport.points.pop(next(iter(self.transport.points)))
+        with self.assertRaisesRegex(ValueError, 'MEMBERSHIP_MISMATCH'):
+            operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha')
+        self.assertEqual(len(self.calls), count)
+
+    def test_search_distinguishes_truncated_evidence_from_absence(self):
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        result = operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha', limit=2, max_occurrences=1)
+        self.assertEqual(result['status'], 'TRUNCATED')
+        self.assertEqual(result['candidate_count'], 2)
+        self.assertEqual(result['groups'], [])
+        self.assertTrue(result['output_truncated'])
+
+    def test_search_fails_closed_if_source_changes_during_query(self):
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        original = self.index.search
+
+        def changed(*args, **kwargs):
+            result = original(*args, **kwargs)
+            source = _write_capture(self.root / 'changed.zip', 'session-new',
+                                    [_message('n1', 'gamma', 4.0, role='user')], title='Synthetic new')
+            ingest_artifact(source, self.corpus)
+            return result
+
+        with mock.patch.object(self.index, 'search', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'SOURCE_CHANGED'):
+                operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha')
+
+    def test_search_rejects_foreign_or_short_candidate_roster(self):
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        generation = capture_generation(self.corpus).generation
+        for candidates, error in [
+            ([{"text_sha": "f" * 64, "score": 1.0}], "SOURCE_READBACK"),
+            ([], "RESULT_ROSTER"),
+        ]:
+            with self.subTest(error=error), mock.patch.object(
+                self.index, 'search', return_value={'generation': generation, 'candidates': candidates}
+            ):
+                with self.assertRaisesRegex(ValueError, error):
+                    operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha', limit=1)
+
+    def test_search_never_returns_partial_group_under_byte_budget(self):
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        full = operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha', limit=2)
+        first_bytes = len(json.dumps(full['groups'][:1], sort_keys=True, separators=(',', ':')).encode())
+        bounded = operator_search(self.corpus, self.receipts, self.index, self.encode,
+                                  'alpha', limit=2, max_bytes=first_bytes)
+        self.assertEqual(bounded['groups'], full['groups'][:1])
+        self.assertTrue(bounded['output_truncated'])
+        self.assertEqual(bounded['candidate_count'], 2)
+
+    def test_search_rejects_current_source_without_matching_receipt(self):
+        from session_search.semantic_operator import operator_search
+
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        source = _write_capture(self.root / 'new.zip', 'session-new',
+                                [_message('n1', 'gamma', 4.0, role='user')], title='Synthetic new')
+        ingest_artifact(source, self.corpus)
+        with self.assertRaisesRegex(ValueError, 'READY_RECEIPT_MISSING'):
+            operator_search(self.corpus, self.receipts, self.index, self.encode, 'alpha')
+
+    def test_search_cli_reads_stdin_and_requires_local_encoder(self):
+        operator_refresh(self.corpus, self.receipts, self.index, self.encode)
+        for mode, expected_rc in [('local', 0), ('http', 1)]:
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with self.subTest(mode=mode), mock.patch.dict(
+                os.environ, {'SESSION_SEARCH_SEMANTIC_RECEIPT_DIR': str(self.receipts),
+                             'SESSION_SEARCH_EMBEDDING_MODE': mode},
+            ), mock.patch('session_search.semantic_operator._index_from_env', return_value=self.index), mock.patch(
+                'session_search.semantic_operator._execute_from_env', return_value=self.encode
+            ), mock.patch('sys.stdin', io.StringIO('alpha')), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                rc = main(['--corpus', str(self.corpus), 'search', '--limit', '1'])
+            self.assertEqual(rc, expected_rc)
+            if mode == 'local':
+                self.assertEqual(json.loads(stdout.getvalue())['groups'][0]['text'], 'alpha')
+                self.assertEqual(stderr.getvalue(), '')
+            else:
+                self.assertEqual(stdout.getvalue(), '')
+                self.assertEqual(stderr.getvalue(), 'SEMANTIC_OPERATOR_FAILED:SEARCH_LOCAL_MODE_REQUIRED\n')
+
+    def test_search_empty_verified_projection_is_not_evidence_of_absence(self):
+        from session_search.semantic_operator import operator_search
+
+        corpus = self.root / 'empty-corpus'
+        source = _write_capture(self.root / 'blank.zip', 'empty-session',
+                                [_message('blank', '   ', 1.0, role='user')], title='Synthetic empty')
+        ingest_artifact(source, corpus)
+        operator_refresh(corpus, self.receipts, self.index, self.encode)
+        result = operator_search(corpus, self.receipts, self.index, self.encode, 'alpha')
+        self.assertEqual(result['status'], 'NO_SIGNAL')
+        self.assertEqual(result['evidence_status'], 'UNADJUDICATED')
+        self.assertEqual(result['candidate_count'], 0)
+        self.assertEqual(result['groups'], [])
+        self.assertFalse(result['output_truncated'])
+        self.assertEqual(self.calls, [])
+
     def test_capture_status_is_aggregate_only(self):
         result = capture_status(self.corpus)
         self.assertEqual(

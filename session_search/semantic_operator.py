@@ -19,8 +19,9 @@ import tempfile
 from opentelemetry import metrics, trace
 
 from .accepted_membership import CURRENTNESS
-from .corpus_store import resolve_corpus_root
-from .local_semantic import RECIPE
+from .corpus_store import CorpusPaths, resolve_corpus_root
+from .embedding_service import checked_batch
+from .local_semantic import RECIPE, SCOPES, readonly, require, source_groups
 from .qdrant_index import QdrantIndex
 from .semantic_generation import capture_generation, locked_generation, qualify_generation
 from .semantic_transport import EmbeddingHTTPClient, QdrantHTTPTransport
@@ -305,6 +306,84 @@ def operator_status(corpus, receipt_dir, index):
     return {"status": "READY", **base}
 
 
+def _require_ready(receipt_dir, plan, index):
+    path = ready_receipt_path(receipt_dir, plan.generation)
+    require(path.exists(), "READY_RECEIPT_MISSING")
+    require(_read_ready(path) == _ready_record(plan.receipt()), "READY_RECEIPT_MISMATCH")
+    require(index.members(plan.generation) == list(plan.keys), "MEMBERSHIP_MISMATCH")
+
+
+def _query_candidates(index, execute, plan, query, limit):
+    if not plan.keys:
+        return []
+    request = {"recipe": RECIPE, "kind": "query", "texts": [query]}
+    checked_batch(request)
+    response = execute(request)
+    require(isinstance(response, dict) and set(response) == {"recipe", "vectors"}, "ENCODER_RESPONSE")
+    require(response["recipe"] == RECIPE, "RECIPE_MISMATCH")
+    vectors = response["vectors"]
+    require(isinstance(vectors, list) and len(vectors) == 1, "VECTOR_ROSTER")
+    result = index.search(vectors[0], plan.generation, limit=limit)
+    require(result["generation"] == plan.generation, "GENERATION_MISMATCH")
+    candidates = result["candidates"]
+    require(len(candidates) == min(limit, len(plan.keys)), "RESULT_ROSTER")
+    require(len({c["text_sha"] for c in candidates}) == len(candidates), "RESULT_ROSTER")
+    return candidates
+
+
+def _bounded_source_groups(corpus, plan, candidates, max_occurrences, max_bytes):
+    by_key = dict(zip(plan.keys, plan.texts, strict=True))
+    require(all(c["text_sha"] in by_key for c in candidates), "SOURCE_READBACK")
+    groups, occurrences = [], 0
+    with readonly(CorpusPaths.from_root(Path(corpus)).db) as db:
+        for candidate in candidates:
+            text = by_key[candidate["text_sha"]]
+            count = db.execute(
+                "SELECT COUNT(*) FROM messages WHERE " + SCOPES + " AND text=?",
+                (text,),
+            ).fetchone()[0]
+            require(count > 0, "SOURCE_READBACK")
+            if occurrences + count > max_occurrences or len(text.encode("utf-8")) > max_bytes:
+                break
+            group = source_groups(db, [(text, candidate["score"])], None)[0]
+            require(group["occurrence_count"] == count, "SOURCE_READBACK")
+            packed = json.dumps(groups + [group], sort_keys=True, separators=(",", ":")).encode("utf-8")
+            if len(packed) > max_bytes:
+                break
+            groups.append(group)
+            occurrences += count
+    return groups
+
+
+def operator_search(corpus, receipt_dir, index, execute, query, *, limit=8,
+                    max_occurrences=256, max_bytes=16384):
+    """Discover candidates in one verified READY generation; source remains authority."""
+    require(isinstance(query, str) and query.strip() and len(query) <= 8192, "QUERY_INVALID")
+    require(type(limit) is int and 1 <= limit <= 20, "RESULT_LIMIT_INVALID")
+    require(type(max_occurrences) is int and 1 <= max_occurrences <= 512, "OCCURRENCE_LIMIT_INVALID")
+    require(type(max_bytes) is int and 2 <= max_bytes <= 1048576, "OUTPUT_LIMIT_INVALID")
+    receipt_dir = _existing_private_dir(receipt_dir, corpus)
+    require(receipt_dir is not None, "READY_RECEIPT_MISSING")
+    with _refresh_lock(receipt_dir):
+        plan = capture_generation(corpus)
+        _require_ready(receipt_dir, plan, index)
+        candidates = _query_candidates(index, execute, plan, query, limit)
+        with locked_generation(corpus, "semantic-search-readback") as current:
+            require(current == plan, "SOURCE_CHANGED")
+            groups = _bounded_source_groups(corpus, current, candidates, max_occurrences, max_bytes)
+    truncated = len(groups) != len(candidates)
+    return {
+        "status": "FOUND" if groups else ("TRUNCATED" if truncated else "NO_SIGNAL"),
+        "coverage": "COMPLETE_PROJECTION",
+        "currentness": CURRENTNESS,
+        "verification_level": "projection_consistency",
+        "evidence_status": "UNADJUDICATED",
+        "candidate_count": len(candidates),
+        "output_truncated": truncated,
+        "groups": groups,
+    }
+
+
 def _env(name):
     value = os.environ.get(name)
     if not isinstance(value, str) or not value:
@@ -361,7 +440,7 @@ def _safe_error(exc):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Capture, refresh and verify one qualified semantic generation."
+        description="Capture, refresh, verify and search one qualified semantic generation."
     )
     parser.add_argument("--corpus")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -369,6 +448,10 @@ def main(argv=None):
     refresh = sub.add_parser("refresh")
     refresh.add_argument("--batch-size", type=int, default=128)
     sub.add_parser("status")
+    search = sub.add_parser("search", help="Private opt-in local query read from stdin")
+    search.add_argument("--limit", type=int, default=8)
+    search.add_argument("--max-occurrences", type=int, default=256)
+    search.add_argument("--max-bytes", type=int, default=16384)
     args = parser.parse_args(argv)
     try:
         corpus = resolve_corpus_root(args.corpus)
@@ -379,6 +462,13 @@ def main(argv=None):
             index = _index_from_env()
             if args.command == "status":
                 result = operator_status(corpus, receipt_dir, index)
+            elif args.command == "search":
+                require(_env("SESSION_SEARCH_EMBEDDING_MODE") == "local", "SEARCH_LOCAL_MODE_REQUIRED")
+                result = operator_search(
+                    corpus, receipt_dir, index, _execute_from_env(),
+                    sys.stdin.read(8193), limit=args.limit,
+                    max_occurrences=args.max_occurrences, max_bytes=args.max_bytes,
+                )
             else:
                 result = operator_refresh(
                     corpus,
