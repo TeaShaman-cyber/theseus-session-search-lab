@@ -23,11 +23,35 @@ function buildDefaultSearchCall(input = {}) {
 }
 
 
-function isClientValidationError(message) {
-  return message.endsWith('_OUT_OF_BOUNDS')
-    || message === 'TIME_BOUNDS_INVERTED'
-    || message === 'CANDIDATE_BUDGET_REQUIRES_GROUPED_RESULT'
-    || message === 'GROUPING_CONTROL_INVALID';
+// Only fixed protocol codes from local call construction are public.
+const PUBLIC_VALIDATION_CODES = [
+  'GENERATION_OUT_OF_BOUNDS',
+  'QUERY_OUT_OF_BOUNDS',
+  'SCOPES_OUT_OF_BOUNDS',
+  'LIMIT_OUT_OF_BOUNDS',
+  'SEARCH_MODE_OUT_OF_BOUNDS',
+  'SESSION_OUT_OF_BOUNDS',
+  'TIME_OUT_OF_BOUNDS',
+  'TIME_BOUNDS_INVERTED',
+  'CANDIDATE_BUDGET_OUT_OF_BOUNDS',
+  'RESULT_SHAPE_OUT_OF_BOUNDS',
+  'GROUPING_OUT_OF_BOUNDS',
+  'CANDIDATE_BUDGET_REQUIRES_GROUPED_RESULT',
+  'GROUPING_CONTROL_INVALID',
+  'ORDINAL_OUT_OF_BOUNDS',
+  'MESSAGE_OUT_OF_BOUNDS',
+  'OFFSET_OUT_OF_BOUNDS',
+  'CHAR_BUDGET_OUT_OF_BOUNDS',
+];
+
+function prepareCall(input, browse) {
+  try {
+    return { call: browse ? buildSessionBrowseCall(input) : buildDefaultSearchCall(input) };
+  } catch (error) {
+    const publicCode = PUBLIC_VALIDATION_CODES.find(code => code === error?.message);
+    if (!publicCode) throw error;
+    return { validationError: publicCode };
+  }
 }
 
 function json(value, status = 200) {
@@ -68,7 +92,11 @@ export function makeShardHandler(executeSearch, { telemetry = createNoopTelemetr
         try {
           const input = await request.json();
           const browse = url.pathname === '/session-read';
-          const call = browse ? buildSessionBrowseCall(input) : buildDefaultSearchCall(input);
+          const { call, validationError } = prepareCall(input, browse);
+          if (validationError) {
+            observation.setErrorClass('validation');
+            return json({ error: validationError }, 400);
+          }
           const pinned = browse || Object.prototype.hasOwnProperty.call(input, 'generation_id');
           const result = await observation.withDatabaseCall(() => executeSearch(call));
           if (pinned && result?.generation_id !== input.generation_id) {
@@ -85,17 +113,13 @@ export function makeShardHandler(executeSearch, { telemetry = createNoopTelemetr
           });
           return json(pinned ? { ...result, generation_binding: 'router_pinned_v1' } : result);
         } catch (error) {
-          const message = String(error?.message ?? error);
-          const clientError = isClientValidationError(message);
-          observation.setErrorClass(clientError ? 'validation' : 'upstream');
-          if (!clientError) {
-            console.error(JSON.stringify({
-              event: 'session_search_shard_query_failed',
-              name: String(error?.name ?? 'Error'),
-              code: String(error?.code ?? ''),
-            }));
-          }
-          return json({ error: clientError ? message : 'QUERY_FAILED' }, clientError ? 400 : 503);
+          observation.setErrorClass('upstream');
+          console.error(JSON.stringify({
+            event: 'session_search_shard_query_failed',
+            name: String(error?.name ?? 'Error'),
+            code: String(error?.code ?? ''),
+          }));
+          return json({ error: 'QUERY_FAILED' }, 503);
         }
       });
     },
