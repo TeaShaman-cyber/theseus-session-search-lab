@@ -1,0 +1,38 @@
+{
+  "cold_batch_cli_ms": 7016.309,
+  "cold_batch_cli_parity": true,
+  "collection_inventory_restored": true,
+  "comparisons": [
+    {
+      "membership_checks": 3,
+      "mode": "single",
+      "source_captures": 6,
+      "wall_ms": 259.299
+    },
+    {
+      "membership_checks": 1,
+      "mode": "batch",
+      "source_captures": 2,
+      "wall_ms": 153.898
+    },
+    {
+      "membership_checks": 1,
+      "mode": "batch",
+      "source_captures": 2,
+      "wall_ms": 156.776
+    },
+    {
+      "membership_checks": 3,
+      "mode": "single",
+      "source_captures": 6,
+      "wall_ms": 278.988
+    }
+  ],
+  "distinct": 4,
+  "exact_result_parity": true,
+  "implementation_commit": "31adfd54021fab3e0478b126d6ce2f64bd60d1c0",
+  "occurrences": 5,
+  "qualification_note": "Run before rebase; search implementation and synthetic probe unchanged by unrelated JS-only base update.",
+  "queries": 3,
+  "scope": "synthetic-only"
+}

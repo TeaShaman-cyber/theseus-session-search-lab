@@ -1,0 +1,14 @@
+{
+  "currentness": "UNKNOWN_WITHOUT_SOURCE_WATERMARK",
+  "distinct": 106070,
+  "ledger_read_s": 0.243,
+  "lock_released": true,
+  "occurrences": 205810,
+  "projection_consistency_s": 2.677,
+  "roster_and_identity_s": 6.823,
+  "scope": "local retained accepted projection; aggregate-only",
+  "source_commit": "31adfd54021fab3e0478b126d6ce2f64bd60d1c0",
+  "source_stat_unchanged": true,
+  "status": "CAPTURED",
+  "total_s": 9.749
+}
