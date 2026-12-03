@@ -297,7 +297,7 @@ class _AttachmentRef:
     sha256: str | None = None
 
     def as_metadata(self) -> dict:
-        result = {
+        result: dict[str, str | int] = {
             "href": self.href,
             "decoded_href": self.decoded_href,
             "resolution": self.resolution,

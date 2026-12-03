@@ -5,7 +5,7 @@ import hashlib
 import json
 import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from .artifact_overlap import load_accepted_ledger, set_digest
 from .shard_allocation import ADAPTER_PROVIDERS, allocate_sessions, load_session_rows
@@ -220,9 +220,14 @@ def _capture_locked_snapshot(
     return manifest, sessions, messages, provenance
 
 
+class _MessageProvenance(TypedDict):
+    canonical_message_sha256: str
+    sources: list[dict[str, str | int | None]]
+
+
 def _selected_provenance(con, sessions, messages, selection):
     wanted = set(selection)
-    metadata = {}
+    metadata: dict[tuple[str, int, str], _MessageProvenance] = {}
     for sid in selection:
         for row in con.execute(
             """SELECT m.ordinal, COALESCE(m.message_id,m.local_identity),
@@ -263,12 +268,12 @@ def _selected_provenance(con, sessions, messages, selection):
         raise ValueError("EVIDENCE_SOURCE_UNMATCHED")
     output = []
     for sid in sorted(selected):
-        entry = selected[sid]
-        content = {**entry, "messages": [
+        session_entry = selected[sid]
+        content = {**session_entry, "messages": [
             {k: v for k, v in row.items() if k != "sources"}
-            for row in entry["messages"]
+            for row in session_entry["messages"]
         ]}
-        output.append({**entry, "content_sha256": _canonical_sha256(content)})
+        output.append({**session_entry, "content_sha256": _canonical_sha256(content)})
     return output
 
 

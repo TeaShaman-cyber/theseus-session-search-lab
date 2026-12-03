@@ -1325,7 +1325,7 @@ def ingest_reconciled_many(
         )
 
         current_verify = _verify_projection(paths, paths.db)
-        delta = None
+        delta: dict[str, str | list[str] | None] | None = None
         if report_session_delta:
             bootstrap = not existing_entries and not paths.db.exists()
             baseline_ok = current_verify.get("status") == "VERIFIED"
