@@ -94,9 +94,12 @@ class ShellSyntaxAuditTest(unittest.TestCase):
                 fixture = dict(tools)
                 fixture["zizmor"] = tools["zizmor"].splitlines()[0] + f"\nexit {code}\n"
                 observed = self.audit_repo(files, lint=True, tools=fixture)
-                if code in (11, 12, 13, 14):
+                if code in (11, 12, 13):
                     self.assertEqual(observed.returncode, 0)
                     self.assertIn(f"ZIZMOR_FINDINGS exit={code}", observed.stdout)
+                elif code == 14:
+                    self.assertEqual(observed.returncode, 1)
+                    self.assertIn("ZIZMOR_HIGH_FINDINGS exit=14", observed.stderr)
                 else:
                     self.assertNotEqual(observed.returncode, 0)
                     self.assertIn(f"ZIZMOR_FAILED exit={code}", observed.stderr)
