@@ -30,20 +30,7 @@ def _catalog_vector(rows: list[dict]) -> dict[str, tuple[str, str]]:
     return vector
 
 
-def prepare_recovery_handoff(
-    *, provider: str, previous: dict, delta: dict, promotion: dict,
-    catalog: list[dict], bundle_paths: dict[str, Path],
-    verify_selection: Callable[..., tuple[dict, tuple[str, ...]]],
-) -> dict:
-    """Bind trusted source recovery to exact full-provider replacement.
-
-    Caller supplies a provider-exclusive corpus scope, trusted rederived
-    delta and readiness receipt, independent complete catalog readback,
-    immutable bundle custody and the existing independent verifier.
-    This is a private candidate, not an authorization or delivery proof.
-    Partial provider replacement is deliberately unsupported.
-    """
-    previous, delta, promotion, catalog = copy.deepcopy((previous, delta, promotion, catalog))
+def _validate_recovery_delta(previous: dict, delta: dict) -> tuple[dict, set[str], set[str], set[str]]:
     current = delta["current_membership"]
     compare_accepted_membership(previous, current)
     if (
@@ -68,23 +55,14 @@ def prepare_recovery_handoff(
     added, changed, removed = groups
     if added & changed or added & removed or changed & removed:
         raise ValueError("DELTA_SESSION_IDS_OVERLAP")
-    if (promotion.get("schema") != RECEIPT_SCHEMA
-            or promotion.get("state") != "READY_FOR_RUNTIME_GATES"
-            or promotion.get("blockers") != []):
-        raise ValueError("PROMOTION_NOT_READY")
-    replacements = promotion["replacement_shards"]
-    unchanged = promotion["unchanged_catalog"]
-    if not replacements or any(row["provider"] != provider for row in replacements) or any(
-        row["provider"] == provider for row in unchanged
-    ):
-        raise ValueError("FULL_PROVIDER_REPLACEMENT_REQUIRED")
-    expected = _catalog_vector(replacements + unchanged)
-    if expected != _catalog_vector(catalog):
-        raise ValueError("CATALOG_MISMATCH")
-    paths = dict(bundle_paths)
-    if set(paths) != {row["shard_id"] for row in replacements}:
-        raise ValueError("BUNDLE_PATH_SET_MISMATCH")
+    return current, added, changed, removed
 
+
+def _verify_recovery_placement(
+    replacements: list[dict], paths: dict[str, Path], current: dict,
+    added: set[str], changed: set[str], removed: set[str],
+    verify_selection: Callable[..., tuple[dict, tuple[str, ...]]],
+) -> dict:
     selected = {}
     wanted = sorted(added | changed | removed)
     for row in replacements:
@@ -111,6 +89,44 @@ def prepare_recovery_handoff(
             }
     if set(selected) != added | changed:
         raise ValueError("PLACEMENT_MISSING")
+    return selected
+
+
+def prepare_recovery_handoff(
+    *, provider: str, previous: dict, delta: dict, promotion: dict,
+    catalog: list[dict], bundle_paths: dict[str, Path],
+    verify_selection: Callable[..., tuple[dict, tuple[str, ...]]],
+) -> dict:
+    """Bind trusted source recovery to exact full-provider replacement.
+
+    Caller supplies a provider-exclusive corpus scope, trusted rederived
+    delta and readiness receipt, independent complete catalog readback,
+    immutable bundle custody and the existing independent verifier.
+    This is a private candidate, not an authorization or delivery proof.
+    Partial provider replacement is deliberately unsupported.
+    """
+    previous, delta, promotion, catalog = copy.deepcopy((previous, delta, promotion, catalog))
+    current, added, changed, removed = _validate_recovery_delta(previous, delta)
+    if (promotion.get("schema") != RECEIPT_SCHEMA
+            or promotion.get("state") != "READY_FOR_RUNTIME_GATES"
+            or promotion.get("blockers") != []):
+        raise ValueError("PROMOTION_NOT_READY")
+    replacements = promotion["replacement_shards"]
+    unchanged = promotion["unchanged_catalog"]
+    if not replacements or any(row["provider"] != provider for row in replacements) or any(
+        row["provider"] == provider for row in unchanged
+    ):
+        raise ValueError("FULL_PROVIDER_REPLACEMENT_REQUIRED")
+    expected = _catalog_vector(replacements + unchanged)
+    if expected != _catalog_vector(catalog):
+        raise ValueError("CATALOG_MISMATCH")
+    paths = dict(bundle_paths)
+    if set(paths) != {row["shard_id"] for row in replacements}:
+        raise ValueError("BUNDLE_PATH_SET_MISMATCH")
+
+    selected = _verify_recovery_placement(
+        replacements, paths, current, added, changed, removed, verify_selection
+    )
     core = {
         "schema": SCHEMA, "status": "HANDOFF_CANDIDATE", "provider": provider,
         "scope": previous["scope"], "currentness": CURRENTNESS,
