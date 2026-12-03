@@ -3,6 +3,7 @@
 Session Search has one canonical repository-development gate:
 
 ```bash
+./tools/dev/bootstrap-linters
 ./tools/dev/check
 ```
 
@@ -14,6 +15,7 @@ The gate composes existing checks rather than defining a second verification sys
 | --- | --- | --- |
 | Public repository contract / privacy | `python3 scripts/verify_repo.py` | Required public files and sanitized receipts exist; forbidden private/binary corpus artifacts and obvious secret patterns are not tracked. |
 | Unit and regression behavior | `python3 -m unittest discover -s tests -p 'test_*.py'` | Artifact normalization, corpus ingest, provider adapters, retrieval, reconciliation, rebuild, and known regressions behave as encoded by tests. |
+| Shell and workflow correctness | `python3 scripts/verify_shell_syntax.py --lint` | Native shell syntax, ShellCheck, actionlint (including inline shell steps); tracked shell scripts including extensionless entrypoints, tracked workflow YAML. |
 | Python static correctness | `python3 scripts/verify_python_lint.py` | Ruff checks every tracked Python source/stub using an explicit correctness profile; broader lint, format, and mypy diagnostics retain separate advisory status. |
 | Generated property contracts | `tests/test_python_properties.py`, via the existing unittest discovery | Hypothesis exercises independent set/delta invariants and shrinks counterexamples; no external data or services. |
 | Python parse/import sanity | `python3 -m compileall -q session_search scripts tests` | Tracked Python sources compile syntactically. |
@@ -23,6 +25,29 @@ The gate composes existing checks rather than defining a second verification sys
 | Projection repair / equivalence | `python3 -m session_search.corpus rebuild --corpus <path>` | A fresh disposable projection can be regenerated from accepted artifacts and atomically replace the old projection only after verification. |
 
 The live corpus commands operate on private evidence and therefore are not part of public CI. Public CI exercises the same contracts with synthetic fixtures.
+
+## Shell and workflow QA contour
+
+The canonical check requires ShellCheck 0.11.0 and actionlint 1.7.12. Run
+`tools/dev/bootstrap-linters` once for the pinned Linux x86_64 toolchain.
+It verifies the release archive SHA-256 digests before installation, adapting
+cookbook `06f7838c2d4429c993353eef1073351c6708dc67` rather than choosing new
+versions. Default installation is under
+`$HOME/.local/theseus-session-search/bin`; set
+`THESEUS_SESSION_SEARCH_LINT_BIN` to an isolated directory when needed.
+The hosted QA job uses this same bootstrap and endpoint. The audit checks
+the actual tool versions and fails on missing tools, findings, or an empty
+shell/workflow inventory.
+
+The existing shebang-based syntax audit includes tracked extensionless
+shell entrypoints. ShellCheck uses the cookbook warning threshold and
+SC1090/SC1007 exclusions for standalone scripts; actionlint also checks
+inline workflow shell with the pinned ShellCheck. Its optional ambient
+Pyflakes integration is disabled for reproducibility (Python files are
+checked by Ruff). Both .yml and .yaml workflow files are included from Git.
+No shfmt rewrite or Zizmor gate yet; these remain tracked in #440.
+The syntax-only audit remains available without the external linters for
+isolated unittest and CRAP runs.
 
 ## Python QA contour
 

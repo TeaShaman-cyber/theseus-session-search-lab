@@ -509,9 +509,10 @@ for installation, build/search, coverage and current limitations.
 
 ## Verification
 
-Canonical development QA:
+Canonical development QA (install pinned shell/workflow linters first on Linux x86_64):
 
 ```bash
+./tools/dev/bootstrap-linters
 ./tools/dev/check
 ```
 
