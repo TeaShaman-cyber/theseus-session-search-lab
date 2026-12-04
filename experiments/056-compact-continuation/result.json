@@ -1,0 +1,105 @@
+{
+  "captured_groups": 50,
+  "compact_snapshot_bytes": 23536,
+  "continuation_backend_calls": 0,
+  "continuation_inference_calls": 0,
+  "continuation_ranking_calls": 0,
+  "document_encoding": {
+    "cpu_s": 16.3,
+    "logical_tokens": 23033,
+    "logical_vectors": 88,
+    "tokens": 23033,
+    "vectors": 88,
+    "wall_s": 8.243
+  },
+  "experiment_source_commit": "d6c6d897cfebed77265dd83cc73e78466820f4f0",
+  "first_page_replay": true,
+  "full_group_snapshot_bytes": 130641,
+  "group_and_page_parity": true,
+  "independent_process_calls": 13,
+  "lock_released": true,
+  "median_locked_nonwitness_s": 0.003402500000000086,
+  "median_process_wall_s": 1.1521455,
+  "median_witness_s": 1.008912,
+  "pages": 12,
+  "per_page": [
+    {
+      "process_wall_s": 1.337266,
+      "total_s": 1.161531,
+      "witness_s": 1.158151
+    },
+    {
+      "process_wall_s": 1.267754,
+      "total_s": 1.144876,
+      "witness_s": 1.141418
+    },
+    {
+      "process_wall_s": 1.218667,
+      "total_s": 1.092073,
+      "witness_s": 1.087788
+    },
+    {
+      "process_wall_s": 1.108134,
+      "total_s": 0.990419,
+      "witness_s": 0.987054
+    },
+    {
+      "process_wall_s": 1.059304,
+      "total_s": 0.95653,
+      "witness_s": 0.954241
+    },
+    {
+      "process_wall_s": 1.178756,
+      "total_s": 1.017411,
+      "witness_s": 1.014251
+    },
+    {
+      "process_wall_s": 1.17024,
+      "total_s": 1.061621,
+      "witness_s": 1.054075
+    },
+    {
+      "process_wall_s": 1.134051,
+      "total_s": 0.983226,
+      "witness_s": 0.978507
+    },
+    {
+      "process_wall_s": 1.200845,
+      "total_s": 1.007121,
+      "witness_s": 1.003573
+    },
+    {
+      "process_wall_s": 1.012731,
+      "total_s": 0.889737,
+      "witness_s": 0.886312
+    },
+    {
+      "process_wall_s": 1.053964,
+      "total_s": 0.95006,
+      "witness_s": 0.946781
+    },
+    {
+      "process_wall_s": 1.127355,
+      "total_s": 1.01848,
+      "witness_s": 1.016764
+    }
+  ],
+  "pool_texts": 66,
+  "projection_reader_commit": "a5240504af46ca7ecabfce84496b3f765a822adc",
+  "qualification": "One frozen natural query from the same closed 053/055 pool; not full corpus retrieval, shared store, or end-to-end search latency. Full-group baseline serialized with same metadata envelope except schema/compact roster structure. Compact captures full verified groups initially; not lazy candidate retrieval. TTL logical, local private same-owner scratch only, not authenticated or immutable storage; cleanup on experiment completion. Byte witness conservative under cooperative mutation lock, not external provider freshness.",
+  "query_encoding": {
+    "cpu_s": 0.177,
+    "tokens": 90,
+    "vectors": 1,
+    "wall_s": 0.12
+  },
+  "reduction_pct": 81.98,
+  "scope": "one frozen natural query from 053/055, local closed pool",
+  "source_readbacks_at_capture": 66,
+  "source_unchanged": true,
+  "status": "MEASURED",
+  "target_in_first_page": true,
+  "temporary_snapshot_removed": true,
+  "ttl_s": 900,
+  "witness_share_locked_time": 0.99640106786517
+}

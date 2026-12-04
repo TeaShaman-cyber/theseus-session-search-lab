@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "real reader exact replay and duplicate provenance",
+    "expiry before readback",
+    "oversized group explicit block and valid direct reference",
+    "non-quiescent source rejected before text",
+    "same-membership ledger drift rejected",
+    "physical-only DB drift conservatively rejected",
+    "semantic DB drift rejected before readback"
+  ],
+  "fixture_removed": true,
+  "lock_released": true,
+  "status": "PASS"
+}
