@@ -1,0 +1,17 @@
+{
+  "client_wall_seconds": 0.591,
+  "collection_inventory_restored": true,
+  "configured_limit": 40,
+  "documents": 3,
+  "exact_replay": true,
+  "feedback_readback": true,
+  "live_feedback_write": false,
+  "maximum_score_error": 0.0,
+  "occurrences": 4,
+  "qualification": "Tiny synthetic real USER2/Qdrant/loopback MCP using actual runtime configuration factory, actual journal and feedback adapters against a fake SQL store. The JS client independently verified one matching FOUND journal row and exact feedback readback/replay. Original receipts unchanged. No production activation, private inputs or real feedback DB write.",
+  "rank_and_window_parity": true,
+  "requested_limit": 35,
+  "scope": "tiny synthetic real Qdrant and USER2 with main-thread loopback MCP",
+  "source_commit": "ef5a165387caba22286ba5e3ede6348d46b7caf1",
+  "status": "PASS"
+}
