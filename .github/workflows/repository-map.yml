@@ -8,6 +8,8 @@ on:
   pull_request:
     paths:
       - .github/workflows/repository-map.yml
+      - scripts/verify_repository_map.py
+      - tests/test_repository_map.py
 
 permissions:
   contents: read
@@ -64,19 +66,8 @@ jobs:
             printf 'authority=derived-non-authoritative\n'
           } > repository-map/METADATA.txt
 
-          for path in \
-            functions/router \
-            functions/shard \
-            session_search/corpus_store.py \
-            session_search/chatgpt_export.py \
-            session_search/deepseek_export.py \
-            session_search/xai_export.py \
-            session_search/speed_booster_export.py \
-            session_search/barn_recovery.py \
-            session_search/shard_integrity.py
-          do
-            grep -Fq "$path" repository-map/MAP.md
-          done
+          # The root Markdown is an overview, not an exhaustive listing.
+          python scripts/verify_repository_map.py repository-map
 
           grep -Fqx 'tools/dev/check' repository-map/TRACKED_FILES.txt
 
