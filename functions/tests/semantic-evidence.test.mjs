@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { makeSemanticEvidenceReader } from '../router/semantic-evidence.mjs';
+import { makeRouterHandler } from '../router/handler.mjs';
+import { makeShardHandler } from '../shard/handler.mjs';
+
+const text = 'чай🍵 source';
+const locator = {
+  shard_id: 'chatgpt-0001', generation_id: 'a'.repeat(64), session_id: 'branch:1',
+  message_id: 'm1', ordinal: 7, text_sha: createHash('sha256').update(text).digest('hex'),
+};
+const { text_sha, message_id, ordinal, ...identity } = locator;
+function fixture() {
+  const calls = [];
+  const shard = makeShardHandler(async ({ values }) => {
+    calls.push(values);
+    const [generation, session, start, previous, offset, , cap] = values;
+    assert.equal(generation, locator.generation_id);
+    assert.equal(session, locator.session_id);
+    assert.equal(start, ordinal);
+    const chars = Array.from(text);
+    const segment = chars.slice(offset, offset + cap).join('');
+    const next = offset + Array.from(segment).length;
+    const complete = next === chars.length;
+    return {
+      ...identity, provider: 'chatgpt', status: 'OK', session_title: 'Branch',
+      session_coverage: 'PARTIAL_SESSION_SLICE',
+      messages: [{ message_id, ordinal, role: 'user', search_class: 'dialogue',
+        create_time: 12, text: segment, text_offset: offset, text_total_chars: chars.length,
+        complete_message: complete }],
+      has_more: !complete,
+      next_position: complete ? null : { ordinal, message_id, offset: next },
+    };
+  }, { authToken: 'shard' });
+  return { calls, fetchImpl: (_url, init) => shard.fetch(new Request('https://shard.test/session-read', init)) };
+}
+
+test('semantic callback reads complete pinned source through existing shard and browse route', async () => {
+  const { calls, fetchImpl } = fixture();
+  let evidence;
+  const handler = makeRouterHandler({
+    catalog: [{ ...identity, provider: 'chatgpt', state: 'READY', url: 'https://shard.test/search' }],
+    authToken: 'router', shardAuthToken: 'shard', fetchImpl,
+    semanticEvidenceLimits: { pageChars: 4, maxBytes: 100, maxPages: 8 },
+    feedbackWriter: async () => ({}), semanticJournal: { admit: async () => {}, finish: async () => {} },
+    semanticSearch: async (_, { readEvidence, requestRef }) => {
+      evidence = await readEvidence(locator);
+      return { status: 'FOUND', search_mode: 'semantic', request_ref: requestRef, feedback_required: true,
+        coverage: 'COMPLETE_PROJECTION', currentness: 'UNKNOWN_WITHOUT_SOURCE_WATERMARK',
+        verification_level: 'projection_consistency', evidence_status: 'UNADJUDICATED',
+        candidate_count: 1, output_truncated: false, groups: [evidence] };
+    },
+  });
+  const result = await (await handler.fetch(new Request('https://router.test/mcp', {
+    method: 'POST', headers: { authorization: 'Bearer router' },
+    body: JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'session_search',
+      arguments: { query: 'example', search_mode: 'semantic' } } }),
+  }))).json();
+  assert.equal(result.result.isError, false);
+  assert.equal(evidence.text, text);
+  assert.deepEqual(evidence.occurrence, { ...identity, ordinal, message_id, provider: 'chatgpt',
+    session_title: 'Branch', session_coverage: 'PARTIAL_SESSION_SLICE',
+    role: 'user', search_class: 'dialogue', create_time: 12 });
+  assert.equal(calls.length, 3);
+});
+
+const complete = {
+  ...identity, generation_binding: 'router_pinned_v1', status: 'OK', provider: 'chatgpt',
+  session_title: 'Branch', session_coverage: 'PARTIAL_SESSION_SLICE', unavailable_shards: [],
+  messages: [{ ordinal, message_id, text, text_offset: 0, text_total_chars: Array.from(text).length,
+    complete_message: true, role: 'user', search_class: 'dialogue', create_time: 12 }],
+  has_more: false, next_cursor: null,
+};
+test('rejects stale, mismatched and unavailable source without returning unverified evidence', async () => {
+  for (const body of [
+    { ...complete, generation_id: 'b'.repeat(64) },
+    { ...complete, status: 'BLOCKED' },
+    { ...complete, messages: [] },
+    { ...complete, messages: [{ ...complete.messages[0], message_id: 'other' }] },
+    { ...complete, messages: [{ ...complete.messages[0], text: 'not the indexed text' }] },
+    { ...complete, messages: [{ ...complete.messages[0], text_offset: 1 }] },
+  ]) {
+    const read = makeSemanticEvidenceReader(async () => body);
+    await assert.rejects(read(locator), /SEMANTIC_SOURCE_/);
+  }
+  await assert.rejects(makeSemanticEvidenceReader(async () => complete)({ ...locator, text_sha: 'b'.repeat(64) }), /SEMANTIC_SOURCE_DIGEST/);
+});
+
+test('bounds source materialization and refuses aborted work before dispatch', async () => {
+  let calls = 0;
+  const read = makeSemanticEvidenceReader(async () => { calls++; return complete; }, { maxBytes: 5 });
+  await assert.rejects(read(locator), /SEMANTIC_SOURCE_BUDGET/);
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(read(locator, { signal: controller.signal }), /SEMANTIC_SOURCE_ABORTED/);
+  assert.equal(calls, 1);
+});
+
+test('continues past earlier message at same ordinal and refuses non-advancing continuation', async () => {
+  const earlier = { ...complete, has_more: true, next_cursor: 'next',
+    messages: [{ ...complete.messages[0], message_id: 'm0', text: 'x', text_total_chars: 1 }] };
+  const seen = [];
+  const read = makeSemanticEvidenceReader(async input => {
+    seen.push(input);
+    return input.cursor ? complete : earlier;
+  });
+  assert.equal((await read(locator)).text, text);
+  assert.equal(seen[1].cursor, 'next');
+  await assert.rejects(makeSemanticEvidenceReader(async () => earlier)(locator), /SEMANTIC_SOURCE_CURSOR/);
+});

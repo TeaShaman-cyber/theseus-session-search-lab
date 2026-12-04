@@ -1,5 +1,6 @@
 import { hasValidBearerToken } from '../auth.mjs';
 import { makeSessionBrowser } from './session-browse.mjs';
+import { makeSemanticEvidenceReader } from './semantic-evidence.mjs';
 import { createNoopTelemetry } from '../telemetry.mjs';
 import {
   handleMcpRequest,
@@ -47,6 +48,7 @@ export function makeRouterHandler({
   semanticLimits,
   semanticJournal = null,
   semanticJournalTimeoutMs = 5000,
+  semanticEvidenceLimits,
 }) {
   if (typeof authToken !== 'string' || authToken.length === 0) {
     throw new Error('HTTP_AUTH_TOKEN_MISSING');
@@ -100,11 +102,11 @@ export function makeRouterHandler({
     }
   }
 
-  async function accountedSemantic(input, requestRef) {
+  async function accountedSemantic(input, requestRef, requestContext) {
     await journalStep(() => semanticJournal.admit(requestRef));
     let result;
     try {
-      result = validateSemanticResult(await dispatchSemantic(input, requestRef), input.limit);
+      result = validateSemanticResult(await dispatchSemantic(input, requestRef, requestContext), input.limit);
     } catch (error) {
       await journalStep(() => semanticJournal.finish(requestRef, 'FAILED'));
       throw error;
@@ -113,7 +115,7 @@ export function makeRouterHandler({
     return result;
   }
 
-  async function dispatchSemantic(input, requestRef) {
+  async function dispatchSemantic(input, requestRef, requestContext) {
     const controller = new AbortController();
     let timer;
     try {
@@ -124,7 +126,9 @@ export function makeRouterHandler({
         }, semanticTimeoutMs);
       });
       const result = await Promise.race([
-        Promise.resolve().then(() => semanticSearch(input, { requestRef, signal: controller.signal })),
+        Promise.resolve().then(() => semanticSearch(input, { requestRef, signal: controller.signal,
+          readEvidence: (locator) => readSemanticEvidence(locator, { signal: controller.signal, requestContext }),
+        })),
         timeout,
       ]);
       if (result?.request_ref !== requestRef) throw new Error('SEMANTIC_CORRELATION_MISMATCH');
@@ -218,6 +222,8 @@ export function makeRouterHandler({
   const browseSession = makeSessionBrowser({
     catalog, fetchImpl, shardAuthToken, shardTimeoutMs, telemetry,
   });
+
+  const readSemanticEvidence = makeSemanticEvidenceReader(browseSession, semanticEvidenceLimits);
 
   async function searchFederated(rawInput, requestContext, requestRef) {
     const input = validateSearchInput(rawInput);
@@ -449,7 +455,7 @@ export function makeRouterHandler({
             }),
             feedbackReader,
             (input) => observedCoverage(input, observation.requestRef),
-            semanticSearch === null || semanticJournal === null ? null : (input) => accountedSemantic(input, observation.requestRef),
+            semanticSearch === null || semanticJournal === null ? null : (input) => accountedSemantic(input, observation.requestRef, observation.context),
             limits,
           );
           if (result === null) return new Response(null, { status: 202 });
