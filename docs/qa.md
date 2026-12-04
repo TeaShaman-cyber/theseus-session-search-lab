@@ -228,3 +228,9 @@ The receipt is an operator attestation of reviews performed through governed
 model integrations; GitHub Actions receives no provider API keys. Prompts,
 private corpus content, credentials, database URLs, Drive IDs, and provider
 secrets must not be embedded in the public receipt.
+
+## Advisory CodeRabbit pilot (#487)
+
+CodeRabbit supplements, rather than replaces, the canonical QA and risk-based Codex review. The versioned V3 configuration in `.coderabbit.yaml` enables review diagnostics, retains the chill profile and disables automatic approval. Scoped instructions in `.coderabbit/instructions/` reuse AGENTS.md and the existing QA and CRAP contracts. No custom pre-merge check or new required gate is introduced.
+
+Use the actual reviewed commit SHA when attributing findings. A skipped, limited, failed, stale or unknown review is not clean review evidence. Record validated findings separately from model suggestions; compare against existing Codex and deterministic QA on comparable changes. CRAP remains measured and advisory, not a model-generated estimate. See [research #150](https://github.com/TeaShaman-cyber/theseus-research/issues/150) for operator access and OSS constraints. Revert this configuration to roll back the pilot.
