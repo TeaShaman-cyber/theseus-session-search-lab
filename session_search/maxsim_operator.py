@@ -14,7 +14,9 @@ from .maxsim_manifest import (
     create_manifest,
     generation_id,
     validate_manifest,
+    validate_saved_manifest,
 )
+from .qdrant_index import checked_key
 from .maxsim_matrix import DocumentSpec, MatrixIdentity, build_point
 from .semantic_generation import capture_bound_generation, locked_recheck_generation
 from .semantic_operator import (
@@ -87,11 +89,13 @@ def _stage(plan, index, encoder, known):
     return expected, encoded, reused
 
 
-def refresh(corpus, receipt_dir, index, encoder, *, previous_plan=None):
+def refresh(
+    corpus, receipt_dir, index, encoder, *, previous_plan=None, previous_generation=None
+):
     """Verify all matrices and publish only a complete unchanged source generation.
 
-    The optional previous plan is a trusted captured plan supplied by the
-    caller, never a provider payload. A crash before manifest publication may
+    The optional previous generation selects a complete saved private READY
+    manifest, not provider payload. A previous captured plan may also be supplied. A crash before manifest publication may
     require re-encoding; existing points still undergo immutable-byte checks.
     The same receipt directory must serialize all writers to this collection.
     """
@@ -100,10 +104,23 @@ def refresh(corpus, receipt_dir, index, encoder, *, previous_plan=None):
         plan, witness = capture_bound_generation(corpus)
         require(len(plan.keys) <= MAX_DOCUMENTS, "MANIFEST_DOCUMENT_BUDGET")
         known = _load_expected(directory, plan)
+        require(previous_plan is None or previous_generation is None, "PRIOR_SELECTOR")
         if previous_plan is not None:
-            previous = validate_manifest(
-                previous_plan, _read(_path(directory, previous_plan))
+            previous_generation = generation_id(previous_plan)
+        if previous_generation is not None:
+            previous_generation = checked_key(previous_generation)
+            prior_doc = _read(directory / f"maxsim-encoded-{previous_generation}.json")
+            previous = validate_saved_manifest(prior_doc, previous_generation)
+            require(
+                _read(directory / f"maxsim-ready-{previous_generation}.json")
+                == _ready_record(prior_doc),
+                "READY_RECEIPT_MISMATCH",
             )
+            if previous_plan is not None:
+                require(
+                    validate_manifest(previous_plan, prior_doc) == previous,
+                    "MANIFEST_MISMATCH",
+                )
             for key, identity in previous.items():
                 require(key not in known or known[key] == identity, "MATRIX_DIGEST")
                 known[key] = identity
