@@ -1,0 +1,634 @@
+{
+  "complete_arms_reassembled": true,
+  "eligible_cases": {
+    "ru:long": 24,
+    "ru:short": 45
+  },
+  "eligible_sessions": 102,
+  "excluded_targets": 0,
+  "experiment_source_commit": "fa15c007912604d57a9d91341efc8ce3fbecaf76",
+  "lock_released": true,
+  "metrics": {
+    "1024_64": {
+      "all:bytes16384": {
+        "bytes": 83336,
+        "cases": 6,
+        "groups": 26,
+        "hits": 6
+      },
+      "all:bytes65536": {
+        "bytes": 184446,
+        "cases": 6,
+        "groups": 60,
+        "hits": 6
+      },
+      "all:k1": {
+        "bytes": 30490,
+        "cases": 6,
+        "groups": 6,
+        "hits": 3
+      },
+      "all:k10": {
+        "bytes": 184446,
+        "cases": 6,
+        "groups": 60,
+        "hits": 6
+      },
+      "all:k5": {
+        "bytes": 113576,
+        "cases": 6,
+        "groups": 30,
+        "hits": 6
+      },
+      "encoding": {
+        "cpu_s": 23.199,
+        "logical_tokens": 22601,
+        "logical_vectors": 72,
+        "tokens": 22601,
+        "vectors": 72,
+        "wall_s": 11.694
+      },
+      "ru:long:bytes16384": {
+        "bytes": 41431,
+        "cases": 3,
+        "groups": 9,
+        "hits": 3
+      },
+      "ru:long:bytes65536": {
+        "bytes": 113838,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k1": {
+        "bytes": 17958,
+        "cases": 3,
+        "groups": 3,
+        "hits": 3
+      },
+      "ru:long:k10": {
+        "bytes": 113838,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k5": {
+        "bytes": 74571,
+        "cases": 3,
+        "groups": 15,
+        "hits": 3
+      },
+      "ru:short:bytes16384": {
+        "bytes": 41905,
+        "cases": 3,
+        "groups": 17,
+        "hits": 3
+      },
+      "ru:short:bytes65536": {
+        "bytes": 70608,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:short:k1": {
+        "bytes": 12532,
+        "cases": 3,
+        "groups": 3,
+        "hits": 0
+      },
+      "ru:short:k10": {
+        "bytes": 70608,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:short:k5": {
+        "bytes": 39005,
+        "cases": 3,
+        "groups": 15,
+        "hits": 3
+      }
+    },
+    "256_32": {
+      "all:bytes16384": {
+        "bytes": 81591,
+        "cases": 6,
+        "groups": 24,
+        "hits": 6
+      },
+      "all:bytes65536": {
+        "bytes": 210201,
+        "cases": 6,
+        "groups": 60,
+        "hits": 6
+      },
+      "all:k1": {
+        "bytes": 32081,
+        "cases": 6,
+        "groups": 6,
+        "hits": 1
+      },
+      "all:k10": {
+        "bytes": 210201,
+        "cases": 6,
+        "groups": 60,
+        "hits": 6
+      },
+      "all:k5": {
+        "bytes": 112089,
+        "cases": 6,
+        "groups": 30,
+        "hits": 6
+      },
+      "encoding": {
+        "cpu_s": 16.449,
+        "logical_tokens": 24944,
+        "logical_vectors": 137,
+        "tokens": 24944,
+        "vectors": 137,
+        "wall_s": 8.326
+      },
+      "ru:long:bytes16384": {
+        "bytes": 41896,
+        "cases": 3,
+        "groups": 10,
+        "hits": 3
+      },
+      "ru:long:bytes65536": {
+        "bytes": 113746,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k1": {
+        "bytes": 19549,
+        "cases": 3,
+        "groups": 3,
+        "hits": 1
+      },
+      "ru:long:k10": {
+        "bytes": 113746,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k5": {
+        "bytes": 68116,
+        "cases": 3,
+        "groups": 15,
+        "hits": 3
+      },
+      "ru:short:bytes16384": {
+        "bytes": 39695,
+        "cases": 3,
+        "groups": 14,
+        "hits": 3
+      },
+      "ru:short:bytes65536": {
+        "bytes": 96455,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:short:k1": {
+        "bytes": 12532,
+        "cases": 3,
+        "groups": 3,
+        "hits": 0
+      },
+      "ru:short:k10": {
+        "bytes": 96455,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:short:k5": {
+        "bytes": 43973,
+        "cases": 3,
+        "groups": 15,
+        "hits": 3
+      }
+    },
+    "512_32": {
+      "all:bytes16384": {
+        "bytes": 82913,
+        "cases": 6,
+        "groups": 28,
+        "hits": 6
+      },
+      "all:bytes65536": {
+        "bytes": 204582,
+        "cases": 6,
+        "groups": 60,
+        "hits": 6
+      },
+      "all:k1": {
+        "bytes": 30490,
+        "cases": 6,
+        "groups": 6,
+        "hits": 3
+      },
+      "all:k10": {
+        "bytes": 204582,
+        "cases": 6,
+        "groups": 60,
+        "hits": 6
+      },
+      "all:k5": {
+        "bytes": 104478,
+        "cases": 6,
+        "groups": 30,
+        "hits": 6
+      },
+      "encoding": {
+        "cpu_s": 19.003,
+        "logical_tokens": 23033,
+        "logical_vectors": 88,
+        "tokens": 23033,
+        "vectors": 88,
+        "wall_s": 9.657
+      },
+      "ru:long:bytes16384": {
+        "bytes": 43610,
+        "cases": 3,
+        "groups": 12,
+        "hits": 3
+      },
+      "ru:long:bytes65536": {
+        "bytes": 116432,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k1": {
+        "bytes": 17958,
+        "cases": 3,
+        "groups": 3,
+        "hits": 3
+      },
+      "ru:long:k10": {
+        "bytes": 116432,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k5": {
+        "bytes": 66075,
+        "cases": 3,
+        "groups": 15,
+        "hits": 3
+      },
+      "ru:short:bytes16384": {
+        "bytes": 39303,
+        "cases": 3,
+        "groups": 16,
+        "hits": 3
+      },
+      "ru:short:bytes65536": {
+        "bytes": 88150,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:short:k1": {
+        "bytes": 12532,
+        "cases": 3,
+        "groups": 3,
+        "hits": 0
+      },
+      "ru:short:k10": {
+        "bytes": 88150,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:short:k5": {
+        "bytes": 38403,
+        "cases": 3,
+        "groups": 15,
+        "hits": 3
+      }
+    },
+    "bm25": {
+      "all:bytes16384": {
+        "bytes": 83837,
+        "cases": 6,
+        "groups": 30,
+        "hits": 4
+      },
+      "all:bytes65536": {
+        "bytes": 193223,
+        "cases": 6,
+        "groups": 60,
+        "hits": 4
+      },
+      "all:k1": {
+        "bytes": 31447,
+        "cases": 6,
+        "groups": 6,
+        "hits": 2
+      },
+      "all:k10": {
+        "bytes": 193223,
+        "cases": 6,
+        "groups": 60,
+        "hits": 4
+      },
+      "all:k5": {
+        "bytes": 92112,
+        "cases": 6,
+        "groups": 30,
+        "hits": 4
+      },
+      "encoding": null,
+      "ru:long:bytes16384": {
+        "bytes": 38338,
+        "cases": 3,
+        "groups": 9,
+        "hits": 3
+      },
+      "ru:long:bytes65536": {
+        "bytes": 104583,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k1": {
+        "bytes": 20561,
+        "cases": 3,
+        "groups": 3,
+        "hits": 2
+      },
+      "ru:long:k10": {
+        "bytes": 104583,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k5": {
+        "bytes": 67520,
+        "cases": 3,
+        "groups": 15,
+        "hits": 3
+      },
+      "ru:short:bytes16384": {
+        "bytes": 45499,
+        "cases": 3,
+        "groups": 21,
+        "hits": 1
+      },
+      "ru:short:bytes65536": {
+        "bytes": 88640,
+        "cases": 3,
+        "groups": 30,
+        "hits": 1
+      },
+      "ru:short:k1": {
+        "bytes": 10886,
+        "cases": 3,
+        "groups": 3,
+        "hits": 0
+      },
+      "ru:short:k10": {
+        "bytes": 88640,
+        "cases": 3,
+        "groups": 30,
+        "hits": 1
+      },
+      "ru:short:k5": {
+        "bytes": 24592,
+        "cases": 3,
+        "groups": 15,
+        "hits": 1
+      }
+    },
+    "head512": {
+      "all:bytes16384": {
+        "bytes": 84871,
+        "cases": 6,
+        "groups": 33,
+        "hits": 6
+      },
+      "all:bytes65536": {
+        "bytes": 166990,
+        "cases": 6,
+        "groups": 60,
+        "hits": 6
+      },
+      "all:k1": {
+        "bytes": 30490,
+        "cases": 6,
+        "groups": 6,
+        "hits": 3
+      },
+      "all:k10": {
+        "bytes": 166990,
+        "cases": 6,
+        "groups": 60,
+        "hits": 6
+      },
+      "all:k5": {
+        "bytes": 91141,
+        "cases": 6,
+        "groups": 30,
+        "hits": 6
+      },
+      "encoding": {
+        "cpu_s": 12.364,
+        "logical_tokens": 15308,
+        "logical_vectors": 66,
+        "tokens": 15308,
+        "vectors": 66,
+        "wall_s": 6.326
+      },
+      "ru:long:bytes16384": {
+        "bytes": 43425,
+        "cases": 3,
+        "groups": 14,
+        "hits": 3
+      },
+      "ru:long:bytes65536": {
+        "bytes": 100657,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k1": {
+        "bytes": 17958,
+        "cases": 3,
+        "groups": 3,
+        "hits": 3
+      },
+      "ru:long:k10": {
+        "bytes": 100657,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:long:k5": {
+        "bytes": 52738,
+        "cases": 3,
+        "groups": 15,
+        "hits": 3
+      },
+      "ru:short:bytes16384": {
+        "bytes": 41446,
+        "cases": 3,
+        "groups": 19,
+        "hits": 3
+      },
+      "ru:short:bytes65536": {
+        "bytes": 66333,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:short:k1": {
+        "bytes": 12532,
+        "cases": 3,
+        "groups": 3,
+        "hits": 0
+      },
+      "ru:short:k10": {
+        "bytes": 66333,
+        "cases": 3,
+        "groups": 30,
+        "hits": 3
+      },
+      "ru:short:k5": {
+        "bytes": 38403,
+        "cases": 3,
+        "groups": 15,
+        "hits": 3
+      }
+    }
+  },
+  "paired_vs_head512": {
+    "1024_64": {
+      "bytes16384": {
+        "tie": 6
+      },
+      "bytes65536": {
+        "tie": 6
+      },
+      "k1": {
+        "tie": 6
+      },
+      "k10": {
+        "tie": 6
+      },
+      "k5": {
+        "tie": 6
+      }
+    },
+    "256_32": {
+      "bytes16384": {
+        "tie": 6
+      },
+      "bytes65536": {
+        "tie": 6
+      },
+      "k1": {
+        "loss": 2,
+        "tie": 4
+      },
+      "k10": {
+        "tie": 6
+      },
+      "k5": {
+        "tie": 6
+      }
+    },
+    "512_32": {
+      "bytes16384": {
+        "tie": 6
+      },
+      "bytes65536": {
+        "tie": 6
+      },
+      "k1": {
+        "tie": 6
+      },
+      "k10": {
+        "tie": 6
+      },
+      "k5": {
+        "tie": 6
+      }
+    },
+    "bm25": {
+      "bytes16384": {
+        "loss": 2,
+        "tie": 4
+      },
+      "bytes65536": {
+        "loss": 2,
+        "tie": 4
+      },
+      "k1": {
+        "loss": 1,
+        "tie": 5
+      },
+      "k10": {
+        "loss": 2,
+        "tie": 4
+      },
+      "k5": {
+        "loss": 2,
+        "tie": 4
+      }
+    },
+    "head512": {
+      "bytes16384": {
+        "tie": 6
+      },
+      "bytes65536": {
+        "tie": 6
+      },
+      "k1": {
+        "tie": 6
+      },
+      "k10": {
+        "tie": 6
+      },
+      "k5": {
+        "tie": 6
+      }
+    }
+  },
+  "pool_max_tokens": 1681,
+  "pool_occurrence_readbacks": 66,
+  "pool_occurrences": 66,
+  "pool_source_bytes": 132766,
+  "pool_texts": 66,
+  "pool_truncated512": 14,
+  "projection_reader_commit": "129006fb313a4b48c1b4a240219838d670556d77",
+  "qualification": "Observed-reply proxy, not independent relevance or middle-position recall. Six partial RU cases, EN and complete strata absent. Closed deterministic pool. Byte budget counts original UTF8 texts, not metadata/tokenized context.",
+  "query_encoding": {
+    "cpu_s": 0.434,
+    "tokens": 384,
+    "vectors": 6,
+    "wall_s": 0.228
+  },
+  "question_reply_readbacks": 12,
+  "scalar_rank_audits": 24,
+  "scope": "observed next-reply known-item proxy, closed local pool, not relevance adjudication",
+  "scored_cases": {
+    "ru:long": 3,
+    "ru:short": 3
+  },
+  "scored_coverage": {
+    "PARTIAL_SESSION_SLICE": 6
+  },
+  "selected_cases": {
+    "ru:long": 3,
+    "ru:short": 3
+  },
+  "selected_coverage": {
+    "PARTIAL_SESSION_SLICE": 6
+  },
+  "source_unchanged": true,
+  "status": "MEASURED",
+  "target_tokens_max": 1501,
+  "target_tokens_min": 22
+}
