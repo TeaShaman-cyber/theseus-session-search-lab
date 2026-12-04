@@ -1,6 +1,8 @@
 """A compact map is navigation, not an exhaustive source inventory."""
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -26,6 +28,22 @@ class RepositoryMapTest(unittest.TestCase):
             json.dumps({"files": self.records}), encoding="utf-8"
         )
         verify_map(self.root)
+
+    def test_cli_rejects_external_artifact_path(self):
+        script = (
+            Path(__file__).resolve().parents[1] / "scripts/verify_repository_map.py"
+        )
+        (self.root / "map.json").write_text(
+            json.dumps({"files": self.records}), encoding="utf-8"
+        )
+        result = subprocess.run(
+            [sys.executable, str(script), str(self.root)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("MAP_ARGUMENTS_UNSUPPORTED", result.stderr)
 
     def test_paginated_map_covers_required_modules(self):
         self.verify()

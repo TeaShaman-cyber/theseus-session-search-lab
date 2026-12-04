@@ -35,5 +35,8 @@ def verify_map(root):
 
 
 if __name__ == "__main__":
-    verify_map(Path(sys.argv[1]))
+    if len(sys.argv) != 1:
+        print("MAP_ARGUMENTS_UNSUPPORTED", file=sys.stderr)
+        raise SystemExit(2)
+    verify_map(Path(__file__).resolve().parents[1] / "repository-map")
     print("REPOSITORY_MAP_COVERAGE_PASS")

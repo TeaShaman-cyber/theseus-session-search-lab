@@ -67,7 +67,7 @@ jobs:
           } > repository-map/METADATA.txt
 
           # The root Markdown is an overview, not an exhaustive listing.
-          python scripts/verify_repository_map.py repository-map
+          python scripts/verify_repository_map.py
 
           grep -Fqx 'tools/dev/check' repository-map/TRACKED_FILES.txt
 
