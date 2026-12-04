@@ -10,6 +10,8 @@ COPY deploy/user2/gunicorn.conf.py /app/
 COPY model/ /app/model/
 RUN python -c "from session_search.local_user2 import verify_model; verify_model('/app/model')"
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 SESSION_SEARCH_LOCAL_MODEL=/app/model PYTHONDONTWRITEBYTECODE=1 HF_HOME=/tmp/huggingface
+RUN groupadd --gid 65532 user2 && useradd --uid 65532 --gid 65532 --create-home --shell /usr/sbin/nologin user2
+ENV HOME=/home/user2
 USER 65532:65532
 EXPOSE 8080
 CMD ["python", "-m", "gunicorn", "--config", "/app/gunicorn.conf.py", "session_search.embedding_runtime:create_app()"]
