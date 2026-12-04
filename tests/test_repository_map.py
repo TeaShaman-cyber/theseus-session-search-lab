@@ -62,6 +62,22 @@ class RepositoryMapTest(unittest.TestCase):
         ):
             self.verify()
 
+    def test_directory_requires_a_parsed_member(self):
+        original = self.records[0]
+        for replacement in (
+            [],
+            [{**original, "error": "not parsed"}],
+            [{"path": "functions/router-extra/core.mjs", "error": None}],
+        ):
+            with self.subTest(replacement=replacement):
+                self.records = replacement + [
+                    {"path": p, "error": None} for p in self.paths[1:]
+                ]
+                with self.assertRaisesRegex(
+                    ValueError, "MAP_PATH_MISSING: functions/router/"
+                ):
+                    self.verify()
+
     def test_missing_navigation_page_is_detected(self):
         (self.root / "map" / "detail.md").unlink()
         with self.assertRaisesRegex(ValueError, "MAP_NAVIGATION_MISSING"):
