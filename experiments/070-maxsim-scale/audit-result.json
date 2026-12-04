@@ -1,0 +1,34 @@
+{
+  "arms": {
+    "grouped": {
+      "direct_response_refusals": 0,
+      "incomplete_cases": [
+        {
+          "query": "long_source_stress",
+          "requested": 20,
+          "returned": 5
+        },
+        {
+          "query": "long_source_stress",
+          "requested": 50,
+          "returned": 5
+        }
+      ],
+      "passed_cases": 4,
+      "qualification": "REJECTED",
+      "total_cases": 6
+    },
+    "maxsim": {
+      "direct_response_refusals": 3,
+      "incomplete_cases": [],
+      "passed_cases": 6,
+      "qualification": "PASS",
+      "total_cases": 6
+    }
+  },
+  "cleanup": "RECORDED_RESTORED",
+  "evidence_scope": "OFFLINE_RECORDED_AGGREGATES_ONLY",
+  "execution": "COMPLETED",
+  "lab_completion_accepted": true,
+  "live_service_rechecked": false
+}
