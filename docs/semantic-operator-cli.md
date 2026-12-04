@@ -90,9 +90,11 @@ It stages each complete document, verifies existing bytes before reuse and
 checks full generation membership. Under the source recheck lock it publishes
 an immutable encoded manifest and a distinct READY receipt binding its digest.
 An interruption before manifest publication may require re-encoding; matching
-existing matrices are not overwritten. Reuse across changed generations in
-this API requires a trusted previous captured plan supplied by the caller.
-A durable operator CLI for selecting prior receipts remains to be added.
+existing matrices are not overwritten. Reuse across changed generations accepts an explicitly selected saved private
+READY manifest; no previous source text or in-memory plan is required.
+Historical metadata validation checks its content roster, source generation
+and manifest digests, not live historical source consistency. Each reused
+matrix still requires complete byte verification.
 The caller must serialize all writers using the same private directory and
 collection; the receipt is not a provider authentication mechanism.
 
@@ -106,6 +108,30 @@ Source coverage is projection-relative; source watermark currentness remains
 unknown. Experiment073 uses real pinned offline USER2 with an in-memory
 provider and independent rank/window reference. No live backend or consumer
 activation, CLI or mandatory feedback enforcement is introduced here.
+
+## Explicit MaxSim CLI (pilot #500)
+
+    python -m session_search.maxsim_cli refresh
+    python -m session_search.maxsim_cli status
+    python -m session_search.maxsim_cli search --limit 8
+
+Set `SESSION_SEARCH_CORPUS`, `SESSION_SEARCH_LOCAL_MODEL`,
+`SESSION_SEARCH_MAXSIM_RECEIPT_DIR`, and `SESSION_SEARCH_MAXSIM_COLLECTION_URL`
+for the private operator. Optional `SESSION_SEARCH_MAXSIM_API_KEY` is injected
+by the runtime. No fallback to the legacy collection or receipt directory.
+For incremental refresh after restart, privately select the prior generation
+from the saved `maxsim-ready-<generation>.json` filename and set
+`SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION`; unset it for ordinary refresh.
+No automatic selection by filename order or modification time. The same-owner
+private receipt directory is the trust boundary. Historical READY metadata is
+checked before reuse and matrix bytes checked against its expected identity.
+A previously interrupted first build may still need re-encoding.
+
+Status is aggregate-only, verifies current source and metadata membership,
+requires no model, and does not reread every matrix. Search takes the query
+from bounded stdin, emits private source evidence, and requires authorized
+access to the source and collection. Successful results carry a request_ref
+for feedback; no feedback delivery or live consumer route is implied.
 
 ## Configuration
 

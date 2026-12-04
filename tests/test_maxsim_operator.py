@@ -103,6 +103,31 @@ class OperatorTest(unittest.TestCase):
             2,
         )
 
+    def test_saved_generation_reuse_after_restart(self):
+        previous = generation_id(capture_generation(self.corpus))
+        self.refresh()
+        self.ingest("two", ["300"])
+        self.encoder = Encoder()
+        result = self.refresh(previous_generation=previous)
+        self.assertEqual((result["encoded"], result["reused"]), (1, 2))
+        self.assertEqual(self.encoder.encoded, ["300"])
+
+    def test_saved_generation_must_have_matching_ready(self):
+        previous = generation_id(capture_generation(self.corpus))
+        self.refresh()
+        next(self.receipts.glob("maxsim-ready-*.json")).unlink()
+        self.ingest("two", ["300"])
+        before = len(self.transport.calls)
+        with self.assertRaises(ValueError):
+            self.refresh(previous_generation=previous)
+        self.assertEqual(len(self.transport.calls), before)
+
+    def test_invalid_prior_selector_refused(self):
+        for selector in ("../other", "a" * 63, "A" * 64):
+            with self.assertRaises(ValueError):
+                self.refresh(previous_generation=selector)
+        self.assertFalse(self.transport.points)
+
     def test_partial_stage_not_ready_and_replay(self):
         stage = self.index.stage
         calls = 0

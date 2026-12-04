@@ -76,6 +76,25 @@ class ManifestTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 create_manifest(self.plan, bad)
 
+    def test_saved_roster_checks_source_and_generation(self):
+        from session_search.maxsim_manifest import validate_saved_manifest
+        from session_search.semantic_generation import _digest
+
+        doc = create_manifest(self.plan, self.identities)
+        self.assertEqual(
+            validate_saved_manifest(doc, doc["generation"]), self.identities
+        )
+        for field in ("content_sha256", "occurrence_sha256", "accepted_set_sha256"):
+            changed = copy.deepcopy(doc)
+            changed["source"][field] = "0" * 64
+            changed["manifest_sha"] = _digest(
+                {k: v for k, v in changed.items() if k != "manifest_sha"}
+            )
+            with self.assertRaises(ValueError):
+                validate_saved_manifest(changed, doc["generation"])
+        with self.assertRaises(ValueError):
+            validate_saved_manifest(doc, "0" * 64)
+
     def test_mutated_manifest_refused(self):
         doc = create_manifest(self.plan, self.identities)
         for field, value in (
