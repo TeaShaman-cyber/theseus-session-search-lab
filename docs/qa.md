@@ -231,6 +231,10 @@ secrets must not be embedded in the public receipt.
 
 ## Advisory CodeRabbit pilot (#487)
 
-CodeRabbit supplements, rather than replaces, the canonical QA and risk-based Codex review. The versioned V3 configuration in `.coderabbit.yaml` enables review diagnostics, retains the chill profile and disables automatic approval. Scoped instructions in `.coderabbit/instructions/` reuse AGENTS.md and the existing QA and CRAP contracts. No custom pre-merge check or new required gate is introduced.
+CodeRabbit supplements, rather than replaces, the canonical QA and risk-based Codex review. The versioned V3 configuration in `.coderabbit.yaml` enables review diagnostics, retains the chill profile and disables automatic approval. Scoped instructions in `.coderabbit/instructions/` reuse AGENTS.md and the existing QA and CRAP contracts. No new required gate is introduced.
 
 Use the actual reviewed commit SHA when attributing findings. A skipped, limited, failed, stale or unknown review is not clean review evidence. Record validated findings separately from model suggestions; compare against existing Codex and deterministic QA on comparable changes. CRAP remains measured and advisory, not a model-generated estimate. See [research #150](https://github.com/TeaShaman-cyber/theseus-research/issues/150) for operator access and OSS constraints. Revert this configuration to roll back the pilot.
+
+### Advisory behavior evidence check (#495)
+
+The V3 directory check `.coderabbit/pre-merge-checks/behavior-evidence.md` evaluates whether repository-visible test assertions support changed identity/provenance, failure/partial/stale outcomes and resource-bound contracts, including review status and bounded-wait helpers in `tools/pr/`. Existing tests may suffice. It reports warnings or inconclusive evidence in the CodeRabbit walkthrough, not a required platform check. A pass establishes only the model's assessment of visible assertions, not test execution, complete coverage or promotion eligibility. Synthetic calibration #492 established three simple outcomes, not production accuracy. Roll back by removing or disabling this document.
