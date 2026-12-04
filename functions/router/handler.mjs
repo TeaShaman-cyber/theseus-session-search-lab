@@ -134,6 +134,7 @@ export function makeRouterHandler({
       if (result?.request_ref !== requestRef) throw new Error('SEMANTIC_CORRELATION_MISMATCH');
       return result;
     } finally {
+      controller.abort();
       clearTimeout(timer);
     }
   }

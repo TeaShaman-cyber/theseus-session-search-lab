@@ -109,3 +109,40 @@ test('continues past earlier message at same ordinal and refuses non-advancing c
   assert.equal(seen[1].cursor, 'next');
   await assert.rejects(makeSemanticEvidenceReader(async () => earlier)(locator), /SEMANTIC_SOURCE_CURSOR/);
 });
+
+test('semantic evidence reader cannot start after dispatch settles', async () => {
+  for (const fail of [false, true]) {
+    const { calls, fetchImpl } = fixture();
+    let retained;
+    const handler = makeRouterHandler({
+      catalog: [{ ...identity, provider: 'chatgpt', state: 'READY', url: 'https://shard.test/search' }],
+      authToken: 'router', shardAuthToken: 'shard', fetchImpl,
+      feedbackWriter: async () => ({}), semanticJournal: { admit: async () => {}, finish: async () => {} },
+      semanticSearch: async (_, { readEvidence, requestRef }) => {
+        retained = readEvidence;
+        if (fail) throw new Error('test failure');
+        return { status: 'FOUND', search_mode: 'semantic', request_ref: requestRef, feedback_required: true,
+          coverage: 'COMPLETE_PROJECTION', currentness: 'UNKNOWN_WITHOUT_SOURCE_WATERMARK',
+          verification_level: 'projection_consistency', evidence_status: 'UNADJUDICATED',
+          candidate_count: 1, output_truncated: false, groups: [] };
+      },
+    });
+    await handler.fetch(new Request('https://router.test/mcp', {
+      method: 'POST', headers: { authorization: 'Bearer router' },
+      body: JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'session_search',
+        arguments: { query: 'example', search_mode: 'semantic' } } }),
+    }));
+    await assert.rejects(retained(locator), /SEMANTIC_SOURCE_ABORTED/);
+    assert.equal(calls.length, 0);
+  }
+});
+
+test('rejects changed source metadata on a later page even with matching text digest', async () => {
+  const chars = Array.from(text);
+  const first = { ...complete, has_more: true, next_cursor: 'next',
+    messages: [{ ...complete.messages[0], text: chars.slice(0, 4).join(''), complete_message: false }] };
+  const last = { ...complete, messages: [{ ...complete.messages[0], text: chars.slice(4).join(''),
+    text_offset: 4, role: 'assistant' }] };
+  const read = makeSemanticEvidenceReader(async input => input.cursor ? last : first);
+  await assert.rejects(read(locator), /SEMANTIC_SOURCE_METADATA/);
+});
