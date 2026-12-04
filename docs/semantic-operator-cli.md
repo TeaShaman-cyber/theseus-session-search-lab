@@ -230,6 +230,20 @@ new start refuses it. After verifying no active writer, the directory owner
 must inspect/remove that exact leftover manually (and close any valid snapshot).
 No automatic sweeping or retention service, no storage of source bodies,
 no changes to existing search/search-batch, recipe, Qdrant lifecycle or serving.
+The accepted-artifact normalizer now also supports an internal opt-in
+`ArtifactReadBudget` (#475). Historical callers must share one budget across
+all normalization attempts in an operation: 100 artifacts, 64 MiB total
+logical compressed input, 64 MiB charged member reads (including repetitions),
+16 MiB compressed per archive, 32 MiB declared uncompressed aggregate per
+archive, 8 MiB per member and 1024 members. The bounded route accepts STORED
+and DEFLATED members, rejects duplicate ZIP/manifest names, checks member
+sizes before decompression and charges reads before opening them. The accepted
+blob SHA and ledger checks remain in force. A failed operation must not retry
+with a fresh budget. These are byte/work limits under existing cooperative
+corpus custody, not hard process RSS/CPU limits or a general untrusted ZIP
+sandbox. Ordinary ingestion and strict cursor behavior are unchanged.
+Experiment 061 measures local normalization parity and peak RSS separately.
+
 The historical source-artifact route from experiments 057–058 remains
 separate research pending resource/admission and explicit mode qualification.
 

@@ -84,6 +84,91 @@ def file_sha256(path: pathlib.Path) -> str:
     return h.hexdigest()
 
 
+@dataclasses.dataclass
+class ArtifactReadBudget:
+    """Opt-in per-operation limits for accepted-artifact readback.
+
+    Counters charge logical compressed input and declared member bytes before
+    each read (including repeated reads). They are not hard process RSS limits.
+    Once reserved, work remains charged even if a member read fails.
+    """
+
+    remaining_bytes: int = 64 * 1024**2
+    remaining_compressed_bytes: int = 64 * 1024**2
+    max_compressed_bytes: int = 16 * 1024**2
+    max_uncompressed_bytes: int = 32 * 1024**2
+    max_member_bytes: int = 8 * 1024**2
+    max_members: int = 1024
+    max_artifacts: int = 100
+    artifacts: int = dataclasses.field(default=0, init=False)
+    read_bytes: int = dataclasses.field(default=0, init=False)
+
+    def __post_init__(self) -> None:
+        limits = (self.max_compressed_bytes, self.max_uncompressed_bytes,
+                  self.max_member_bytes, self.max_members, self.max_artifacts)
+        remaining = (self.remaining_bytes, self.remaining_compressed_bytes)
+        if (any(type(n) is not int or n <= 0 for n in limits)
+                or any(type(n) is not int or n < 0 for n in remaining)):
+            raise ValueError("ARTIFACT_BUDGET_INVALID")
+
+    def check_file(self, source: pathlib.Path) -> int:
+        size = source.stat().st_size
+        if not 0 < size <= self.max_compressed_bytes:
+            raise ValueError("ARTIFACT_COMPRESSED_BUDGET")
+        if self.artifacts >= self.max_artifacts:
+            raise ValueError("ARTIFACT_COUNT_BUDGET")
+        if size > self.remaining_compressed_bytes:
+            raise ValueError("ARTIFACT_COMPRESSED_WORK_BUDGET")
+        return size
+
+    def admit(self, source: pathlib.Path) -> None:
+        size = self.check_file(source)
+        self.artifacts += 1
+        self.remaining_compressed_bytes -= size
+
+    def check_archive(self, zf: zipfile.ZipFile) -> None:
+        members = zf.infolist()
+        if len(members) > self.max_members:
+            raise ValueError("ARTIFACT_MEMBER_COUNT")
+        if len({member.filename for member in members}) != len(members):
+            raise ValueError("ARTIFACT_DUPLICATE_MEMBER")
+        if any(not 0 <= m.file_size <= self.max_member_bytes for m in members):
+            raise ValueError("ARTIFACT_MEMBER_BUDGET")
+        if sum(m.file_size for m in members) > self.max_uncompressed_bytes:
+            raise ValueError("ARTIFACT_UNCOMPRESSED_BUDGET")
+        if any(m.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+               for m in members):
+            raise ValueError("ARTIFACT_COMPRESSION_UNSUPPORTED")
+
+    def read(self, zf: zipfile.ZipFile, name: str) -> bytes:
+        size = zf.getinfo(name).file_size
+        if not 0 <= size <= self.max_member_bytes:
+            raise ValueError("ARTIFACT_MEMBER_BUDGET")
+        if size > self.remaining_bytes:
+            raise ValueError("ARTIFACT_READ_BUDGET")
+        self.remaining_bytes -= size
+        self.read_bytes += size
+        with zf.open(name) as handle:
+            data = handle.read(size + 1)
+        if len(data) != size:
+            raise ValueError("ARTIFACT_MEMBER_SIZE_MISMATCH")
+        return data
+
+
+def _read_member(zf: zipfile.ZipFile, name: str, budget: ArtifactReadBudget | None) -> bytes:
+    return zf.read(name) if budget is None else budget.read(zf, name)
+
+
+def _check_manifest_roster(manifest: dict, budget: ArtifactReadBudget) -> None:
+    files = manifest.get("files") if isinstance(manifest, dict) else None
+    if not isinstance(files, list) or len(files) > budget.max_members:
+        raise ValueError("ARTIFACT_MANIFEST_ROSTER")
+    if any(not isinstance(item, dict) or not isinstance(item.get("name"), str) for item in files):
+        raise ValueError("ARTIFACT_MANIFEST_ROSTER")
+    if len({item["name"] for item in files}) != len(files):
+        raise ValueError("ARTIFACT_MANIFEST_ROSTER")
+
+
 def safe_members(zf: zipfile.ZipFile) -> list[str]:
     names = zf.namelist()
     for name in names:
@@ -93,13 +178,13 @@ def safe_members(zf: zipfile.ZipFile) -> list[str]:
     return names
 
 
-def verify_manifest(zf: zipfile.ZipFile, manifest: dict) -> None:
+def verify_manifest(zf: zipfile.ZipFile, manifest: dict, budget: ArtifactReadBudget | None = None) -> None:
     available = set(zf.namelist())
     for item in manifest.get("files", []):
         name = item.get("name")
         if not isinstance(name, str) or name not in available:
             raise ValueError(f"manifest member missing: {name}")
-        data = zf.read(name)
+        data = _read_member(zf, name, budget)
         expected_size = item.get("bytes")
         expected_sha = item.get("sha256")
         if expected_size is not None and len(data) != int(expected_size):
@@ -173,14 +258,14 @@ def _page_time_bounds(messages: list[dict]) -> tuple[float | None, float | None]
     return (min(values), max(values)) if values else (None, None)
 
 
-def _load_payload_pages(zf: zipfile.ZipFile, manifest: dict) -> list[dict]:
+def _load_payload_pages(zf: zipfile.ZipFile, manifest: dict, budget: ArtifactReadBudget | None = None) -> list[dict]:
     manifest_names = [item.get("name") for item in manifest.get("files", [])]
     payload_names = [name for name in manifest_names if isinstance(name, str) and PAYLOAD_RE.match(name)]
     if not payload_names:
         raise ValueError("no conversation payloads found")
     pages = []
     for capture_sequence, name in enumerate(payload_names):
-        obj = json.loads(zf.read(name).decode("utf-8"))
+        obj = json.loads(_read_member(zf, name, budget).decode("utf-8"))
         messages = obj.get("messages") or []
         if not isinstance(messages, list):
             raise ValueError(f"messages must be a list: {name}")
@@ -507,13 +592,24 @@ def _normalize_messages(raw_pages: list[dict], projection_source_digests: dict[s
     return tuple(normalized_messages), message_occurrences, duplicate_occurrences
 
 
-def normalize_artifact(source: pathlib.Path) -> NormalizedArtifact:
+def normalize_artifact(source: pathlib.Path, *, read_budget: ArtifactReadBudget | None = None) -> NormalizedArtifact:
     source = pathlib.Path(source)
+    if read_budget is not None:
+        read_budget.admit(source)
+    return _normalize_artifact(source, read_budget)
+
+
+def _normalize_artifact(source: pathlib.Path, read_budget: ArtifactReadBudget | None) -> NormalizedArtifact:
+    # The caller must reserve the operation before reading or hashing the source.
     with zipfile.ZipFile(source) as zf:
+        if read_budget is not None:
+            read_budget.check_archive(zf)
         safe_members(zf)
-        manifest = json.loads(zf.read("manifest.json"))
-        verify_manifest(zf, manifest)
-        raw_pages = _load_payload_pages(zf, manifest)
+        manifest = json.loads(_read_member(zf, "manifest.json", read_budget))
+        if read_budget is not None:
+            _check_manifest_roster(manifest, read_budget)
+        verify_manifest(zf, manifest, read_budget)
+        raw_pages = _load_payload_pages(zf, manifest, read_budget)
         chatgpt_provenance = _validated_chatgpt_child_provenance(
             manifest, raw_pages
         )
