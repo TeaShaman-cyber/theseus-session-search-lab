@@ -1,0 +1,268 @@
+{
+  "candidate_budget": 50,
+  "cases": {
+    "natural": 6,
+    "omitted": 14
+  },
+  "continuation_inference_or_backend_calls": 0,
+  "document_encoding": {
+    "cpu_s": 15.322,
+    "logical_tokens": 23033,
+    "logical_vectors": 88,
+    "tokens": 23033,
+    "vectors": 88,
+    "wall_s": 7.755
+  },
+  "exact_prefix_and_replay_verified": true,
+  "experiment_source_commit": "1616a4449703da1b7c4c887e0396f0c326f4af9c",
+  "lock_released": true,
+  "metrics": {
+    "bm25_or:natural:depth10": {
+      "bytes": 193223,
+      "cases": 6,
+      "groups": 60,
+      "hits": 4
+    },
+    "bm25_or:natural:depth20": {
+      "bytes": 402561,
+      "cases": 6,
+      "groups": 120,
+      "hits": 5
+    },
+    "bm25_or:natural:depth5": {
+      "bytes": 92112,
+      "cases": 6,
+      "groups": 30,
+      "hits": 4
+    },
+    "bm25_or:natural:depth50": {
+      "bytes": 758454,
+      "cases": 6,
+      "groups": 300,
+      "hits": 6
+    },
+    "bm25_or:natural:exhausted": {
+      "blocked": 0,
+      "bytes": 843352,
+      "cases": 6,
+      "groups": 300,
+      "hits": 6,
+      "pages": 76
+    },
+    "bm25_or:natural:pages1": {
+      "bytes": 69660,
+      "cases": 6,
+      "groups": 24,
+      "hits": 4
+    },
+    "bm25_or:natural:pages10": {
+      "bytes": 769912,
+      "cases": 6,
+      "groups": 235,
+      "hits": 6
+    },
+    "bm25_or:natural:pages2": {
+      "bytes": 143884,
+      "cases": 6,
+      "groups": 42,
+      "hits": 4
+    },
+    "bm25_or:natural:pages4": {
+      "bytes": 308320,
+      "cases": 6,
+      "groups": 83,
+      "hits": 5
+    },
+    "bm25_or:omitted:depth10": {
+      "bytes": 485331,
+      "cases": 14,
+      "groups": 124,
+      "hits": 14
+    },
+    "bm25_or:omitted:depth20": {
+      "bytes": 878287,
+      "cases": 14,
+      "groups": 234,
+      "hits": 14
+    },
+    "bm25_or:omitted:depth5": {
+      "bytes": 276301,
+      "cases": 14,
+      "groups": 68,
+      "hits": 14
+    },
+    "bm25_or:omitted:depth50": {
+      "bytes": 1453190,
+      "cases": 14,
+      "groups": 554,
+      "hits": 14
+    },
+    "bm25_or:omitted:exhausted": {
+      "blocked": 0,
+      "bytes": 1610575,
+      "cases": 14,
+      "groups": 554,
+      "hits": 14,
+      "pages": 146
+    },
+    "bm25_or:omitted:pages1": {
+      "bytes": 186231,
+      "cases": 14,
+      "groups": 47,
+      "hits": 14
+    },
+    "bm25_or:omitted:pages10": {
+      "bytes": 1467153,
+      "cases": 14,
+      "groups": 428,
+      "hits": 14
+    },
+    "bm25_or:omitted:pages2": {
+      "bytes": 345955,
+      "cases": 14,
+      "groups": 85,
+      "hits": 14
+    },
+    "bm25_or:omitted:pages4": {
+      "bytes": 642349,
+      "cases": 14,
+      "groups": 158,
+      "hits": 14
+    },
+    "dense512_32:natural:depth10": {
+      "bytes": 204582,
+      "cases": 6,
+      "groups": 60,
+      "hits": 6
+    },
+    "dense512_32:natural:depth20": {
+      "bytes": 348362,
+      "cases": 6,
+      "groups": 120,
+      "hits": 6
+    },
+    "dense512_32:natural:depth5": {
+      "bytes": 104478,
+      "cases": 6,
+      "groups": 30,
+      "hits": 6
+    },
+    "dense512_32:natural:depth50": {
+      "bytes": 687176,
+      "cases": 6,
+      "groups": 300,
+      "hits": 6
+    },
+    "dense512_32:natural:exhausted": {
+      "blocked": 0,
+      "bytes": 771280,
+      "cases": 6,
+      "groups": 300,
+      "hits": 6,
+      "pages": 71
+    },
+    "dense512_32:natural:pages1": {
+      "bytes": 82337,
+      "cases": 6,
+      "groups": 24,
+      "hits": 6
+    },
+    "dense512_32:natural:pages10": {
+      "bytes": 702216,
+      "cases": 6,
+      "groups": 259,
+      "hits": 6
+    },
+    "dense512_32:natural:pages2": {
+      "bytes": 163191,
+      "cases": 6,
+      "groups": 46,
+      "hits": 6
+    },
+    "dense512_32:natural:pages4": {
+      "bytes": 308443,
+      "cases": 6,
+      "groups": 95,
+      "hits": 6
+    },
+    "dense512_32:omitted:depth10": {
+      "bytes": 428071,
+      "cases": 14,
+      "groups": 140,
+      "hits": 13
+    },
+    "dense512_32:omitted:depth20": {
+      "bytes": 776433,
+      "cases": 14,
+      "groups": 280,
+      "hits": 14
+    },
+    "dense512_32:omitted:depth5": {
+      "bytes": 245484,
+      "cases": 14,
+      "groups": 70,
+      "hits": 13
+    },
+    "dense512_32:omitted:depth50": {
+      "bytes": 1560653,
+      "cases": 14,
+      "groups": 700,
+      "hits": 14
+    },
+    "dense512_32:omitted:exhausted": {
+      "blocked": 0,
+      "bytes": 1756978,
+      "cases": 14,
+      "groups": 700,
+      "hits": 14,
+      "pages": 166
+    },
+    "dense512_32:omitted:pages1": {
+      "bytes": 180268,
+      "cases": 14,
+      "groups": 52,
+      "hits": 12
+    },
+    "dense512_32:omitted:pages10": {
+      "bytes": 1581542,
+      "cases": 14,
+      "groups": 589,
+      "hits": 14
+    },
+    "dense512_32:omitted:pages2": {
+      "bytes": 352076,
+      "cases": 14,
+      "groups": 110,
+      "hits": 13
+    },
+    "dense512_32:omitted:pages4": {
+      "bytes": 671637,
+      "cases": 14,
+      "groups": 218,
+      "hits": 14
+    }
+  },
+  "page_group_bytes": 16384,
+  "page_occurrences": 256,
+  "page_size": 5,
+  "page_timings_s": {
+    "bm25_or:capture_s": 0.019121,
+    "bm25_or:page_and_replay_s": 0.051536,
+    "dense512_32:capture_s": 0.020395,
+    "dense512_32:page_and_replay_s": 0.053577
+  },
+  "pool_texts": 66,
+  "projection_reader_commit": "129006fb313a4b48c1b4a240219838d670556d77",
+  "qualification": "Same deterministic 053/054 closed local pool, not independent relevance or full-corpus search. Captured ranking from local exact calculation, not production Qdrant limit extension. Byte budget covers serialized groups including captured occurrence metadata, not outer envelope. Timings in-process page generation + exact replay, no interprocess IO, transport or model context cost. Private snapshots in memory only.",
+  "query_encoding": {
+    "cpu_s": 0.644,
+    "tokens": 840,
+    "vectors": 20,
+    "wall_s": 0.34
+  },
+  "rank_audits": 20,
+  "scope": "same 053/054 closed local pool; research in-process paging",
+  "source_readbacks": 66,
+  "source_unchanged": true,
+  "status": "MEASURED"
+}
