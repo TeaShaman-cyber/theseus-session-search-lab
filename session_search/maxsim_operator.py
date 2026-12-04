@@ -63,18 +63,25 @@ def _stage(plan, index, encoder, known):
     expected: dict[str, MatrixIdentity] = {}
     encoded = reused = 0
     for key, text in zip(plan.keys, plan.texts, strict=True):
-        identity = known.get(key)
-        if identity is not None:
-            index.stage(identity, generation)
-            reused += 1
-        else:
-            spec = DocumentSpec.from_text(encoder.tokenizer, text)
-            require(spec.text_sha == key, "SOURCE_READBACK")
-            recipe, windows = encoder.encode_window_stream(text)
-            point, identity = build_point(spec, windows, generation, recipe=recipe)
-            index.stage(identity, generation, point=point)
-            del point
-            encoded += 1
+        prior = known.get(key)
+        if prior is not None:
+            try:
+                index.stage(prior, generation)
+            except ValueError as exc:
+                if str(exc) != "MISSING_MATRIX":
+                    raise
+            else:
+                expected[key] = prior
+                reused += 1
+                continue
+        spec = DocumentSpec.from_text(encoder.tokenizer, text)
+        require(spec.text_sha == key, "SOURCE_READBACK")
+        recipe, windows = encoder.encode_window_stream(text)
+        point, identity = build_point(spec, windows, generation, recipe=recipe)
+        require(prior is None or prior == identity, "MATRIX_DIGEST")
+        index.stage(identity, generation, point=point)
+        del point
+        encoded += 1
         expected[key] = identity
     return expected, encoded, reused
 

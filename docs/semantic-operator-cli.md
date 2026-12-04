@@ -90,7 +90,9 @@ It stages each complete document, verifies existing bytes before reuse and
 checks full generation membership. Under the source recheck lock it publishes
 an immutable encoded manifest and a distinct READY receipt binding its digest.
 An interruption before manifest publication may require re-encoding; matching
-existing matrices are not overwritten. Reuse across changed generations in
+existing matrices are not overwritten. Missing derived matrices can be
+reconstructed from the verified source only if their full identity matches
+the saved manifest; conflicting bytes remain an error. Reuse across changed generations in
 this API requires a trusted previous captured plan supplied by the caller.
 A durable operator CLI for selecting prior receipts remains to be added.
 The caller must serialize all writers using the same private directory and
