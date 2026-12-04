@@ -1,0 +1,32 @@
+{
+  "anonymous_occurrence_preserved": true,
+  "captured_groups": 20,
+  "captured_occurrences": 22,
+  "cold_start_ms": 5852.942,
+  "collection_inventory_restored": true,
+  "continuation_process_ms": [
+    91.337,
+    134.781,
+    129.112
+  ],
+  "distinct": 26,
+  "exact_operator_parity": true,
+  "fixture_removed": true,
+  "historical_replay_after_ingest": true,
+  "occurrences": 28,
+  "page_and_close_without_backend_config": true,
+  "page_sizes": [
+    5,
+    5,
+    5,
+    5
+  ],
+  "qualification": "Synthetic-only live actual CLI with current truncated512 USER2, exact Qdrant and accepted source artifacts; same captured groups as ordinary search and first strict page. Historical mode selected explicitly, verifies all linked occurrences, no claim of current projection equality. Timing includes separate local interpreter startup, tiny synthetic archives, not real corpus latency. No private transfer or deployment.",
+  "scope": "synthetic-only actual historical CLI",
+  "snapshot_bytes": 25887,
+  "snapshots_closed": true,
+  "source_commit": "9494fe67d6b2c924c284c56080262a178f91b0dc",
+  "status": "PASS",
+  "strict_first_page_parity": true,
+  "strict_stale_rejected": true
+}

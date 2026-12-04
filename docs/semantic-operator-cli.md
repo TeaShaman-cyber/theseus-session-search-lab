@@ -231,8 +231,8 @@ must inspect/remove that exact leftover manually (and close any valid snapshot).
 No automatic sweeping or retention service, no storage of source bodies,
 no changes to existing search/search-batch, recipe, Qdrant lifecycle or serving.
 The accepted-artifact normalizer now also supports an internal opt-in
-`ArtifactReadBudget` (#475). Historical callers must share one budget across
-all normalization attempts in an operation: 100 artifacts, 64 MiB total
+`ArtifactReadBudget` (#475). Callers must share one budget across
+all normalization attempts in an operation. Defaults: 100 artifacts, 64 MiB total
 logical compressed input, 64 MiB charged member reads (including repetitions),
 16 MiB compressed per archive, 32 MiB declared uncompressed aggregate per
 archive, 8 MiB per member and 1024 members. The bounded route accepts STORED
@@ -244,8 +244,53 @@ corpus custody, not hard process RSS/CPU limits or a general untrusted ZIP
 sandbox. Ordinary ingestion and strict cursor behavior are unchanged.
 Experiment 061 measures local normalization parity and peak RSS separately.
 
-The historical source-artifact route from experiments 057–058 remains
-separate research pending resource/admission and explicit mode qualification.
+## Explicit historical continuation (#477)
+
+Use `search-start --source-mode historical` to bind a captured READY roster to
+accepted original artifacts. The default `--source-mode strict` and existing
+strict snapshots keep their exact byte-witness behavior. The captured mode
+is part of the private snapshot digest; `search-page` follows it without
+any silent fallback or mode switch. The same candidate/page, snapshot
+admission, private file, TTL and explicit close contracts apply.
+
+For every captured occurrence, select one deterministic original source link
+by ascending compressed artifact size and canonical source positions, with
+matching source message ID (including null). Require accepted ledger identity,
+exact artifact digest and normalized message/source object identity, role,
+content type, search class, member and page position. Verify all occurrences,
+not just the representative, and exact original text. If the selected link
+cannot be verified, or any archive/operation budget is exceeded, refuse the
+whole capture/page rather than skip evidence or retry with a fresh budget.
+Selection is conservative: no alternate source-link search after failure.
+
+One shared `ArtifactReadBudget` per capture or page, 64 KiB per selected ledger
+record; group by artifact and normalize each selected archive once, releasing
+its normalized objects before the next. Historical operations explicitly set
+512 MiB cumulative charged member reads; all other default limits remain
+unchanged (64 MiB logical compressed input, 100 artifacts and per-file bounds).
+Experiment 063 justified this provisional work cap: a fixed real diagnostic
+of 20 groups/74 occurrences/73 archives required 362608922 charged member
+bytes, so 64 MiB correctly refused. The larger bounded arm reconstructed every
+group and five bounded pages, with observed process peak RSS117360 KiB. This
+is not a hard memory or time guarantee; diverse or repeated source occurrences
+can make historical readback slower than strict, and larger rosters can still
+fail admission. Both capture and page use the same work limits so an admitted
+roster does not gain a smaller read budget on replay. No automatic retry with
+expanded limits. Keep only the selected source texts
+for the bounded result. Snapshot contains source links and their digests, not
+copies of source message bodies or query/vector data. No new cache or store.
+
+Historical pages verify selected accepted artifacts and captured occurrence
+links under the corpus lock, not the current SQLite generation. A later
+cooperative ingest may leave them readable, but changed or missing selected
+ledger/blob/source evidence fails closed. The captured ranking and projected
+metadata are not rederived. Results explicitly report
+`evidence_scope=CAPTURED_ARTIFACT_READBACK`,
+`verification_level=selected_accepted_artifact_readback`,
+`projection_currentness=NOT_RECHECKED`. Provider currentness stays unknown.
+A blocked group reference is labelled `CAPTURED_PROJECTION`, not a guarantee
+that the current projection has the same ordinal. No new shared access,
+automatic retention, hard RSS guarantee or production serving activation.
 
 ## READY and failure semantics
 
