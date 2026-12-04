@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://docs.coderabbit.ai/schema/schema.v3.json
+version: 3
+reviews:
+  behavior:
+    profile: chill
+    auto_approvals:
+      enabled: false
+  output:
+    review_details: true
