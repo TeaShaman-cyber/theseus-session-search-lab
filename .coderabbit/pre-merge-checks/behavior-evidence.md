@@ -7,6 +7,7 @@ paths:
   - "session_search/**/*.py"
   - "functions/**"
   - "sql/**"
+  - "tools/pr/**"
 ---
 Using the reviewed diff and repository-visible code and tests, identify changed identity/provenance semantics, partial/stale/error outcomes or resource bounds. Focus on material changes to these contracts, not formatting, refactoring alone or all possible test gaps.
 
