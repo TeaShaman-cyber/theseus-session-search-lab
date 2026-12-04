@@ -1,0 +1,208 @@
+"""Source-bound MaxSim operator; no service lifecycle or consumer activation."""
+
+import hashlib
+import json
+import uuid
+
+from .local_semantic import require
+from .maxsim_manifest import (
+    MAX_BYTES,
+    MAX_DOCUMENTS,
+    _path,
+    _read,
+    create_manifest,
+    generation_id,
+    validate_manifest,
+)
+from .maxsim_matrix import DocumentSpec, MatrixIdentity, build_point
+from .semantic_generation import capture_bound_generation, locked_recheck_generation
+from .semantic_operator import (
+    MAX_SEARCH_GROUP_BYTES,
+    _bounded_source_groups,
+    _existing_private_dir,
+    _private_dir,
+    _publish_immutable_record,
+    _refresh_lock,
+    _search_result,
+)
+from .user2_windows import WINDOW_RECIPE
+
+READY_SCHEMA = "theseus.session-search-maxsim-ready.v1"
+
+
+def _ready_path(directory, plan):
+    return directory / f"maxsim-ready-{generation_id(plan)}.json"
+
+
+def _ready_record(doc):
+    return {
+        "schema": READY_SCHEMA,
+        "status": "READY",
+        "recipe": WINDOW_RECIPE,
+        "generation": doc["generation"],
+        "manifest_sha": doc["manifest_sha"],
+        "verification_level": "projection_consistency",
+        "evidence_status": "UNADJUDICATED",
+    }
+
+
+def _exists(path):
+    return path.is_symlink() or path.exists()
+
+
+def _load_expected(directory, plan):
+    path = _path(directory, plan)
+    if not _exists(path):
+        require(not _exists(_ready_path(directory, plan)), "MANIFEST_MISSING")
+        return {}
+    return validate_manifest(plan, _read(path))
+
+
+def _stage(plan, index, encoder, known):
+    generation = generation_id(plan)
+    expected: dict[str, MatrixIdentity] = {}
+    encoded = reused = 0
+    for key, text in zip(plan.keys, plan.texts, strict=True):
+        identity = known.get(key)
+        if identity is not None:
+            index.stage(identity, generation)
+            reused += 1
+        else:
+            spec = DocumentSpec.from_text(encoder.tokenizer, text)
+            require(spec.text_sha == key, "SOURCE_READBACK")
+            recipe, windows = encoder.encode_window_stream(text)
+            point, identity = build_point(spec, windows, generation, recipe=recipe)
+            index.stage(identity, generation, point=point)
+            del point
+            encoded += 1
+        expected[key] = identity
+    return expected, encoded, reused
+
+
+def refresh(corpus, receipt_dir, index, encoder, *, previous_plan=None):
+    """Verify all matrices and publish only a complete unchanged source generation.
+
+    The optional previous plan is a trusted captured plan supplied by the
+    caller, never a provider payload. A crash before manifest publication may
+    require re-encoding; existing points still undergo immutable-byte checks.
+    The same receipt directory must serialize all writers to this collection.
+    """
+    directory = _private_dir(receipt_dir, corpus)
+    with _refresh_lock(directory):
+        plan, witness = capture_bound_generation(corpus)
+        require(len(plan.keys) <= MAX_DOCUMENTS, "MANIFEST_DOCUMENT_BUDGET")
+        known = _load_expected(directory, plan)
+        if previous_plan is not None:
+            previous = validate_manifest(
+                previous_plan, _read(_path(directory, previous_plan))
+            )
+            for key, identity in previous.items():
+                require(key not in known or known[key] == identity, "MATRIX_DIGEST")
+                known[key] = identity
+        expected, encoded, reused = _stage(plan, index, encoder, known)
+        doc = create_manifest(plan, expected)
+        record = _ready_record(doc)
+        path = _ready_path(directory, plan)
+        if _exists(path):
+            require(_read(path) == record, "READY_RECEIPT_MISMATCH")
+        require(
+            index.members(expected, doc["generation"]) == len(expected),
+            "MEMBERSHIP_MISMATCH",
+        )
+        with locked_recheck_generation(corpus, plan, witness):
+            _publish_immutable_record(
+                directory, _path(directory, plan), doc, _read, max_bytes=MAX_BYTES
+            )
+            created = _publish_immutable_record(
+                directory, path, record, _read, max_bytes=4096
+            )
+    return {
+        "status": "READY",
+        "encoded": encoded,
+        "reused": reused,
+        "distinct": len(expected),
+        "occurrences": plan.occurrences,
+        "receipt_created": created,
+        "currentness": plan.receipt()["currentness"],
+    }
+
+
+def _ready_expected(directory, plan):
+    doc = _read(_path(directory, plan))
+    expected = validate_manifest(plan, doc)
+    require(
+        _read(_ready_path(directory, plan)) == _ready_record(doc),
+        "READY_RECEIPT_MISMATCH",
+    )
+    return expected, doc["generation"]
+
+
+def _groups(corpus, plan, candidates, max_occurrences, max_bytes):
+    groups = _bounded_source_groups(
+        corpus, plan, candidates, max_occurrences, max_bytes
+    )
+    result: list[dict] = []
+    for group, candidate in zip(groups, candidates):
+        require(
+            hashlib.sha256(group["text"].encode("utf-8")).hexdigest()
+            == candidate["text_sha"],
+            "SOURCE_READBACK",
+        )
+        row = {**group, "winning_window": candidate["winning_window"]}
+        raw = json.dumps(result + [row], sort_keys=True, separators=(",", ":")).encode(
+            "utf-8"
+        )
+        if len(raw) > max_bytes:
+            break
+        result.append(row)
+    return result
+
+
+def search(
+    corpus,
+    receipt_dir,
+    index,
+    encoder,
+    query,
+    *,
+    limit=8,
+    max_occurrences=256,
+    max_bytes=16384,
+):
+    """Private opt-in search; results remain unadjudicated source evidence."""
+    require(
+        isinstance(query, str) and query.strip() and len(query) <= 8192, "QUERY_INVALID"
+    )
+    require(type(limit) is int and 1 <= limit <= 20, "RESULT_LIMIT_INVALID")
+    require(
+        type(max_occurrences) is int and 1 <= max_occurrences <= 512,
+        "OCCURRENCE_LIMIT_INVALID",
+    )
+    require(
+        type(max_bytes) is int and 2 <= max_bytes <= MAX_SEARCH_GROUP_BYTES,
+        "OUTPUT_LIMIT_INVALID",
+    )
+    directory = _existing_private_dir(receipt_dir, corpus)
+    require(directory is not None, "READY_RECEIPT_MISSING")
+    with _refresh_lock(directory):
+        plan, witness = capture_bound_generation(corpus)
+        expected, generation = _ready_expected(directory, plan)
+        if expected:
+            vectors = encoder.encode([query], query=True)
+            require(isinstance(vectors, list) and len(vectors) == 1, "VECTOR_ROSTER")
+            response = index.search(vectors[0], expected, generation, limit=limit)
+            require(response["generation"] == generation, "GENERATION_MISMATCH")
+            candidates = response["candidates"]
+            require(len(candidates) == min(limit, len(expected)), "RESULT_ROSTER")
+        else:
+            require(index.members(expected, generation) == 0, "MEMBERSHIP_MISMATCH")
+            candidates = []
+        with locked_recheck_generation(corpus, plan, witness) as current:
+            groups = _groups(corpus, current, candidates, max_occurrences, max_bytes)
+            result = _search_result(candidates, groups)
+    return {
+        **result,
+        "request_ref": uuid.uuid4().hex,
+        "search_mode": "semantic",
+        "feedback_required": True,
+    }

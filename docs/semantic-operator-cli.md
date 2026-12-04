@@ -82,6 +82,31 @@ This adapter is tested against a deterministic fake collection, not yet live
 qualified as an integrated operator. No default, consumer schema, or production
 configuration changes.
 
+## Source-bound MaxSim operator (pilot #500)
+
+`maxsim_operator.refresh` uses the pinned local encoder, accepted projection
+capture, private receipt-directory lock, and exact expected matrix identities.
+It stages each complete document, verifies existing bytes before reuse and
+checks full generation membership. Under the source recheck lock it publishes
+an immutable encoded manifest and a distinct READY receipt binding its digest.
+An interruption before manifest publication may require re-encoding; matching
+existing matrices are not overwritten. Reuse across changed generations in
+this API requires a trusted previous captured plan supplied by the caller.
+A durable operator CLI for selecting prior receipts remains to be added.
+The caller must serialize all writers using the same private directory and
+collection; the receipt is not a provider authentication mechanism.
+
+`search` requires both matching records and current exact membership, verifies
+selected matrices, rechecks source identity and reads all admitted original
+occurrences. Output retains existing group shape with `winning_window`,
+including its bytes in the group output budget. Each successful invocation
+has a fresh `request_ref` and `feedback_required: true`. These are local API
+fields, not proof of actual feedback submission or telemetry correlation.
+Source coverage is projection-relative; source watermark currentness remains
+unknown. Experiment073 uses real pinned offline USER2 with an in-memory
+provider and independent rank/window reference. No live backend or consumer
+activation, CLI or mandatory feedback enforcement is introduced here.
+
 ## Configuration
 
 Trusted operator/runtime configuration is supplied through environment
