@@ -126,6 +126,125 @@ BEGIN
 END
 $$;
 
+-- Qualify ordinary content changes against a generic one-way marker.
+-- This fixture is session-local and has no production grants or functions.
+CREATE FUNCTION pg_temp.require_open_candidate() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    candidate_id integer;
+    is_open boolean;
+BEGIN
+    IF TG_OP = 'UPDATE' AND NEW.id IS DISTINCT FROM OLD.id THEN
+        RAISE EXCEPTION 'fixture identity is immutable' USING ERRCODE = '55000';
+    END IF;
+    candidate_id := CASE WHEN TG_OP = 'INSERT' THEN NEW.id ELSE OLD.id END;
+    SELECT state = 'BUILDING' AND NOT complete INTO is_open
+    FROM completion_marker WHERE id = candidate_id FOR SHARE;
+    IF is_open IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'fixture content is closed' USING ERRCODE = '55000';
+    END IF;
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER marker_items_open
+BEFORE INSERT OR UPDATE OR DELETE ON marker_items
+FOR EACH ROW EXECUTE FUNCTION pg_temp.require_open_candidate();
+
+CREATE FUNCTION pg_temp.keep_completion_monotone() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.id IS DISTINCT FROM OLD.id OR (OLD.complete AND NOT NEW.complete)
+       OR (OLD.state = 'READY' AND NEW.state IS DISTINCT FROM 'READY') THEN
+        RAISE EXCEPTION 'fixture completion is irreversible' USING ERRCODE = '55000';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER marker_completion_monotone
+BEFORE UPDATE ON completion_marker
+FOR EACH ROW EXECUTE FUNCTION pg_temp.keep_completion_monotone();
+
+BEGIN;
+INSERT INTO completion_marker VALUES (20, 'BUILDING', false), (21, 'BUILDING', false);
+INSERT INTO marker_items VALUES (20, 'synthetic original'), (20, 'temporary item');
+UPDATE marker_items SET payload = 'synthetic retained' WHERE id = 20 AND payload = 'synthetic original';
+DELETE FROM marker_items WHERE id = 20 AND payload = 'temporary item';
+UPDATE completion_marker SET complete = true WHERE id = 20;
+COMMIT;
+
+DO $$
+BEGIN
+    BEGIN
+        INSERT INTO marker_items VALUES (20, 'additional item');
+        RAISE EXCEPTION 'late insert unexpectedly succeeded';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    BEGIN
+        UPDATE marker_items SET payload = 'different item' WHERE id = 20;
+        RAISE EXCEPTION 'late update unexpectedly succeeded';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    BEGIN
+        DELETE FROM marker_items WHERE id = 20;
+        RAISE EXCEPTION 'late delete unexpectedly succeeded';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    BEGIN
+        UPDATE completion_marker SET complete = false WHERE id = 20;
+        RAISE EXCEPTION 'completed marker reopened';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+
+    INSERT INTO marker_items VALUES (21, 'independent item');
+    IF (SELECT array_agg(payload ORDER BY payload) FROM marker_items WHERE id = 20)
+         IS DISTINCT FROM ARRAY['synthetic retained']
+       OR (SELECT phase FROM marker_phase WHERE id = 20) IS DISTINCT FROM 'SEALED'
+       OR (SELECT array_agg(payload) FROM marker_items WHERE id = 21)
+         IS DISTINCT FROM ARRAY['independent item'] THEN
+        RAISE EXCEPTION 'content reference mismatch';
+    END IF;
+END
+$$;
+
+-- Verify the versioned capability boundaries, without granting new rights.
+-- These are capability roles from migrations, not deployed login memberships.
+CREATE TEMP TABLE expected_capabilities (
+    role_name text PRIMARY KEY, read_rows boolean, insert_rows boolean,
+    change_rows boolean, ready boolean, activate boolean
+);
+INSERT INTO expected_capabilities VALUES
+ ('session_search_building_loader', true, true, false, false, false),
+ ('session_search_ready_marker', false, false, false, true, false),
+ ('session_search_activation_marker', false, false, false, false, true),
+ ('session_search_reader', false, false, false, false, false);
+DO $$
+DECLARE
+    c record;
+BEGIN
+    FOR c IN SELECT * FROM expected_capabilities LOOP
+        IF has_table_privilege(c.role_name, 'session_search.messages', 'SELECT')
+             IS DISTINCT FROM c.read_rows
+           OR has_table_privilege(c.role_name, 'session_search.messages', 'INSERT')
+             IS DISTINCT FROM c.insert_rows
+           OR has_table_privilege(c.role_name, 'session_search.messages', 'UPDATE')
+             IS DISTINCT FROM c.change_rows
+           OR has_table_privilege(c.role_name, 'session_search.generations', 'UPDATE')
+             IS DISTINCT FROM false
+           OR has_function_privilege(c.role_name,
+                'session_search.mark_generation_ready(text,text,integer,integer)', 'EXECUTE')
+             IS DISTINCT FROM c.ready
+           OR has_function_privilege(c.role_name,
+                'session_search.activate_generation(text,text)', 'EXECUTE')
+             IS DISTINCT FROM c.activate THEN
+            RAISE EXCEPTION 'capability reference mismatch: %', c.role_name;
+        END IF;
+    END LOOP;
+END
+$$;
+
 SELECT json_build_object(
     'scope', 'generic_lifecycle_representation_reference',
     'transition_cases', (SELECT count(*) FROM scenarios),
@@ -134,6 +253,10 @@ SELECT json_build_object(
     'rollback_preserves_absence', true,
     'marker_preserves_legacy_building_label', true,
     'explicit_sealed_preserves_legacy_building_label', false,
+    'closed_content_controls', 4,
+    'closed_content_unchanged', true,
+    'independent_candidate_writable', true,
+    'existing_capability_roles_checked', (SELECT count(*) FROM expected_capabilities),
     'authorization_qualified', false,
     'concurrency_qualified', false
 );

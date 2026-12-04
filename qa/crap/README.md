@@ -63,6 +63,16 @@ not validate actual digests (the separate typed projection reference does)
 or the behavior of deployed loaders. The successful harness also verifies
 that its exact anonymous data volume was retired, not just its container.
 
+The same reference exercises a generic temporary-table one-way completion
+marker and row guard. Ordinary changes before completion work; late insert,
+update, delete and reopening are rejected, with exact retained content and
+an independent writable candidate checked. The migration-derived loader,
+READY, activation and reader capability matrix is also checked without
+altering grants. This does not qualify a production seal function, actual
+login membership, privileged owner behavior or concurrent writers. In
+particular, closure authority still needs an explicit design decision.
+
+
 
 
 Reproduce with Python 3.11, Node 22, Docker:
