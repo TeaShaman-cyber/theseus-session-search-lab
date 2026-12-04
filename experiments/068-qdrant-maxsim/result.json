@@ -1,0 +1,336 @@
+{
+  "all_vectors_readback": true,
+  "checks": [
+    {
+      "generation": "g1",
+      "grouped": {
+        "groups": 5,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 10616,
+        "wall_ms": 26.784
+      },
+      "limit": 5,
+      "multivector": {
+        "groups": 5,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 273333,
+        "wall_ms": 75.955
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "g1",
+      "grouped": {
+        "groups": 20,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 42418,
+        "wall_ms": 27.736
+      },
+      "limit": 20,
+      "multivector": {
+        "groups": 20,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 301565,
+        "wall_ms": 44.466
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "g1",
+      "grouped": {
+        "groups": 50,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 106016,
+        "wall_ms": 37.796
+      },
+      "limit": 50,
+      "multivector": {
+        "groups": 50,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 358023,
+        "wall_ms": 51.294
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "g1",
+      "grouped": {
+        "groups": 56,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 118717,
+        "wall_ms": 49.32
+      },
+      "limit": 60,
+      "multivector": {
+        "groups": 56,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 369296,
+        "wall_ms": 58.242
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "g2",
+      "grouped": {
+        "groups": 5,
+        "max_error": 2.3365020807020187e-08,
+        "serialized_result_bytes": 10606,
+        "wall_ms": 40.285
+      },
+      "limit": 5,
+      "multivector": {
+        "groups": 5,
+        "max_error": 2.3365020807020187e-08,
+        "serialized_result_bytes": 273326,
+        "wall_ms": 76.494
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "g2",
+      "grouped": {
+        "groups": 20,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 42407,
+        "wall_ms": 38.264
+      },
+      "limit": 20,
+      "multivector": {
+        "groups": 20,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 301554,
+        "wall_ms": 53.714
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "g2",
+      "grouped": {
+        "groups": 50,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 106004,
+        "wall_ms": 78.483
+      },
+      "limit": 50,
+      "multivector": {
+        "groups": 50,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 358011,
+        "wall_ms": 99.269
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "g2",
+      "grouped": {
+        "groups": 56,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 118720,
+        "wall_ms": 42.35
+      },
+      "limit": 60,
+      "multivector": {
+        "groups": 56,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 369299,
+        "wall_ms": 54.618
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "g1",
+      "grouped": {
+        "groups": 5,
+        "max_error": 1.0728836041806744e-08,
+        "serialized_result_bytes": 10600,
+        "wall_ms": 40.528
+      },
+      "limit": 5,
+      "multivector": {
+        "groups": 5,
+        "max_error": 1.0728836041806744e-08,
+        "serialized_result_bytes": 9410,
+        "wall_ms": 33.222
+      },
+      "query_sign": -1.0
+    },
+    {
+      "generation": "g1",
+      "grouped": {
+        "groups": 20,
+        "max_error": 1.4305114759416426e-08,
+        "serialized_result_bytes": 42415,
+        "wall_ms": 32.153
+      },
+      "limit": 20,
+      "multivector": {
+        "groups": 20,
+        "max_error": 1.4305114759416426e-08,
+        "serialized_result_bytes": 37655,
+        "wall_ms": 52.097
+      },
+      "query_sign": -1.0
+    },
+    {
+      "generation": "g1",
+      "grouped": {
+        "groups": 50,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 106043,
+        "wall_ms": 64.096
+      },
+      "limit": 50,
+      "multivector": {
+        "groups": 50,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 94143,
+        "wall_ms": 35.692
+      },
+      "query_sign": -1.0
+    },
+    {
+      "generation": "g1",
+      "grouped": {
+        "groups": 56,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 118781,
+        "wall_ms": 68.694
+      },
+      "limit": 60,
+      "multivector": {
+        "groups": 56,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 369353,
+        "wall_ms": 67.955
+      },
+      "query_sign": -1.0
+    },
+    {
+      "generation": "g2",
+      "grouped": {
+        "groups": 5,
+        "max_error": 1.1920928966180355e-08,
+        "serialized_result_bytes": 10612,
+        "wall_ms": 29.814
+      },
+      "limit": 5,
+      "multivector": {
+        "groups": 5,
+        "max_error": 1.1920928966180355e-08,
+        "serialized_result_bytes": 9422,
+        "wall_ms": 40.47
+      },
+      "query_sign": -1.0
+    },
+    {
+      "generation": "g2",
+      "grouped": {
+        "groups": 20,
+        "max_error": 1.4305114759416426e-08,
+        "serialized_result_bytes": 42429,
+        "wall_ms": 30.922
+      },
+      "limit": 20,
+      "multivector": {
+        "groups": 20,
+        "max_error": 1.4305114759416426e-08,
+        "serialized_result_bytes": 37669,
+        "wall_ms": 32.933
+      },
+      "query_sign": -1.0
+    },
+    {
+      "generation": "g2",
+      "grouped": {
+        "groups": 50,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 106056,
+        "wall_ms": 46.038
+      },
+      "limit": 50,
+      "multivector": {
+        "groups": 50,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 94154,
+        "wall_ms": 31.942
+      },
+      "query_sign": -1.0
+    },
+    {
+      "generation": "g2",
+      "grouped": {
+        "groups": 56,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 118784,
+        "wall_ms": 47.73
+      },
+      "limit": 60,
+      "multivector": {
+        "groups": 56,
+        "max_error": 2.8610229518832853e-08,
+        "serialized_result_bytes": 369356,
+        "wall_ms": 53.278
+      },
+      "query_sign": -1.0
+    },
+    {
+      "generation": "ties",
+      "grouped": {
+        "groups": 2,
+        "max_error": 1.4901161138336505e-09,
+        "serialized_result_bytes": 4242,
+        "wall_ms": 38.249
+      },
+      "limit": 2,
+      "multivector": {
+        "groups": 2,
+        "max_error": 1.4901161138336505e-09,
+        "serialized_result_bytes": 3766,
+        "wall_ms": 31.452
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "ties",
+      "grouped": {
+        "groups": 4,
+        "max_error": 1.4901161138336505e-09,
+        "serialized_result_bytes": 8472,
+        "wall_ms": 39.881
+      },
+      "limit": 5,
+      "multivector": {
+        "groups": 4,
+        "max_error": 1.4901161138336505e-09,
+        "serialized_result_bytes": 7520,
+        "wall_ms": 48.692
+      },
+      "query_sign": 1.0
+    },
+    {
+      "generation": "absent",
+      "grouped": {
+        "groups": 0,
+        "max_error": 0,
+        "serialized_result_bytes": 13,
+        "wall_ms": 70.988
+      },
+      "limit": 5,
+      "multivector": {
+        "groups": 0,
+        "max_error": 0,
+        "serialized_result_bytes": 13,
+        "wall_ms": 31.578
+      },
+      "query_sign": 1.0
+    }
+  ],
+  "collection_inventory_restored": true,
+  "document_points": 63,
+  "hnsw_m": 0,
+  "qualification": "Synthetic 067 fixture, 232 windows vs63 multivector points across all test memberships. Exact scalar maxima/score-sequence and selected matrix FP32 digest parity; no stable cutoff tie order. Initial literal Python float comparison failed after JSON round trip; canonical FP32 comparison passed. Serialized compact JSON result size, not actual HTTP bytes. Timings single paired measurements on tiny fixture, not SLA. No independent fresh vs incremental mutation execution in this probe; shared generation membership preseeded. No private inputs, production migration or deployment.",
+  "scope": "synthetic native MaxSim vs grouped exact; no production adapter",
+  "source_commit": "edd61f01e4cf596045bea1bfefc859a882c91d3d",
+  "status": "PASS",
+  "window_points": 232
+}
