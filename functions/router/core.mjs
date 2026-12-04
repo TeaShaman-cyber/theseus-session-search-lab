@@ -578,7 +578,48 @@ export function mergeGroupedShardOutcomes(selected, outcomes, limit) {
   };
 }
 
-function listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn) {
+function semanticEnabled(semanticFn, feedbackFn) {
+  return typeof semanticFn === 'function' && typeof feedbackFn === 'function';
+}
+
+function validateSemanticInput(input) {
+  const allowed = new Set(['query', 'search_mode', 'limit']);
+  if (Object.keys(input).some(key => !allowed.has(key))) throw new Error('SEMANTIC_FILTER_UNSUPPORTED');
+  const query = typeof input.query === 'string' ? input.query.trim() : '';
+  if (!query || query.length > 512) throw new Error('QUERY_OUT_OF_BOUNDS');
+  const limit = input.limit ?? 8;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw new Error('LIMIT_OUT_OF_BOUNDS');
+  return { query, limit };
+}
+
+function validateSemanticResult(value, limit) {
+  if (!value || value.search_mode !== 'semantic' || value.feedback_required !== true
+      || typeof value.request_ref !== 'string' || !FEEDBACK_REF.test(value.request_ref)
+      || value.coverage !== 'COMPLETE_PROJECTION' || value.currentness !== 'UNKNOWN_WITHOUT_SOURCE_WATERMARK'
+      || value.verification_level !== 'projection_consistency' || value.evidence_status !== 'UNADJUDICATED'
+      || !Array.isArray(value.groups) || !Number.isInteger(value.candidate_count)
+      || value.candidate_count < value.groups.length || value.candidate_count > limit
+      || value.output_truncated !== (value.groups.length < value.candidate_count)) {
+    throw new Error('SEMANTIC_RESULT_INVALID');
+  }
+  const status = value.groups.length ? 'FOUND' : (value.output_truncated ? 'TRUNCATED' : 'NO_SIGNAL');
+  if (value.status !== status) throw new Error('SEMANTIC_RESULT_INVALID');
+  return value;
+}
+
+async function invokeSemantic(input, semanticFn, feedbackFn) {
+  if (!semanticEnabled(semanticFn, feedbackFn)) throw new Error('SEMANTIC_NOT_AVAILABLE');
+  const args = validateSemanticInput(input);
+  let value;
+  try {
+    value = await semanticFn(args);
+  } catch {
+    throw new Error('SEMANTIC_BACKEND_UNAVAILABLE');
+  }
+  return validateSemanticResult(value, args.limit);
+}
+
+function listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn) {
   const tools = [{
     name: 'session_search',
     description: 'Search federated Session Search shards. Exact duplicate text is returned once with every historical occurrence/provenance attached; PARTIAL remains explicit. If results are insufficient and a language mismatch is plausible, optionally try a separate translated-query search; keep original results and ranks. After comparing outcomes, optionally record honest session_feedback when available (use unknown if unresolved).',
@@ -598,6 +639,10 @@ function listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn) {
       },
     },
   }];
+  if (semanticEnabled(semanticFn, feedbackFn)) {
+    tools[0].inputSchema.properties.search_mode.enum.push('semantic');
+    tools[0].description += ' Opt-in semantic pilot: query and limit 1–20 only; no provider, scope, session or time filters. Coverage is limited to the semantic projection, not all federated history. After every successful semantic request, including NO_SIGNAL or TRUNCATED, submit session_feedback using its request_ref as baseline_request_ref, operator semantic_pilot_assessment/v1, outcome unknown, no result_request_ref, categorical failure_class and notes usefulness: useful, usefulness: unhelpful, or usefulness: unknown. Never invent a comparison.';
+  }
   if (typeof coverageFn === 'function') {
     tools.push({
       name: 'session_coverage',
@@ -699,7 +744,7 @@ async function invokeMcpTool(id, execute) {
   }
 }
 
-function callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn) {
+function callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn) {
   const toolName = request?.params?.name;
   if (toolName === 'session_coverage' && typeof coverageFn === 'function') {
     return invokeMcpTool(id, () => coverageFn(validateCoverageInput(request.params.arguments ?? {})));
@@ -714,12 +759,14 @@ function callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn
     return invokeMcpTool(id, () => feedbackReadFn(validateFeedbackReadInput(request.params.arguments ?? {})));
   }
   if (toolName === 'session_search') {
-    return invokeMcpTool(id, () => searchFn(validateSearchInput(request.params.arguments ?? {})));
+    const input = request.params.arguments ?? {};
+    if (input.search_mode === 'semantic') return invokeMcpTool(id, () => invokeSemantic(input, semanticFn, feedbackFn));
+    return invokeMcpTool(id, () => searchFn(validateSearchInput(input)));
   }
   return { jsonrpc: '2.0', id, error: { code: -32602, message: 'unknown tool' } };
 }
 
-export async function handleMcpRequest(request, searchFn, feedbackFn = null, browseFn = null, feedbackReadFn = null, coverageFn = null) {
+export async function handleMcpRequest(request, searchFn, feedbackFn = null, browseFn = null, feedbackReadFn = null, coverageFn = null, semanticFn = null) {
   const id = request?.id ?? null;
   const method = request?.method;
 
@@ -737,10 +784,10 @@ export async function handleMcpRequest(request, searchFn, feedbackFn = null, bro
   if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };
   if (method === 'notifications/initialized') return null;
   if (method === 'tools/list') {
-    return { jsonrpc: '2.0', id, result: { tools: listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn) } };
+    return { jsonrpc: '2.0', id, result: { tools: listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn) } };
   }
   if (method === 'tools/call') {
-    return callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn);
+    return callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn);
   }
   return { jsonrpc: '2.0', id, error: { code: -32601, message: 'method not found' } };
 }

@@ -40,6 +40,8 @@ export function makeRouterHandler({
   feedbackReader = null,
   resultShape = 'grouped_v1',
   groupedCanaryEnabled = false,
+  semanticSearch = null,
+  semanticTimeoutMs = 30000,
 }) {
   if (typeof authToken !== 'string' || authToken.length === 0) {
     throw new Error('HTTP_AUTH_TOKEN_MISSING');
@@ -61,6 +63,34 @@ export function makeRouterHandler({
   }
   if (typeof groupedCanaryEnabled !== 'boolean') {
     throw new Error('GROUPED_CANARY_FLAG_INVALID');
+  }
+
+  if (semanticSearch !== null && typeof semanticSearch !== 'function') {
+    throw new Error('SEMANTIC_CALLBACK_INVALID');
+  }
+  if (!Number.isFinite(semanticTimeoutMs) || semanticTimeoutMs <= 0 || semanticTimeoutMs > 120000) {
+    throw new Error('SEMANTIC_TIMEOUT_INVALID');
+  }
+
+  async function dispatchSemantic(input, requestRef) {
+    const controller = new AbortController();
+    let timer;
+    try {
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error('SEMANTIC_TIMEOUT'));
+        }, semanticTimeoutMs);
+      });
+      const result = await Promise.race([
+        Promise.resolve().then(() => semanticSearch(input, { requestRef, signal: controller.signal })),
+        timeout,
+      ]);
+      if (result?.request_ref !== requestRef) throw new Error('SEMANTIC_CORRELATION_MISMATCH');
+      return result;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function dispatchSelected(
@@ -378,6 +408,7 @@ export function makeRouterHandler({
             }),
             feedbackReader,
             (input) => observedCoverage(input, observation.requestRef),
+            semanticSearch === null ? null : (input) => dispatchSemantic(input, observation.requestRef),
           );
           if (result === null) return new Response(null, { status: 202 });
           const toolName = message?.method === 'tools/call' ? message?.params?.name : null;
@@ -406,6 +437,7 @@ export function makeRouterHandler({
           }
           if (result?.result?.isError === false &&
               toolName === 'session_search' &&
+              toolResult?.search_mode !== 'semantic' &&
               ['FOUND', 'NO_SIGNAL', 'PARTIAL'].includes(toolResult?.status)) {
             const queriedShardsCount = toolResult.queried_shards?.length ?? 0;
             const unavailableShardsCount = toolResult.unavailable_shards?.length ?? 0;

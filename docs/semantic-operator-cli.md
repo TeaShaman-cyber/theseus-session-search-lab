@@ -109,6 +109,30 @@ unknown. Experiment073 uses real pinned offline USER2 with an in-memory
 provider and independent rank/window reference. No live backend or consumer
 activation, CLI or mandatory feedback enforcement is introduced here.
 
+## MCP integration candidate (#500)
+
+The existing `session_search` identity can advertise `semantic` only if an
+explicit semantic callback and feedback writer are configured. The ordinary
+strict default, recall/auto modes and existing tools stay unchanged. The
+first semantic candidate accepts only a query (up to 512 JS code units) and
+limit 1–20; provider, scope, session, time and other controls are explicitly
+rejected, not silently broadened. No lexical fallback follows a failed
+semantic request. Semantic coverage is projection-relative, not federation-
+wide; this candidate does not qualify source scope or browse compatibility.
+
+The authenticated `/mcp` handler supplies its own request reference to the
+callback and requires exact correlation in the response. A separate bounded
+wait (30 seconds provisional default, configurable at construction) aborts
+its signal on timeout without retry; abort is not proof of backend cancellation.
+The dispatcher checks terminal metadata, candidate/group counts and feedback
+flag, not independent global rank or complete evidence integrity. It tells
+agents to submit the existing single-use feedback protocol after each returned
+semantic result. Semantic callbacks are not wired into deployed router
+configuration, and no new endpoint or permissions are introduced. A real
+transport to the Python operator, authorized READY source scope, durable
+eligible-request roster, real feedback readback and host acceptance remain
+necessary before advertising semantic mode in production.
+
 ## Configuration
 
 Trusted operator/runtime configuration is supplied through environment
