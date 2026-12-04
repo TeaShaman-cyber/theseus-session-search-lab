@@ -91,6 +91,43 @@ router auth/catalog settings. A green CI test does NOT mean the App write tool
 is live. Require a real App tool listing and successful feedback write/readback
 before claiming it.
 
+## Semantic pilot single-use assessment (source candidate, #500)
+
+Reuse the v0 writer and append-only store. Every completed opt-in semantic
+request requires one truthful agent assessment, including unhelpful and
+unknown outcomes. A continuation page of the same captured retrieval is not
+a separate request. A failed operation without a request reference is an
+operational failure, not a fabricated assessment.
+
+For this single-use assessment only, use the existing fields as follows:
+
+| Field | Value |
+| --- | --- |
+| `baseline_request_ref` | Actual semantic request reference being assessed |
+| `result_request_ref` | Omit (no invented comparison) |
+| `operator` | `{ "name": "semantic_pilot_assessment", "version": "v1" }` |
+| `outcome` | `unknown` (comparative improvement was not established) |
+| `failure_class` | `none`, `low_relevance`, `incomplete_coverage`, `no_signal`, `latency`, `other`, or `unknown` |
+| `notes` | Exactly `usefulness: useful`, `usefulness: unhelpful`, or `usefulness: unknown` |
+
+The reserved operator is validated by both JS and Python; arbitrary notes
+and invented comparative outcomes are refused. No schema migration, free
+text, new feedback store, or automatic ranking change is needed. The v0
+reference hash and exact-replay behavior remain unchanged. Single-use
+assessments are explicitly ineligible for comparative pattern aggregation.
+
+`semantic_pilot_feedback.audit_completion` accepts a separately established
+unique eligible semantic request roster and verified feedback records from
+the intended store. It reports distinct assessed and missing requests,
+conflicting assessments, exact duplicate records, outside-roster records,
+and unambiguous usefulness/failure counts. Conflicts count as submitted but
+not unambiguous; empty denominator yields null. It returns aggregates only.
+This function cannot establish live cohort completeness or actual delivery.
+Pilot activation still requires a durable, privacy-preserving request roster,
+real feedback writer/readback correlation, measured overhead, consumer skill
+and serving-path verification. Do not equate feedback with ground truth.
+This source candidate is not yet a production or installed-skill claim.
+
 ## Historical router and Arcade activation acceptance — 2026-11-08
 
 Native Neon deployed the source from exact main commit e9c5b23 to the
