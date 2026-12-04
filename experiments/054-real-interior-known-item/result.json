@@ -1,0 +1,1023 @@
+{
+  "exclusions": {},
+  "experiment_source_commit": "3018567d1249de072f5b34853f32988cfeae6708",
+  "lock_released": true,
+  "long_sources": 14,
+  "metrics": {
+    "1024_64": {
+      "all:bytes16384": {
+        "bytes": 370068,
+        "cases": 28,
+        "groups": 143,
+        "hits": 20
+      },
+      "all:bytes65536": {
+        "bytes": 775848,
+        "cases": 28,
+        "groups": 280,
+        "hits": 22
+      },
+      "all:k1": {
+        "bytes": 123009,
+        "cases": 28,
+        "groups": 28,
+        "guaranteed": 11,
+        "hits": 11
+      },
+      "all:k10": {
+        "bytes": 775848,
+        "cases": 28,
+        "groups": 280,
+        "guaranteed": 22,
+        "hits": 22
+      },
+      "all:k5": {
+        "bytes": 439001,
+        "cases": 28,
+        "groups": 140,
+        "guaranteed": 21,
+        "hits": 21
+      },
+      "all:tie": {
+        "cases": 28,
+        "targets_tied": 0
+      },
+      "encoding": {
+        "cpu_s": 23.136,
+        "logical_tokens": 22601,
+        "logical_vectors": 72,
+        "tokens": 22601,
+        "vectors": 72,
+        "wall_s": 14.08
+      },
+      "head:bytes16384": {
+        "bytes": 177280,
+        "cases": 14,
+        "groups": 64,
+        "hits": 9
+      },
+      "head:bytes65536": {
+        "bytes": 407479,
+        "cases": 14,
+        "groups": 140,
+        "hits": 11
+      },
+      "head:k1": {
+        "bytes": 78422,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 4,
+        "hits": 4
+      },
+      "head:k10": {
+        "bytes": 407479,
+        "cases": 14,
+        "groups": 140,
+        "guaranteed": 11,
+        "hits": 11
+      },
+      "head:k5": {
+        "bytes": 223864,
+        "cases": 14,
+        "groups": 70,
+        "guaranteed": 10,
+        "hits": 10
+      },
+      "head:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "omitted:bytes16384": {
+        "bytes": 192788,
+        "cases": 14,
+        "groups": 79,
+        "hits": 11
+      },
+      "omitted:bytes65536": {
+        "bytes": 368369,
+        "cases": 14,
+        "groups": 140,
+        "hits": 11
+      },
+      "omitted:k1": {
+        "bytes": 44587,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 7,
+        "hits": 7
+      },
+      "omitted:k10": {
+        "bytes": 368369,
+        "cases": 14,
+        "groups": 140,
+        "guaranteed": 11,
+        "hits": 11
+      },
+      "omitted:k5": {
+        "bytes": 215137,
+        "cases": 14,
+        "groups": 70,
+        "guaranteed": 11,
+        "hits": 11
+      },
+      "omitted:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "whole_source_span": {
+        "head": 14,
+        "omitted": 14
+      }
+    },
+    "256_32": {
+      "all:bytes16384": {
+        "bytes": 377456,
+        "cases": 28,
+        "groups": 92,
+        "hits": 21
+      },
+      "all:bytes65536": {
+        "bytes": 1085088,
+        "cases": 28,
+        "groups": 280,
+        "hits": 27
+      },
+      "all:k1": {
+        "bytes": 147369,
+        "cases": 28,
+        "groups": 28,
+        "guaranteed": 20,
+        "hits": 20
+      },
+      "all:k10": {
+        "bytes": 1085088,
+        "cases": 28,
+        "groups": 280,
+        "guaranteed": 27,
+        "hits": 27
+      },
+      "all:k5": {
+        "bytes": 598008,
+        "cases": 28,
+        "groups": 140,
+        "guaranteed": 23,
+        "hits": 23
+      },
+      "all:tie": {
+        "cases": 28,
+        "targets_tied": 0
+      },
+      "encoding": {
+        "cpu_s": 21.694,
+        "logical_tokens": 24944,
+        "logical_vectors": 137,
+        "tokens": 24944,
+        "vectors": 137,
+        "wall_s": 14.745
+      },
+      "head:bytes16384": {
+        "bytes": 190900,
+        "cases": 14,
+        "groups": 42,
+        "hits": 10
+      },
+      "head:bytes65536": {
+        "bytes": 573424,
+        "cases": 14,
+        "groups": 140,
+        "hits": 14
+      },
+      "head:k1": {
+        "bytes": 78982,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 10,
+        "hits": 10
+      },
+      "head:k10": {
+        "bytes": 573424,
+        "cases": 14,
+        "groups": 140,
+        "guaranteed": 14,
+        "hits": 14
+      },
+      "head:k5": {
+        "bytes": 316908,
+        "cases": 14,
+        "groups": 70,
+        "guaranteed": 11,
+        "hits": 11
+      },
+      "head:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "omitted:bytes16384": {
+        "bytes": 186556,
+        "cases": 14,
+        "groups": 50,
+        "hits": 11
+      },
+      "omitted:bytes65536": {
+        "bytes": 511664,
+        "cases": 14,
+        "groups": 140,
+        "hits": 13
+      },
+      "omitted:k1": {
+        "bytes": 68387,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 10,
+        "hits": 10
+      },
+      "omitted:k10": {
+        "bytes": 511664,
+        "cases": 14,
+        "groups": 140,
+        "guaranteed": 13,
+        "hits": 13
+      },
+      "omitted:k5": {
+        "bytes": 281100,
+        "cases": 14,
+        "groups": 70,
+        "guaranteed": 12,
+        "hits": 12
+      },
+      "omitted:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "whole_source_span": {
+        "head": 14,
+        "omitted": 14
+      }
+    },
+    "512_32": {
+      "all:bytes16384": {
+        "bytes": 374619,
+        "cases": 28,
+        "groups": 121,
+        "hits": 21
+      },
+      "all:bytes65536": {
+        "bytes": 889173,
+        "cases": 28,
+        "groups": 280,
+        "hits": 25
+      },
+      "all:k1": {
+        "bytes": 143568,
+        "cases": 28,
+        "groups": 28,
+        "guaranteed": 17,
+        "hits": 17
+      },
+      "all:k10": {
+        "bytes": 889173,
+        "cases": 28,
+        "groups": 280,
+        "guaranteed": 25,
+        "hits": 25
+      },
+      "all:k5": {
+        "bytes": 513155,
+        "cases": 28,
+        "groups": 140,
+        "guaranteed": 23,
+        "hits": 23
+      },
+      "all:tie": {
+        "cases": 28,
+        "targets_tied": 0
+      },
+      "encoding": {
+        "cpu_s": 19.473,
+        "logical_tokens": 23033,
+        "logical_vectors": 88,
+        "tokens": 23033,
+        "vectors": 88,
+        "wall_s": 14.227
+      },
+      "head:bytes16384": {
+        "bytes": 192745,
+        "cases": 14,
+        "groups": 54,
+        "hits": 9
+      },
+      "head:bytes65536": {
+        "bytes": 461102,
+        "cases": 14,
+        "groups": 140,
+        "hits": 12
+      },
+      "head:k1": {
+        "bytes": 82814,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 8,
+        "hits": 8
+      },
+      "head:k10": {
+        "bytes": 461102,
+        "cases": 14,
+        "groups": 140,
+        "guaranteed": 12,
+        "hits": 12
+      },
+      "head:k5": {
+        "bytes": 267671,
+        "cases": 14,
+        "groups": 70,
+        "guaranteed": 10,
+        "hits": 10
+      },
+      "head:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "omitted:bytes16384": {
+        "bytes": 181874,
+        "cases": 14,
+        "groups": 67,
+        "hits": 12
+      },
+      "omitted:bytes65536": {
+        "bytes": 428071,
+        "cases": 14,
+        "groups": 140,
+        "hits": 13
+      },
+      "omitted:k1": {
+        "bytes": 60754,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 9,
+        "hits": 9
+      },
+      "omitted:k10": {
+        "bytes": 428071,
+        "cases": 14,
+        "groups": 140,
+        "guaranteed": 13,
+        "hits": 13
+      },
+      "omitted:k5": {
+        "bytes": 245484,
+        "cases": 14,
+        "groups": 70,
+        "guaranteed": 13,
+        "hits": 13
+      },
+      "omitted:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "whole_source_span": {
+        "head": 14,
+        "omitted": 14
+      }
+    },
+    "bm25_and": {
+      "all:bytes16384": {
+        "bytes": 106878,
+        "cases": 28,
+        "groups": 19,
+        "hits": 19
+      },
+      "all:bytes65536": {
+        "bytes": 106878,
+        "cases": 28,
+        "groups": 19,
+        "hits": 19
+      },
+      "all:k1": {
+        "bytes": 106878,
+        "cases": 28,
+        "groups": 19,
+        "guaranteed": 19,
+        "hits": 19
+      },
+      "all:k10": {
+        "bytes": 106878,
+        "cases": 28,
+        "groups": 19,
+        "guaranteed": 19,
+        "hits": 19
+      },
+      "all:k5": {
+        "bytes": 106878,
+        "cases": 28,
+        "groups": 19,
+        "guaranteed": 19,
+        "hits": 19
+      },
+      "all:tie": {
+        "cases": 28,
+        "targets_tied": 0
+      },
+      "encoding": null,
+      "head:bytes16384": {
+        "bytes": 38465,
+        "cases": 14,
+        "groups": 7,
+        "hits": 7
+      },
+      "head:bytes65536": {
+        "bytes": 38465,
+        "cases": 14,
+        "groups": 7,
+        "hits": 7
+      },
+      "head:k1": {
+        "bytes": 38465,
+        "cases": 14,
+        "groups": 7,
+        "guaranteed": 7,
+        "hits": 7
+      },
+      "head:k10": {
+        "bytes": 38465,
+        "cases": 14,
+        "groups": 7,
+        "guaranteed": 7,
+        "hits": 7
+      },
+      "head:k5": {
+        "bytes": 38465,
+        "cases": 14,
+        "groups": 7,
+        "guaranteed": 7,
+        "hits": 7
+      },
+      "head:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "omitted:bytes16384": {
+        "bytes": 68413,
+        "cases": 14,
+        "groups": 12,
+        "hits": 12
+      },
+      "omitted:bytes65536": {
+        "bytes": 68413,
+        "cases": 14,
+        "groups": 12,
+        "hits": 12
+      },
+      "omitted:k1": {
+        "bytes": 68413,
+        "cases": 14,
+        "groups": 12,
+        "guaranteed": 12,
+        "hits": 12
+      },
+      "omitted:k10": {
+        "bytes": 68413,
+        "cases": 14,
+        "groups": 12,
+        "guaranteed": 12,
+        "hits": 12
+      },
+      "omitted:k5": {
+        "bytes": 68413,
+        "cases": 14,
+        "groups": 12,
+        "guaranteed": 12,
+        "hits": 12
+      },
+      "omitted:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "whole_source_span": null
+    },
+    "bm25_or": {
+      "all:bytes16384": {
+        "bytes": 382417,
+        "cases": 28,
+        "groups": 100,
+        "hits": 28
+      },
+      "all:bytes65536": {
+        "bytes": 1034908,
+        "cases": 28,
+        "groups": 264,
+        "hits": 28
+      },
+      "all:k1": {
+        "bytes": 164630,
+        "cases": 28,
+        "groups": 28,
+        "guaranteed": 28,
+        "hits": 28
+      },
+      "all:k10": {
+        "bytes": 1034908,
+        "cases": 28,
+        "groups": 264,
+        "guaranteed": 28,
+        "hits": 28
+      },
+      "all:k5": {
+        "bytes": 586216,
+        "cases": 28,
+        "groups": 138,
+        "guaranteed": 28,
+        "hits": 28
+      },
+      "all:tie": {
+        "cases": 28,
+        "targets_tied": 0
+      },
+      "encoding": null,
+      "head:bytes16384": {
+        "bytes": 194199,
+        "cases": 14,
+        "groups": 49,
+        "hits": 14
+      },
+      "head:bytes65536": {
+        "bytes": 549577,
+        "cases": 14,
+        "groups": 140,
+        "hits": 14
+      },
+      "head:k1": {
+        "bytes": 82315,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 14,
+        "hits": 14
+      },
+      "head:k10": {
+        "bytes": 549577,
+        "cases": 14,
+        "groups": 140,
+        "guaranteed": 14,
+        "hits": 14
+      },
+      "head:k5": {
+        "bytes": 309915,
+        "cases": 14,
+        "groups": 70,
+        "guaranteed": 14,
+        "hits": 14
+      },
+      "head:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "omitted:bytes16384": {
+        "bytes": 188218,
+        "cases": 14,
+        "groups": 51,
+        "hits": 14
+      },
+      "omitted:bytes65536": {
+        "bytes": 485331,
+        "cases": 14,
+        "groups": 124,
+        "hits": 14
+      },
+      "omitted:k1": {
+        "bytes": 82315,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 14,
+        "hits": 14
+      },
+      "omitted:k10": {
+        "bytes": 485331,
+        "cases": 14,
+        "groups": 124,
+        "guaranteed": 14,
+        "hits": 14
+      },
+      "omitted:k5": {
+        "bytes": 276301,
+        "cases": 14,
+        "groups": 68,
+        "guaranteed": 14,
+        "hits": 14
+      },
+      "omitted:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "whole_source_span": null
+    },
+    "head512": {
+      "all:bytes16384": {
+        "bytes": 374533,
+        "cases": 28,
+        "groups": 172,
+        "hits": 18
+      },
+      "all:bytes65536": {
+        "bytes": 666832,
+        "cases": 28,
+        "groups": 280,
+        "hits": 19
+      },
+      "all:k1": {
+        "bytes": 107109,
+        "cases": 28,
+        "groups": 28,
+        "guaranteed": 12,
+        "hits": 12
+      },
+      "all:k10": {
+        "bytes": 666832,
+        "cases": 28,
+        "groups": 280,
+        "guaranteed": 19,
+        "hits": 19
+      },
+      "all:k5": {
+        "bytes": 349016,
+        "cases": 28,
+        "groups": 140,
+        "guaranteed": 17,
+        "hits": 17
+      },
+      "all:tie": {
+        "cases": 28,
+        "targets_tied": 0
+      },
+      "encoding": {
+        "cpu_s": 16.848,
+        "logical_tokens": 15308,
+        "logical_vectors": 66,
+        "tokens": 15308,
+        "vectors": 66,
+        "wall_s": 11.593
+      },
+      "head:bytes16384": {
+        "bytes": 188556,
+        "cases": 14,
+        "groups": 76,
+        "hits": 10
+      },
+      "head:bytes65536": {
+        "bytes": 370740,
+        "cases": 14,
+        "groups": 140,
+        "hits": 10
+      },
+      "head:k1": {
+        "bytes": 56799,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 6,
+        "hits": 6
+      },
+      "head:k10": {
+        "bytes": 370740,
+        "cases": 14,
+        "groups": 140,
+        "guaranteed": 10,
+        "hits": 10
+      },
+      "head:k5": {
+        "bytes": 192768,
+        "cases": 14,
+        "groups": 70,
+        "guaranteed": 10,
+        "hits": 10
+      },
+      "head:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "omitted:bytes16384": {
+        "bytes": 185977,
+        "cases": 14,
+        "groups": 96,
+        "hits": 8
+      },
+      "omitted:bytes65536": {
+        "bytes": 296092,
+        "cases": 14,
+        "groups": 140,
+        "hits": 9
+      },
+      "omitted:k1": {
+        "bytes": 50310,
+        "cases": 14,
+        "groups": 14,
+        "guaranteed": 6,
+        "hits": 6
+      },
+      "omitted:k10": {
+        "bytes": 296092,
+        "cases": 14,
+        "groups": 140,
+        "guaranteed": 9,
+        "hits": 9
+      },
+      "omitted:k5": {
+        "bytes": 156248,
+        "cases": 14,
+        "groups": 70,
+        "guaranteed": 7,
+        "hits": 7
+      },
+      "omitted:tie": {
+        "cases": 14,
+        "targets_tied": 0
+      },
+      "whole_source_span": {
+        "head": 14,
+        "omitted": 0
+      }
+    }
+  },
+  "paired_vs_head512": {
+    "1024_64": {
+      "head:bytes16384": {
+        "gain": 1,
+        "loss": 2,
+        "tie": 11
+      },
+      "head:bytes65536": {
+        "gain": 2,
+        "loss": 1,
+        "tie": 11
+      },
+      "head:k1": {
+        "gain": 1,
+        "loss": 3,
+        "tie": 10
+      },
+      "head:k10": {
+        "gain": 2,
+        "loss": 1,
+        "tie": 11
+      },
+      "head:k5": {
+        "gain": 1,
+        "loss": 1,
+        "tie": 12
+      },
+      "omitted:bytes16384": {
+        "gain": 3,
+        "tie": 11
+      },
+      "omitted:bytes65536": {
+        "gain": 2,
+        "tie": 12
+      },
+      "omitted:k1": {
+        "gain": 1,
+        "tie": 13
+      },
+      "omitted:k10": {
+        "gain": 2,
+        "tie": 12
+      },
+      "omitted:k5": {
+        "gain": 4,
+        "tie": 10
+      }
+    },
+    "256_32": {
+      "head:bytes16384": {
+        "gain": 1,
+        "loss": 1,
+        "tie": 12
+      },
+      "head:bytes65536": {
+        "gain": 4,
+        "tie": 10
+      },
+      "head:k1": {
+        "gain": 4,
+        "tie": 10
+      },
+      "head:k10": {
+        "gain": 4,
+        "tie": 10
+      },
+      "head:k5": {
+        "gain": 2,
+        "loss": 1,
+        "tie": 11
+      },
+      "omitted:bytes16384": {
+        "gain": 3,
+        "tie": 11
+      },
+      "omitted:bytes65536": {
+        "gain": 4,
+        "tie": 10
+      },
+      "omitted:k1": {
+        "gain": 4,
+        "tie": 10
+      },
+      "omitted:k10": {
+        "gain": 4,
+        "tie": 10
+      },
+      "omitted:k5": {
+        "gain": 5,
+        "tie": 9
+      }
+    },
+    "512_32": {
+      "head:bytes16384": {
+        "loss": 1,
+        "tie": 13
+      },
+      "head:bytes65536": {
+        "gain": 2,
+        "tie": 12
+      },
+      "head:k1": {
+        "gain": 2,
+        "tie": 12
+      },
+      "head:k10": {
+        "gain": 2,
+        "tie": 12
+      },
+      "head:k5": {
+        "tie": 14
+      },
+      "omitted:bytes16384": {
+        "gain": 4,
+        "tie": 10
+      },
+      "omitted:bytes65536": {
+        "gain": 4,
+        "tie": 10
+      },
+      "omitted:k1": {
+        "gain": 4,
+        "loss": 1,
+        "tie": 9
+      },
+      "omitted:k10": {
+        "gain": 4,
+        "tie": 10
+      },
+      "omitted:k5": {
+        "gain": 6,
+        "tie": 8
+      }
+    },
+    "bm25_and": {
+      "head:bytes16384": {
+        "loss": 3,
+        "tie": 11
+      },
+      "head:bytes65536": {
+        "loss": 3,
+        "tie": 11
+      },
+      "head:k1": {
+        "gain": 3,
+        "loss": 2,
+        "tie": 9
+      },
+      "head:k10": {
+        "loss": 3,
+        "tie": 11
+      },
+      "head:k5": {
+        "loss": 3,
+        "tie": 11
+      },
+      "omitted:bytes16384": {
+        "gain": 5,
+        "loss": 1,
+        "tie": 8
+      },
+      "omitted:bytes65536": {
+        "gain": 4,
+        "loss": 1,
+        "tie": 9
+      },
+      "omitted:k1": {
+        "gain": 7,
+        "loss": 1,
+        "tie": 6
+      },
+      "omitted:k10": {
+        "gain": 4,
+        "loss": 1,
+        "tie": 9
+      },
+      "omitted:k5": {
+        "gain": 6,
+        "loss": 1,
+        "tie": 7
+      }
+    },
+    "bm25_or": {
+      "head:bytes16384": {
+        "gain": 4,
+        "tie": 10
+      },
+      "head:bytes65536": {
+        "gain": 4,
+        "tie": 10
+      },
+      "head:k1": {
+        "gain": 8,
+        "tie": 6
+      },
+      "head:k10": {
+        "gain": 4,
+        "tie": 10
+      },
+      "head:k5": {
+        "gain": 4,
+        "tie": 10
+      },
+      "omitted:bytes16384": {
+        "gain": 6,
+        "tie": 8
+      },
+      "omitted:bytes65536": {
+        "gain": 5,
+        "tie": 9
+      },
+      "omitted:k1": {
+        "gain": 8,
+        "tie": 6
+      },
+      "omitted:k10": {
+        "gain": 5,
+        "tie": 9
+      },
+      "omitted:k5": {
+        "gain": 7,
+        "tie": 7
+      }
+    },
+    "head512": {
+      "head:bytes16384": {
+        "tie": 14
+      },
+      "head:bytes65536": {
+        "tie": 14
+      },
+      "head:k1": {
+        "tie": 14
+      },
+      "head:k10": {
+        "tie": 14
+      },
+      "head:k5": {
+        "tie": 14
+      },
+      "omitted:bytes16384": {
+        "tie": 14
+      },
+      "omitted:bytes65536": {
+        "tie": 14
+      },
+      "omitted:k1": {
+        "tie": 14
+      },
+      "omitted:k10": {
+        "tie": 14
+      },
+      "omitted:k5": {
+        "tie": 14
+      }
+    }
+  },
+  "pool_053_aggregate_parity": true,
+  "pool_occurrence_readbacks": 66,
+  "pool_texts": 66,
+  "projection_reader_commit": "129006fb313a4b48c1b4a240219838d670556d77",
+  "qualification": "Literal source excerpts, not paraphrases or natural relevance queries. 053 cohort aggregate parity and fresh source readback; no independent cohort. Token-offset spans may begin or end inside a lexical word. Byte budgets count original UTF8 texts, not metadata. Private data stay local.",
+  "queries": 28,
+  "query_encoding": {
+    "cpu_s": 1.427,
+    "tokens": 901,
+    "vectors": 28,
+    "wall_s": 1.067
+  },
+  "query_languages": {
+    "head:en": 2,
+    "head:mixed": 5,
+    "head:ru": 7,
+    "omitted:en": 1,
+    "omitted:mixed": 4,
+    "omitted:ru": 9
+  },
+  "query_strata": {
+    "head": 14,
+    "omitted": 14
+  },
+  "scalar_rank_audits": 112,
+  "scope": "literal source-excerpt known-item diagnostic, not natural recall or relevance",
+  "source_unchanged": true,
+  "status": "MEASURED"
+}

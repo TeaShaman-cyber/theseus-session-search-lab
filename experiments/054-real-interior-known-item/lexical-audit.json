@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "and_misses": 9,
+    "misses_with_interior_terms_missing": 1,
+    "misses_with_observed_clipped_edge_and_missing_edge_term": 8,
+    "misses_with_only_edge_terms_missing": 8,
+    "missing_term_count": 11
+  },
+  "queries": 28,
+  "scope": "posthoc lexical AND diagnostic, aggregate only",
+  "source_unchanged": true
+}
