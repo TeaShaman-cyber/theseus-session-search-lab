@@ -14,6 +14,9 @@ const FEEDBACK_FIELDS = new Set([
   'notes',
 ]);
 const FEEDBACK_OPERATOR_FIELDS = new Set(['name', 'version']);
+const PILOT_OPERATOR = 'semantic_pilot_assessment';
+const PILOT_FAILURES = new Set(['none', 'low_relevance', 'incomplete_coverage', 'no_signal', 'latency', 'other', 'unknown']);
+const PILOT_NOTES = new Set(['usefulness: useful', 'usefulness: unhelpful', 'usefulness: unknown']);
 const FEEDBACK_READ_FIELDS = new Set(['feedback_ref']);
 const COVERAGE_FIELDS = new Set(['provider', 'session_id', 'from_time', 'to_time']);
 const SOURCE_WATERMARK_STATUS = 'PROVIDER_REPORTED_NO_KNOWN_GAPS';
@@ -137,6 +140,13 @@ function validateFeedbackInput(input = {}) {
       throw new Error('FEEDBACK_NOTES_INVALID');
     }
     notes = input.notes;
+  }
+
+  if (operator.name === PILOT_OPERATOR && (
+    operator.version !== 'v1' || resultRequestRef !== null || input.outcome !== 'unknown'
+    || !PILOT_FAILURES.has(failureClass) || !PILOT_NOTES.has(notes)
+  )) {
+    throw new Error('SEMANTIC_ASSESSMENT_INVALID');
   }
 
   return {

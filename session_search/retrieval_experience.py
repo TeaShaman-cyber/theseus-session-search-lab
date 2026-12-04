@@ -16,6 +16,10 @@ EXPERIENCE_SCHEMA = "theseus.session-search-retrieval-experience.v0"
 PATTERN_SCHEMA = "theseus.session-search-retrieval-patterns.v0"
 
 _OUTCOMES = ("improved", "same", "regressed", "mixed", "unknown")
+PILOT_OPERATOR = "semantic_pilot_assessment"
+PILOT_FAILURES = frozenset({"none", "low_relevance", "incomplete_coverage", "no_signal", "latency", "other", "unknown"})
+PILOT_USEFULNESS = ("useful", "unhelpful", "unknown")
+PILOT_NOTES = frozenset("usefulness: " + item for item in PILOT_USEFULNESS)
 _CONFIDENCE = {"FACT", "INFERENCE", "HYPOTHESIS", "UNKNOWN"}
 _PRIVATE_TEXT_KEYS = {
     "query",
@@ -146,6 +150,13 @@ def validate_feedback_request(value: dict[str, Any]) -> dict[str, Any]:
         if len(notes) > 4000:
             raise ValueError("FEEDBACK_NOTES_TOO_LONG")
 
+    if value["operator"]["name"] == PILOT_OPERATOR and (
+        value["operator"]["version"] != "v1" or result_ref is not None
+        or outcome != "unknown" or value["failure_class"] not in PILOT_FAILURES
+        or notes not in PILOT_NOTES
+    ):
+        raise ValueError("SEMANTIC_ASSESSMENT_INVALID")
+
     return value
 
 
@@ -217,6 +228,7 @@ def feedback_record_to_episode(value: dict[str, Any]) -> dict[str, Any]:
     record = validate_feedback_record(value)
     feedback = record["feedback"]
     result_ref = feedback.get("result_request_ref")
+    single_use = feedback["operator"]["name"] == PILOT_OPERATOR
     episode = {
         "schema": EXPERIENCE_SCHEMA,
         "episode_id": record["feedback_ref"],
@@ -228,9 +240,9 @@ def feedback_record_to_episode(value: dict[str, Any]) -> dict[str, Any]:
         },
         "outcome": feedback["outcome"],
         "confidence": "FACT",
-        "aggregation_eligible": True,
+        "aggregation_eligible": not single_use,
         "baseline": {
-            "status": "EXPLICIT_FEEDBACK",
+            "status": "SINGLE_USE_ASSESSMENT" if single_use else "EXPLICIT_FEEDBACK",
             "request_ref": feedback["baseline_request_ref"],
         },
         "result": {

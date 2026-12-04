@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeFeedbackWriter, assertFeedbackDatabaseUrl } from '../router/feedback.mjs';
+import { makeFeedbackWriter, makeFeedbackReader, assertFeedbackDatabaseUrl } from '../router/feedback.mjs';
 
 const feedback = {
   baseline_request_ref: 'a'.repeat(32),
@@ -78,4 +78,38 @@ test('only explicitly named issue232 database can enable writer', () => {
   assert.equal(assertFeedbackDatabaseUrl('postgresql://user:pw@db.example/feedback_issue232'), true);
   assert.throws(() => assertFeedbackDatabaseUrl('postgresql://user:pw@db.example/neondb'), /FEEDBACK_DATABASE_MISMATCH/);
   assert.throws(() => assertFeedbackDatabaseUrl('not-a-url'), /FEEDBACK_DATABASE_MISMATCH/);
+});
+
+const pilot = {
+  baseline_request_ref: 'c'.repeat(32),
+  result_request_ref: null,
+  failure_class: 'none',
+  operator: { name: 'semantic_pilot_assessment', version: 'v1' },
+  outcome: 'unknown',
+  notes: 'usefulness: useful',
+};
+
+test('single semantic assessment retains v0 identity and exact replay', async () => {
+  const sql = fakeSql();
+  const writer = makeFeedbackWriter(sql.query.bind(sql));
+  const first = await writer(pilot);
+  assert.deepEqual(first, { status: 'RECORDED', feedback_ref: 'd16160cd4fb96e2f95cad3727b9009fc' });
+  assert.equal((await writer(pilot)).status, 'UNCHANGED');
+  const read = await makeFeedbackReader(sql.query.bind(sql))({ feedback_ref: first.feedback_ref });
+  assert.equal(read.status, 'FOUND');
+  assert.equal(read.feedback.notes, pilot.notes);
+  assert.equal(read.feedback.outcome, 'unknown');
+  assert.equal(sql.rows.size, 1);
+  assert.deepEqual([...sql.rows.values()][0].feedback, { schema: 'theseus.session-search-feedback-request.v0', ...pilot });
+});
+
+test('semantic assessment refuses private notes and invented comparison', async () => {
+  const sql = fakeSql();
+  const writer = makeFeedbackWriter(sql.query.bind(sql));
+  for (const change of [{ notes: 'private text' }, { notes: null }, { outcome: 'improved' },
+    { result_request_ref: 'd'.repeat(32) }, { failure_class: 'arbitrary' },
+    { operator: { ...pilot.operator, version: 'v2' } }]) {
+    await assert.rejects(writer({ ...pilot, ...change }), /SEMANTIC_ASSESSMENT_INVALID/);
+  }
+  assert.equal(sql.rows.size, 0);
 });
