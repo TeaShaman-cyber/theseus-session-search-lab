@@ -1,0 +1,69 @@
+{
+  "binding_s": 0.075472,
+  "compressed_bytes": 45891806,
+  "distinct_artifacts": 73,
+  "groups": 20,
+  "lock_released": true,
+  "member_read_upper_bound": 362662788,
+  "occurrences": 74,
+  "old_attempts": 24,
+  "old_budget_bytes": 67108864,
+  "old_budget_rejected": true,
+  "old_charged_bytes": 66145898,
+  "pages": [
+    {
+      "artifacts": 33,
+      "charged_compressed_bytes": 12054202,
+      "charged_member_bytes": 105025353,
+      "exact_parity": true,
+      "groups": 4,
+      "wall_s": 2.569968
+    },
+    {
+      "artifacts": 7,
+      "charged_compressed_bytes": 3828686,
+      "charged_member_bytes": 33139293,
+      "exact_parity": true,
+      "groups": 5,
+      "wall_s": 0.813279
+    },
+    {
+      "artifacts": 14,
+      "charged_compressed_bytes": 11178633,
+      "charged_member_bytes": 94723145,
+      "exact_parity": true,
+      "groups": 5,
+      "wall_s": 2.026002
+    },
+    {
+      "artifacts": 9,
+      "charged_compressed_bytes": 2873884,
+      "charged_member_bytes": 28518511,
+      "exact_parity": true,
+      "groups": 3,
+      "wall_s": 0.765932
+    },
+    {
+      "artifacts": 11,
+      "charged_compressed_bytes": 16433114,
+      "charged_member_bytes": 105479410,
+      "exact_parity": true,
+      "groups": 3,
+      "wall_s": 1.562475
+    }
+  ],
+  "peak_process_rss_kib": 117360,
+  "proposed_budget_bytes": 536870912,
+  "proposed_capture": {
+    "artifacts": 73,
+    "charged_compressed_bytes": 45891806,
+    "charged_member_bytes": 362608922,
+    "exact_parity": true,
+    "wall_s": 6.431879
+  },
+  "qualification": "Real local retained projection; fixed source-link diagnostic, not retrieval. Comparison used explicit separate read-budget arms, no automatic retry. Same per-file, compressed input and artifact-count limits. RSS is lifetime peak of local diagnostic including projection verification, not hard isolation or serving SLA. No raw texts, private identifiers or digests exported. Historical pages can be slower than strict for dispersed source occurrences.",
+  "scope": "fixed evenly spaced 20 eligible row IDs, full source groups; source readback not ranking",
+  "source_commit": "71bb7309bb377e44503a89c81d74486def419fc2",
+  "source_unchanged": true,
+  "status": "PASS"
+}
