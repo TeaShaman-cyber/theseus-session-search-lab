@@ -1,0 +1,38 @@
+{
+  "absent_top8": [
+    "noise-05",
+    "conflict-a",
+    "conflict-x",
+    "clock-a",
+    "noise-03",
+    "rollback-b",
+    "fan-x",
+    "conflict-b"
+  ],
+  "dimensions": 4096,
+  "exact_first": "source-b",
+  "input_tokens": 847,
+  "missing_at5": {
+    "source-en": [
+      "source-b"
+    ]
+  },
+  "paired_at5": {
+    "bge-m3": {
+      "delta": 4,
+      "equal": 10,
+      "gain": 5,
+      "loss": 1
+    },
+    "qwen3-0.6b": {
+      "delta": 5,
+      "equal": 10,
+      "gain": 5,
+      "loss": 1
+    }
+  },
+  "reported_cost": 0,
+  "requests": 3,
+  "status": "VERIFIED",
+  "vectors": 54
+}
