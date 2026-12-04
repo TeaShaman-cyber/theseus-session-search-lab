@@ -37,15 +37,18 @@ def _plan_windows(full, prefix, cls, sep, limit):
         "WINDOW_PREFIX",
     )
     length = len(full) - 7
+    return tuple(
+        Window(start, end, (cls, *prefix, *full[6 + start : 6 + end], sep))
+        for start, end in body_intervals(length, limit=limit)
+    )
+
+
+def body_intervals(length, *, limit=MAX_STREAM_WINDOWS):
+    require(type(length) is int and length >= 0, "WINDOW_TOKEN_COUNT")
     stride = BODY - OVERLAP
     count = 1 + (max(0, length - BODY) + stride - 1) // stride
     require(count <= limit, "WINDOW_DOCUMENT_BUDGET")
-    rows = []
-    for i in range(count):
-        start = i * stride
-        end = min(start + BODY, length)
-        rows.append(Window(start, end, (cls, *prefix, *full[6 + start : 6 + end], sep)))
-    return tuple(rows)
+    return tuple((i * stride, min(i * stride + BODY, length)) for i in range(count))
 
 
 def plan_documents(tokenizer, texts):

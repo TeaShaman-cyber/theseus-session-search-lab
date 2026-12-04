@@ -1,0 +1,13 @@
+{
+  "documents": 2,
+  "independent_scalar_score_checks": 4,
+  "legacy_window_response_digest_parity": true,
+  "matrix_readback": true,
+  "maximum_score_error": 2.220446049250313e-16,
+  "metadata_roster_parity": true,
+  "qualification": "Offline pinned actual USER2 synthetic smoke; complete encoder stream and separate bounded encoding digest parity; independent scalar selected-matrix maxima and winner intervals. No backend, staging, trusted persisted generation receipt, or READY integration. No private inputs or stored vectors.",
+  "scope": "offline synthetic actual pinned USER2, no backend",
+  "source_commit": "84f5383a6f1b703c6a0a7c9956fc11731dedb6cb",
+  "status": "PASS",
+  "windows": 4
+}
