@@ -35,6 +35,7 @@ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres < qa/crap/postg
     node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination="$OUT/js-unit.log" --test-reporter=lcov --test-reporter-destination="$OUT/js-unit.lcov" tests/*.test.mjs
     node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination="$OUT/js-combined.log" --test-reporter=lcov --test-reporter-destination="$OUT/js-combined.lcov" tests/*.test.mjs ../qa/crap/postgres.integration.mjs
 )
+python -m qa.crap.target_projection_reference "$name" > "$OUT/target-projection-reference.json"
 docker rm -fv "$name" >/dev/null
 rm -rf "$socket_root"
 trap - EXIT

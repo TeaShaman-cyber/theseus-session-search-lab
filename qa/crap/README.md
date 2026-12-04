@@ -23,7 +23,20 @@ router/shard integration using a locked QA-only pg driver and a private Unix soc
 It compares same-source units, suppressing score deltas when the measured denominator
 or coverage kind or per-line point population changes. V8 branch identities are not
 stable across runs; even matched counts do not prove identical branch identities or
-that the integration alone caused a score delta. This is not a test of the hosted Neon HTTP transport. Profiling coverage is a fraction, not measured basis-path coverage.
+that the integration alone caused a score delta. This is not a test of the hosted Neon HTTP transport.
+
+The same disposable PostgreSQL job also runs the synthetic target-projection
+reference (#359). It builds a verified bundle from five synthetic sessions,
+loads ten searchable messages in reverse physical order, and commits them as
+BUILDING. A separate read-only REPEATABLE READ transaction reads exact rows
+with explicit C collation and double-precision timestamp round trips. It
+compares both typed rows and the canonical source projection SHA-256, with
+two in-memory negative controls. The aggregate artifact is
+`target-projection-reference.json`. This small reference is not the hosted
+Arcade loader, a full-size streaming benchmark, a READY transition, or proof
+of a live target's contents. It does not bind the read snapshot atomically to
+a later promotion. No production privilege, lifecycle or gate is changed.
+ Profiling coverage is a fraction, not measured basis-path coverage.
 
 Reproduce with Python 3.11, Node 22, Docker:
 ```sh
