@@ -1,0 +1,17 @@
+{
+  "client_wall_seconds": 0.562,
+  "collection_inventory_restored": true,
+  "configured_limit": 40,
+  "documents": 3,
+  "exact_replay": true,
+  "feedback_readback": true,
+  "live_feedback_write": false,
+  "maximum_score_error": 0.0,
+  "occurrences": 4,
+  "qualification": "Actual existing lab Qdrant + pinned offline USER2 + main-thread loopback WSGI + real JS MCP and feedback writer/reader with fake SQL. Main-thread strict Qdrant deadline retained; no threaded serving claim. Tiny synthetic fixture, warm single client cycle; not a full-scale performance/SLA measurement. No private inputs, actual feedback DB writes, production activation or retry of refused071. Temporary collection inventory restored empty, local fixture and server closed.",
+  "rank_and_window_parity": true,
+  "requested_limit": 35,
+  "scope": "tiny synthetic real Qdrant and USER2 with main-thread loopback MCP",
+  "source_commit": "4ffb13a776c3410d6c3a63a67b6e29d8e40baab2",
+  "status": "PASS"
+}
