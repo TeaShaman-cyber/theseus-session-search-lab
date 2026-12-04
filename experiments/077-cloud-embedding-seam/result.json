@@ -1,0 +1,16 @@
+{
+  "actual_cloud_qdrant": true,
+  "azure_execution": false,
+  "collection_inventory_restored": true,
+  "documents": 3,
+  "encoded_on_replay": 0,
+  "maximum_score_error": 0.0,
+  "occurrences": 4,
+  "private_data_transfer": false,
+  "qualification": "Synthetic real pinned local USER2 via authenticated loopback HTTP, tokenizer-only operator, actual existing cloud Qdrant, independent rank/window score and occurrence parity; no Azure invocation or production activation.",
+  "rank_and_window_parity": true,
+  "remote_embedding_http": true,
+  "source_commit": "74d77f1890ef2a1917fd7731ea18b616be0b55d2",
+  "status": "PASS",
+  "tokenizer_only_client": true
+}
