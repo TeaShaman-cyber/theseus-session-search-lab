@@ -4,9 +4,11 @@ import os
 from pathlib import Path
 import stat
 
-from .local_semantic import require
+from .local_semantic import RECIPE, require
+from .accepted_membership import CURRENTNESS
+from .qdrant_index import checked_key
 from .maxsim_matrix import DocumentSpec, MatrixIdentity
-from .semantic_generation import _digest, locked_generation
+from .semantic_generation import SCHEMA as SOURCE_SCHEMA, _digest, locked_generation
 from .semantic_operator import (
     _existing_private_dir,
     _private_dir,
@@ -22,16 +24,22 @@ MAX_BYTES = 32 * 1024 * 1024
 
 
 def generation_id(plan):
-    return _digest(
-        {"schema": SCHEMA, "recipe": WINDOW_RECIPE, "source": plan.receipt()}
-    )
+    return _generation_id(plan.receipt())
+
+
+def _generation_id(source):
+    return _digest({"schema": SCHEMA, "recipe": WINDOW_RECIPE, "source": source})
 
 
 def create_manifest(plan, identities):
-    require(len(plan.keys) <= MAX_DOCUMENTS, "MANIFEST_DOCUMENT_BUDGET")
-    require(set(identities) == set(plan.keys), "MANIFEST_ROSTER")
+    return _create_manifest(plan.receipt(), plan.keys, identities)
+
+
+def _create_manifest(source, keys, identities):
+    require(len(keys) <= MAX_DOCUMENTS, "MANIFEST_DOCUMENT_BUDGET")
+    require(set(identities) == set(keys), "MANIFEST_ROSTER")
     rows = []
-    for key in plan.keys:
+    for key in keys:
         identity = identities[key]
         require(
             isinstance(identity, MatrixIdentity) and identity.spec.text_sha == key,
@@ -48,21 +56,25 @@ def create_manifest(plan, identities):
         "schema": SCHEMA,
         "status": "ENCODED_ROSTER",
         "recipe": WINDOW_RECIPE,
-        "source": plan.receipt(),
-        "generation": generation_id(plan),
+        "source": source,
+        "generation": _generation_id(source),
         "rows": rows,
     }
     return {**body, "manifest_sha": _digest(body)}
 
 
 def validate_manifest(plan, doc):
+    return _validate_manifest(plan.receipt(), plan.keys, doc)
+
+
+def _validate_manifest(source, keys, doc):
     require(
         isinstance(doc, dict) and isinstance(doc.get("rows"), list), "MANIFEST_SCHEMA"
     )
     rows = doc["rows"]
-    require(len(rows) == len(plan.keys) <= MAX_DOCUMENTS, "MANIFEST_ROSTER")
+    require(len(rows) == len(keys) <= MAX_DOCUMENTS, "MANIFEST_ROSTER")
     identities = {}
-    for key, row in zip(plan.keys, rows, strict=True):
+    for key, row in zip(keys, rows, strict=True):
         require(
             isinstance(row, dict)
             and set(row) == {"text_sha", "token_count", "matrix_sha"}
@@ -72,8 +84,81 @@ def validate_manifest(plan, doc):
         identities[key] = MatrixIdentity(
             DocumentSpec(key, row["token_count"]), row["matrix_sha"]
         )
-    require(create_manifest(plan, identities) == doc, "MANIFEST_MISMATCH")
+    require(_create_manifest(source, keys, identities) == doc, "MANIFEST_MISMATCH")
     return identities
+
+
+def validate_saved_manifest(doc, generation):
+    """Validate historical private metadata, not a live source capture."""
+    checked_key(generation)
+    require(
+        isinstance(doc, dict)
+        and isinstance(doc.get("source"), dict)
+        and isinstance(doc.get("rows"), list),
+        "MANIFEST_SCHEMA",
+    )
+    source = doc["source"]
+    fields = {
+        "schema",
+        "status",
+        "recipe",
+        "generation",
+        "accepted_set_sha256",
+        "occurrence_sha256",
+        "content_sha256",
+        "occurrences",
+        "distinct",
+        "verification_level",
+        "currentness",
+    }
+    require(
+        set(source) == fields
+        and source["schema"] == SOURCE_SCHEMA
+        and source["status"] == "CAPTURED"
+        and source["recipe"] == RECIPE
+        and source["verification_level"] == "projection_consistency"
+        and source["currentness"] == CURRENTNESS,
+        "MANIFEST_SOURCE",
+    )
+    for key in (
+        "generation",
+        "accepted_set_sha256",
+        "occurrence_sha256",
+        "content_sha256",
+    ):
+        checked_key(source[key])
+    rows = doc["rows"]
+    require(
+        type(source["distinct"]) is int
+        and type(source["occurrences"]) is int
+        and 0 <= source["distinct"] == len(rows) <= MAX_DOCUMENTS
+        and source["occurrences"] >= len(rows),
+        "MANIFEST_ROSTER",
+    )
+    require(all(isinstance(row, dict) for row in rows), "MANIFEST_ROSTER")
+    keys = [checked_key(row.get("text_sha")) for row in rows]
+    require(
+        keys == sorted(set(keys)) and _digest(keys) == source["content_sha256"],
+        "MANIFEST_ROSTER",
+    )
+    source_identity = {
+        key: source[key]
+        for key in (
+            "schema",
+            "recipe",
+            "accepted_set_sha256",
+            "occurrence_sha256",
+            "content_sha256",
+            "occurrences",
+            "distinct",
+        )
+    }
+    require(
+        _digest(source_identity) == source["generation"]
+        and _generation_id(source) == generation,
+        "MANIFEST_GENERATION",
+    )
+    return _validate_manifest(source, keys, doc)
 
 
 def _path(directory, plan):
