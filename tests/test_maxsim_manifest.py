@@ -136,6 +136,18 @@ class ManifestTest(unittest.TestCase):
                 publish_manifest(self.directory, self.corpus, self.plan, doc)
         self.assertEqual(list(self.directory.glob("maxsim-encoded-*.json")), [])
 
+    def test_read_budget_exact_boundary(self):
+        doc = create_manifest(self.plan, self.identities)
+        publish_manifest(self.directory, self.corpus, self.plan, doc)
+        size = next(self.directory.glob("maxsim-encoded-*.json")).stat().st_size
+        with patch("session_search.maxsim_manifest.MAX_BYTES", size):
+            self.assertEqual(
+                read_manifest(self.directory, self.corpus, self.plan), self.identities
+            )
+        with patch("session_search.maxsim_manifest.MAX_BYTES", size - 1):
+            with self.assertRaisesRegex(ValueError, "MANIFEST_FILE_BUDGET"):
+                read_manifest(self.directory, self.corpus, self.plan)
+
     def test_reject_unsafe_file_and_directory(self):
         doc = create_manifest(self.plan, self.identities)
         with self.assertRaises(ValueError):
