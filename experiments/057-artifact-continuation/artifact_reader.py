@@ -10,7 +10,7 @@ import time
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'056-compact-continuation'))
 from compact import require, read_page, live
 from source_adapter import binding
-from artifact_match import match_message
+from artifact_match import match_message, ref_key
 from session_search.corpus_store import (
     CorpusPaths, CorpusMutationLock, _normalize_accepted_entry, _validate_accepted_entry,
     accepted_entry_digest, accepted_entry_path, read_accepted_ledger,
@@ -30,9 +30,6 @@ WHERE m.session_id=? AND m.ordinal=? AND m.message_id IS ?
 ORDER BY a.size_bytes,a.sha256,p.capture_sequence,ms.page_position,p.member_name
 """
 
-
-def ref_key(ref):
-    return ref['session_id'],ref['ordinal'],ref['message_id']
 
 
 class ArtifactReader:

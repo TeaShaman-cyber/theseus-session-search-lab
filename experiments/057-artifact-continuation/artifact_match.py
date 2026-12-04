@@ -10,3 +10,7 @@ def match_message(messages,link):
     if len(found)>1:
         raise ValueError('AMBIGUOUS_SOURCE_LINK')
     return found[0] if found else None
+
+
+def ref_key(ref):
+    return ref['session_id'], ref['ordinal'], ref['message_id']

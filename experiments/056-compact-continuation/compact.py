@@ -33,7 +33,7 @@ def freeze(groups,*,route,candidate_budget,page_size=5,max_bytes=16384,
         refs=ref['occurrences']
         require(all(isinstance(r,dict) and isinstance(r.get('session_id'),str)
                     and type(r.get('ordinal')) is int and r['ordinal']>=0
-                    and isinstance(r.get('message_id'),str) for r in refs),'REFERENCE')
+                    and 'message_id' in r and (r['message_id'] is None or isinstance(r['message_id'],str)) for r in refs),'REFERENCE')
         rows.append({'group':ref,'text_sha256':sha(text.encode('utf-8')),
                      'text_chars':len(text),'group_sha256':sha(raw),'group_bytes':len(raw)})
     body={'schema':SCHEMA,'binding':binding,'query_ref':query_ref,'created_at':now,'expires_at':now+TTL,
