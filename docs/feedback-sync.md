@@ -149,6 +149,18 @@ existing lexical route and feedback remain independent. Two journal steps
 have a provisional configurable wait of 5 seconds each, no automatic retry;
 a timed-out SQL operation may still commit. Never claim database cancellation.
 
+Router startup now composes these components through the existing dedicated
+feedback connection. `SESSION_SEARCH_SEMANTIC_ENABLED=true` explicitly enables
+the candidate, with `SESSION_SEARCH_SEMANTIC_ENDPOINT` and
+`SESSION_SEARCH_SEMANTIC_TOKEN` supplied by the approved runtime. Unset/false
+preserves the current lexical service. Configurable pilot parameters are
+`SESSION_SEARCH_SEMANTIC_MAX_RESULTS`, `SESSION_SEARCH_SEMANTIC_MAX_QUERY_CHARS`,
+`SESSION_SEARCH_SEMANTIC_TIMEOUT_MS`, and
+`SESSION_SEARCH_SEMANTIC_JOURNAL_TIMEOUT_MS`. Invalid enabled config fails
+startup rather than silently advertising an unconfigured service. This does
+not install credentials, a listening backend, or a database migration.
+Corpus migrations continue to exclude feedback-only 010 and 014.
+
 The denominator is **committed eligible results**, not proof of network delivery
 or an agent reading the reply. A committed result whose reply is lost may have
 no feedback; keep it in the denominator rather than falsely reporting complete
