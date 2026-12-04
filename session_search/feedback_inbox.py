@@ -68,7 +68,7 @@ def _publish_record(
         except FileExistsError:
             prior = _read_record(destination)
             if prior["feedback"] != record["feedback"] or (exact_duplicate and prior != record):
-                raise ValueError("FEEDBACK_EXCHANGE_CONFLICT")
+                raise ValueError("FEEDBACK_EXCHANGE_CONFLICT") from None
         dir_fd = os.open(store_dir, os.O_RDONLY | os.O_DIRECTORY)
         try:
             os.fsync(dir_fd)

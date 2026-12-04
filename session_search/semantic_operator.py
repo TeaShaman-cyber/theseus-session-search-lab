@@ -216,7 +216,7 @@ def _publish_ready(receipt_dir, corpus, record):
             created = True
         except FileExistsError:
             if _read_ready(destination) != record:
-                raise ValueError("SEMANTIC_RECEIPT_CONFLICT")
+                raise ValueError("SEMANTIC_RECEIPT_CONFLICT") from None
         directory_fd = os.open(receipt_dir, os.O_RDONLY | os.O_DIRECTORY)
         try:
             os.fsync(directory_fd)

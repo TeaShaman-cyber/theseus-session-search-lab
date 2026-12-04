@@ -8,6 +8,7 @@ import stat
 import gc
 import weakref
 import tempfile
+import traceback
 import unittest
 from unittest import mock
 
@@ -20,6 +21,8 @@ from session_search.semantic_generation import capture_generation
 from session_search.semantic_operator import (
     _execute_from_env,
     _private_dir,
+    _publish_ready,
+    _ready_record,
     _refresh_lock,
     capture_status,
     main,
@@ -796,6 +799,20 @@ class SemanticOperatorTest(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(self.transport.points, {})
         self.assertEqual(self.calls, [])
+
+    def test_atomic_ready_conflict_preserves_existing_receipt(self):
+        record = _ready_record(capture_generation(self.corpus).receipt())
+        self.assertTrue(_publish_ready(self.receipts, self.corpus, record))
+        path = ready_receipt_path(self.receipts, record["generation"])
+        before = path.read_bytes()
+        self.assertFalse(_publish_ready(self.receipts, self.corpus, record))
+        conflict = {**record, "occurrences": record["occurrences"] + 1}
+        with self.assertRaisesRegex(ValueError, "^SEMANTIC_RECEIPT_CONFLICT$") as caught:
+            _publish_ready(self.receipts, self.corpus, conflict)
+        diagnostic = "".join(traceback.format_exception(caught.exception))
+        self.assertNotIn("FileExistsError:", diagnostic)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(list(self.receipts.iterdir()), [path])
 
     def test_status_requires_current_receipt_and_exact_qdrant_membership(self):
         missing = operator_status(self.corpus, self.receipts, self.index)
