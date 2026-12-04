@@ -195,6 +195,16 @@ feedback replay. This complements experiment074 (actual Qdrant via CLI), not
 a claim of a single fully live production chain or real Neon feedback write.
 The loopback fixture and server are closed on completion.
 
+Experiment076 qualifies the same tiny MCP loopback fixture with actual lab
+Qdrant and pinned USER2, using WSGI request handling on the main Python thread.
+The existing Qdrant transport requires main-thread SIGALRM deadline support;
+the threaded fake-provider test075 is not evidence that threaded serving is
+supported. The single-thread local fixture is not a production server or a
+throughput/SLA claim. A real serving configuration must preserve the existing
+deadline semantics; do not silently disable the deadline to support threading.
+Feedback writer/readback still uses fake SQL in this experiment. Temporary
+collection and local fixture removed; no live feedback or private inputs.
+
 ## Pilot budgets are not product requirements (#500)
 
 | Layer | Current bound | Classification / reassessment |
