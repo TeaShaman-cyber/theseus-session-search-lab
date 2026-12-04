@@ -4,7 +4,7 @@ This is the operator seam for the cross-generation reuse contract qualified
 under #412. It does not replace lexical Session Search, does not make
 embeddings source authority, and does not activate production serving.
 
-The command has five operations:
+The command has eight operations:
 
 - capture: verify the current accepted projection and print only aggregate
   occurrence/distinct counts plus the existing verification/currentness level.
@@ -21,6 +21,10 @@ The command has five operations:
 - search-batch: an explicit JSON array of 1–8 queries, sharing the same
   pre/post generation capture, exact membership check and refresh lock.
   Query encoding and exact ranking remain per query.
+- search-start: explicit private strict continuation snapshot, one exact
+  ranked candidate roster and its first bounded page.
+- search-page: read a page from that snapshot without query encoding or Qdrant.
+- search-close: explicitly remove that snapshot (including after logical expiry).
 
 Capture, refresh and status stdout is aggregate-only. It contains no source text, session/message IDs,
 generation hash, content/occurrence/accepted-set hashes, vectors, credential
@@ -174,6 +178,60 @@ alone need not change logical identity. The fallback handles such changes
 without relaxing the original validation; a changed logical generation or
 inconsistent projection fails as before. The opt-in is not a serving default
 or a performance SLA. See #60 experiment 049 for full-corpus measurements.
+
+## Opt-in strict continuation (#470)
+
+The initial query uses the same local-only USER2 recipe, exact READY receipt,
+Qdrant membership and ranking contract as search. Choose an existing dedicated
+owner-private directory outside the corpus and different from the READY
+receipt directory. The caller owns its lifecycle. For example:
+
+    mkdir -m 700 /private/query-pages
+    python -m session_search.semantic_operator search-start --snapshot-dir /private/query-pages --candidate-budget 20 --page-size 5
+    python -m session_search.semantic_operator search-page --snapshot-dir /private/query-pages --cursor CURSOR_FROM_PREVIOUS_PAGE
+    python -m session_search.semantic_operator search-close --snapshot-dir /private/query-pages
+
+Supply the initial query on stdin. The first page or any valid cursor can be
+replayed; omit --cursor to replay page one. Page and close require only the
+corpus and snapshot directory, not embedding or Qdrant configuration. The
+candidate budget is 1–20; page size 1–10 (default 5), max-occurrences 1–512
+(default 256) and max-bytes 2–1048576 (default 16384) limit each page. Byte
+counts cover the serialized group array with Unicode escapes, not the outer
+envelope. The entire candidate capture must fit 512 occurrences and 1 MiB
+serialized groups; if not, SNAPSHOT_CAPTURE_BUDGET fails without publishing a
+partial roster. These conservative admission bounds are independent of page
+size; deeper capture above 20 is not yet available. All original occurrences
+are retained. If the next complete group cannot fit a page, the result is
+BLOCKED_GROUP_BUDGET with its direct session/ordinal/message reference and
+exhausted=false, not a skipped result. Use session_read for that evidence, or
+close and explicitly start a new capture with larger admitted budgets.
+
+The owner-private snapshot contains ranking/occurrence metadata, references,
+text and group digests and sizes, fixed page boundaries, source/recipe/query
+identity digests and a fresh snapshot ID; no original message bodies, raw
+query or vectors. The output and snapshot metadata are private. It is not an
+authentication token, shared store, or protection against a hostile owner.
+The snapshot has a nonrenewable 900-second TTL; the same full SQLite and
+accepted ledger byte witness must be available before and after the initial
+ranking and at each page readback under the existing cooperative mutation
+lock. Re-read the representative text via session_read and verify its exact
+text and group identities. Captured ranking is not repeated. Any changed or
+unavailable witness fails closed; no fallback to historical semantics.
+Currentness remains UNKNOWN_WITHOUT_SOURCE_WATERMARK, evidence UNADJUDICATED,
+and BOUNDED_CANDIDATES_ONLY exhaustion is not absence from the corpus.
+
+One snapshot per dedicated directory, mode 0600, atomic no-overwrite
+publication with readback, file bound 2 MiB. The existing private directory
+and POSIX lock mechanisms serialize cooperating start/page/close operations.
+No silent overwrite or expiry renewal. Close explicitly removes a validated
+snapshot even after expiry; TTL does not itself delete files. A crash during
+publication may leave the single bounded .semantic-search-pages.pending file;
+new start refuses it. After verifying no active writer, the directory owner
+must inspect/remove that exact leftover manually (and close any valid snapshot).
+No automatic sweeping or retention service, no storage of source bodies,
+no changes to existing search/search-batch, recipe, Qdrant lifecycle or serving.
+The historical source-artifact route from experiments 057–058 remains
+separate research pending resource/admission and explicit mode qualification.
 
 ## READY and failure semantics
 
