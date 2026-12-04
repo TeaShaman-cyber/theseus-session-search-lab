@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import lru_cache
 
-from .artifact import ArtifactReadBudget, NormalizedArtifact, file_sha256, normalize_artifact
+from .artifact import ArtifactReadBudget, NormalizedArtifact, _normalize_artifact, file_sha256, normalize_artifact
 from .artifact_overlap import set_digest
 from .sqlite_contract import inserted_rowid
 from .branch_routing import (
@@ -1899,14 +1899,14 @@ def _normalize_accepted_entry(
 ) -> NormalizedArtifact:
     blob = _artifact_blob_path(paths, sha)
     if read_budget is not None:
-        read_budget.check_file(blob)
+        read_budget.admit(blob)
     if (
         not blob.exists()
         or blob.stat().st_size != int(entry["size_bytes"])
         or file_sha256(blob) != sha
     ):
         raise RuntimeError(f"FAILED_INTEGRITY: accepted artifact {sha} invalid")
-    artifact = normalize_artifact(blob) if read_budget is None else normalize_artifact(blob, read_budget=read_budget)
+    artifact = normalize_artifact(blob) if read_budget is None else _normalize_artifact(blob, read_budget)
     if artifact.artifact_sha256 != sha:
         raise RuntimeError("FAILED_INTEGRITY: normalized artifact hash mismatch")
     if (
