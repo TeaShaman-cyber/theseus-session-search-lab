@@ -152,18 +152,52 @@ class LocalWindowTest(unittest.TestCase):
             build(self.corpus, self.index, self.encoder, max_texts=3)
         self.assertEqual(self.index.read_bytes(), before)
 
+    def test_long_stream_index_retains_final_interval(self):
+        text = " ".join(["300"] * 80056 + ["100"])
+        ingest_artifact(
+            _write_capture(
+                self.root / "long.zip", "long", [_message("long", text, 6.0)]
+            ),
+            self.corpus,
+        )
+        receipt = build(
+            self.corpus, self.index, self.encoder, max_texts=1, session_id="long"
+        )
+        self.assertEqual(receipt["indexed_windows"], 170)
+        result = retrieve(self.corpus, self.index, self.encoder, "query", limit=1)
+        self.assertEqual(
+            result["groups"][0]["winning_window"], {"start": 79937, "end": 80057}
+        )
+
     def test_wrong_encoder_roster_cannot_publish(self):
-        original = self.encoder.encode_windows
+        original = self.encoder.encode_window_stream
 
-        def incomplete(texts):
-            result = original(texts)
-            result["documents"][0].pop()
-            return result
+        def incomplete(text):
+            recipe, rows = original(text)
+            return recipe, iter(list(rows)[:-1])
 
-        self.encoder.encode_windows = incomplete
+        self.encoder.encode_window_stream = incomplete
         with self.assertRaisesRegex(ValueError, "WINDOW_ROSTER"):
             build(self.corpus, self.index, self.encoder, max_texts=3)
         self.assertFalse(self.index.exists())
+
+    def test_late_stream_failure_cannot_publish(self):
+        original = self.encoder.encode_window_stream
+
+        def broken(text):
+            recipe, rows = original(text)
+
+            def fail():
+                yield next(rows)
+                raise RuntimeError("LATE_FAILURE")
+
+            return recipe, fail()
+
+        self.encoder.encode_window_stream = broken
+        with self.assertRaisesRegex(RuntimeError, "LATE_FAILURE"):
+            build(self.corpus, self.index, self.encoder, max_texts=3)
+        self.assertFalse(self.index.exists())
+        self.assertFalse(list(self.root.glob(".semantic-windows-*")))
 
 
 if __name__ == "__main__":

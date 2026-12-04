@@ -9,6 +9,7 @@ CAP = 512
 OVERLAP = 32
 BODY = 505
 MAX_DOCUMENT_WINDOWS = 64
+MAX_STREAM_WINDOWS = 256
 MAX_REQUEST_WINDOWS = 128
 MAX_DOCUMENTS = 8
 MAX_INPUT_BYTES = 1048576
@@ -22,6 +23,10 @@ class Window:
 
 
 def plan_windows(full, prefix, cls, sep):
+    return _plan_windows(full, prefix, cls, sep, MAX_DOCUMENT_WINDOWS)
+
+
+def _plan_windows(full, prefix, cls, sep, limit):
     """Slice the original token stream, never decode and retokenize fragments."""
     prefix = tuple(prefix)
     require(
@@ -34,7 +39,7 @@ def plan_windows(full, prefix, cls, sep):
     length = len(full) - 7
     stride = BODY - OVERLAP
     count = 1 + (max(0, length - BODY) + stride - 1) // stride
-    require(count <= MAX_DOCUMENT_WINDOWS, "WINDOW_DOCUMENT_BUDGET")
+    require(count <= limit, "WINDOW_DOCUMENT_BUDGET")
     rows = []
     for i in range(count):
         start = i * stride
@@ -44,6 +49,14 @@ def plan_windows(full, prefix, cls, sep):
 
 
 def plan_documents(tokenizer, texts):
+    return _plan_documents(tokenizer, texts, MAX_DOCUMENT_WINDOWS, MAX_REQUEST_WINDOWS)
+
+
+def plan_stream_document(tokenizer, text):
+    return _plan_documents(tokenizer, [text], MAX_STREAM_WINDOWS, MAX_STREAM_WINDOWS)[0]
+
+
+def _plan_documents(tokenizer, texts, document_limit, request_limit):
     require(
         isinstance(texts, (list, tuple)) and 1 <= len(texts) <= MAX_DOCUMENTS,
         "WINDOW_REQUEST_SIZE",
@@ -74,10 +87,10 @@ def plan_documents(tokenizer, texts):
         full = tokenizer("search_document: " + text, truncation=False, verbose=False)[
             "input_ids"
         ]
-        rows = plan_windows(
-            full, prefix, tokenizer.cls_token_id, tokenizer.sep_token_id
+        rows = _plan_windows(
+            full, prefix, tokenizer.cls_token_id, tokenizer.sep_token_id, document_limit
         )
         count += len(rows)
-        require(count <= MAX_REQUEST_WINDOWS, "WINDOW_REQUEST_BUDGET")
+        require(count <= request_limit, "WINDOW_REQUEST_BUDGET")
         plans.append(rows)
     return tuple(plans)

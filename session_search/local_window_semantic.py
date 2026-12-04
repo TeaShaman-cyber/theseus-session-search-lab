@@ -20,7 +20,7 @@ from .local_semantic import (
     unpack,
     vector_blob,
 )
-from .user2_windows import WINDOW_RECIPE, plan_documents
+from .user2_windows import WINDOW_RECIPE, plan_stream_document
 
 FORMAT = "local-semantic-windows-v1"
 MAX_INDEX_TEXTS = 128
@@ -28,7 +28,7 @@ MAX_INDEX_WINDOWS = 2048
 
 
 def _intervals(encoder, text):
-    return [(w.start, w.end) for w in plan_documents(encoder.tokenizer, [text])[0]]
+    return [(w.start, w.end) for w in plan_stream_document(encoder.tokenizer, text)]
 
 
 def _source(corpus):
@@ -43,12 +43,18 @@ def _unchanged(corpus, source, identity):
 
 
 def _encode_document(encoder, text, intervals):
-    result = encoder.encode_windows([text])
-    require(result["recipe"] == WINDOW_RECIPE, "RECIPE_MISMATCH")
-    require(len(result["documents"]) == 1, "WINDOW_ROSTER")
-    windows = result["documents"][0]
-    require([(w["start"], w["end"]) for w in windows] == intervals, "WINDOW_ROSTER")
-    return [vector_blob(w["vector"]) for w in windows]
+    recipe, windows = encoder.encode_window_stream(text)
+    require(recipe == WINDOW_RECIPE, "RECIPE_MISMATCH")
+    count = 0
+    for window in windows:
+        require(
+            count < len(intervals)
+            and (window["start"], window["end"]) == intervals[count],
+            "WINDOW_ROSTER",
+        )
+        count += 1
+        yield vector_blob(window["vector"])
+    require(count == len(intervals), "WINDOW_ROSTER")
 
 
 def _write_index(db, encoder, rows, metadata):

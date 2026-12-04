@@ -5,7 +5,7 @@ from pathlib import Path
 import struct
 
 from .local_semantic import vector_blob
-from .user2_windows import WINDOW_RECIPE, plan_documents
+from .user2_windows import WINDOW_RECIPE, plan_documents, plan_stream_document
 
 FILES = {
     'config.json':'ccf3bfc44ddc6eb2184c35347b975c17d1bffe7a63103e5fdc92c6a48adc062c',
@@ -80,18 +80,25 @@ class User2Encoder:
         """Explicit full-window recipe; existing single-vector encode is unchanged."""
         plans = plan_documents(self.tokenizer, texts)
         flat = [window for document in plans for window in document]
-        results = []
-        for offset in range(0, len(flat), 8):
-            batch = flat[offset:offset+8]
-            vectors = self._encode_token_rows([window.input_ids for window in batch])
-            if len(vectors) != len(batch):
-                raise ValueError('VECTOR_ROSTER')
-            for window, vector in zip(batch, vectors, strict=True):
-                results.append({'start': window.start, 'end': window.end,
-                                'vector': list(struct.unpack('<384f', vector_blob(vector)))})
+        results = list(self._iter_windows(flat))
         documents = []
         offset = 0
         for plan in plans:
             documents.append(results[offset:offset+len(plan)])
             offset += len(plan)
         return {'recipe': WINDOW_RECIPE, 'documents': documents}
+
+    def encode_window_stream(self, text):
+        """Admit one complete source before returning its bounded-batch iterator."""
+        plan = plan_stream_document(self.tokenizer, text)
+        return WINDOW_RECIPE, self._iter_windows(plan)
+
+    def _iter_windows(self, flat):
+        for offset in range(0, len(flat), 8):
+            batch = flat[offset:offset+8]
+            vectors = self._encode_token_rows([window.input_ids for window in batch])
+            if len(vectors) != len(batch):
+                raise ValueError('VECTOR_ROSTER')
+            for window, vector in zip(batch, vectors, strict=True):
+                yield {'start': window.start, 'end': window.end,
+                                'vector': list(struct.unpack('<384f', vector_blob(vector)))}

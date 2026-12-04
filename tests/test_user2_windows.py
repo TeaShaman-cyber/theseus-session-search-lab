@@ -107,6 +107,45 @@ class User2WindowsTest(unittest.TestCase):
             encoder.encode_windows([source(30000)] * 3)
         encoder._encode_token_rows.assert_not_called()
 
+    def test_long_stream_covers_all_170_windows_in_bounded_batches(self):
+        encoder = User2Encoder.__new__(User2Encoder)
+        encoder.tokenizer = FakeTokenizer()
+        calls = []
+
+        def encode(rows):
+            calls.append(len(rows))
+            return [[1.0] + [0.0] * 383 for _ in rows]
+
+        encoder._encode_token_rows = encode
+        text = source(80057)
+        recipe, stream = encoder.encode_window_stream(text)
+        self.assertEqual(recipe, WINDOW_RECIPE)
+        self.assertEqual(calls, [])
+        first = next(stream)
+        self.assertEqual(calls, [8])
+        rows = [first, *stream]
+        self.assertEqual(len(rows), 170)
+        self.assertEqual(calls, [8] * 21 + [2])
+        self.assertEqual(
+            [(r["start"], r["end"]) for r in rows],
+            [(473 * i, min(473 * i + 505, 80057)) for i in range(170)],
+        )
+        with self.assertRaisesRegex(ValueError, "WINDOW_DOCUMENT_BUDGET"):
+            encoder.encode_windows([text])
+
+    def test_stream_admission_and_short_parity(self):
+        encoder = User2Encoder.__new__(User2Encoder)
+        encoder.tokenizer = FakeTokenizer()
+        encoder._encode_token_rows = Mock(return_value=[[1.0] + [0.0] * 383])
+        with self.assertRaisesRegex(ValueError, "WINDOW_DOCUMENT_BUDGET"):
+            encoder.encode_window_stream(source(122000))
+        encoder._encode_token_rows.assert_not_called()
+        recipe, rows = encoder.encode_window_stream(source(50))
+        self.assertEqual(
+            {"recipe": recipe, "documents": [list(rows)]},
+            encoder.encode_windows([source(50)]),
+        )
+
     def test_invalid_vector_roster_and_norm(self):
         encoder = User2Encoder.__new__(User2Encoder)
         encoder.tokenizer = FakeTokenizer()

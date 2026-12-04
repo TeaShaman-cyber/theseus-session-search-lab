@@ -111,6 +111,27 @@ scores, without claiming improved retrieval quality. Production index and
 cursor integration, generation identity, scale and independent natural
 relevance evaluation remain separate steps under #390.
 
+## Long-document stream (#484)
+
+The retained projection census (#390) found one text requiring 170 windows.
+`User2Encoder.encode_window_stream(text)` admits a single source up to 1 MiB
+UTF8 and 256 windows before inference; returns the same WINDOW_RECIPE and an
+iterator over ordered interval/vector records. It uses the same whole-source
+tokenizer and 512/32 window rule, with <=8 windows per inference batch. Token
+planning still materializes the bounded full token stream and interval plan;
+only vector inference/output is streamed. This is not unbounded streaming
+or a hard RSS guarantee. The previous `encode_windows` 64/document and
+128/request limits remain intact. No recipe change or truncation.
+
+The local windows sidecar consumes the iterator into its private temporary
+SQLite database, validates each expected interval and vector, and publishes
+only after the complete roster and source witness check. Late failure or
+missing terminal window aborts publication. Search verifies the same expanded
+interval roster without document inference. The existing 128-text/2048-window
+index pilot limits remain unchanged. No Qdrant or serving activation.
+Experiment 066 exercises 170 synthetic windows with real offline USER2,
+checks all token intervals and seven sampled independent vectors.
+
 ## Opt-in local full-window sidecar (#481)
 
 Use a new private index filename and select the representation explicitly:
