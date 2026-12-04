@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import uuid
 
 from .local_semantic import require
@@ -30,6 +31,7 @@ from .semantic_operator import (
 )
 from .user2_windows import WINDOW_RECIPE
 
+MAX_QUERY_CHARS = 8192
 READY_SCHEMA = "theseus.session-search-maxsim-ready.v1"
 
 
@@ -193,10 +195,12 @@ def search(
     limit=8,
     max_occurrences=256,
     max_bytes=16384,
+    request_ref=None,
 ):
     """Private opt-in search; results remain unadjudicated source evidence."""
     require(
-        isinstance(query, str) and query.strip() and len(query) <= 8192, "QUERY_INVALID"
+        isinstance(query, str) and query.strip() and len(query) <= MAX_QUERY_CHARS,
+        "QUERY_INVALID",
     )
     require(
         type(limit) is int and 1 <= limit <= MAX_SEARCH_CANDIDATES,
@@ -209,6 +213,13 @@ def search(
     require(
         type(max_bytes) is int and 2 <= max_bytes <= MAX_SEARCH_GROUP_BYTES,
         "OUTPUT_LIMIT_INVALID",
+    )
+    require(
+        request_ref is None
+        or (
+            isinstance(request_ref, str) and re.fullmatch(r"[0-9a-f]{32}", request_ref)
+        ),
+        "REQUEST_REF_INVALID",
     )
     directory = _existing_private_dir(receipt_dir, corpus)
     require(directory is not None, "READY_RECEIPT_MISSING")
@@ -230,7 +241,7 @@ def search(
             result = _search_result(candidates, groups)
     return {
         **result,
-        "request_ref": uuid.uuid4().hex,
+        "request_ref": request_ref if request_ref is not None else uuid.uuid4().hex,
         "search_mode": "semantic",
         "feedback_required": True,
     }

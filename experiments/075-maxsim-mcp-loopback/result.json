@@ -1,0 +1,15 @@
+{
+  "configured_limit": 40,
+  "documents": 3,
+  "exact_replay": true,
+  "feedback_readback": true,
+  "live_feedback_write": false,
+  "maximum_score_error": 0.0,
+  "occurrences": 4,
+  "qualification": "Real local pinned USER2, accepted synthetic corpus and Python operator through actual loopback WSGI HTTP, JS router and feedback writer/reader with in-memory Qdrant and SQL fakes. Request limit35 in configurable40 policy; three actual groups, independent rank/score/winner parity, four occurrences. Real readback/replay in fake store, no live feedback or deployed callback. Local fixture and server closed. No new resource, private inputs or retry of refused071.",
+  "rank_and_window_parity": true,
+  "requested_limit": 35,
+  "scope": "local loopback synthetic USER2 and MCP; fake Qdrant/SQL",
+  "source_commit": "532057466cbef013572984f87548b5c273b8084d",
+  "status": "PASS"
+}

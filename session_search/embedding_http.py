@@ -45,15 +45,19 @@ def _response(start_response, status, payload):
     return [body]
 
 
-def _body(environ):
+def _bounded_body(environ, max_bytes):
     length = environ.get('CONTENT_LENGTH', '')
     require(isinstance(length, str) and re.fullmatch(r'[0-9]{1,10}', length), 'CONTENT_LENGTH')
     size = int(length)
-    if size > MAX_BODY:
+    if size > max_bytes:
         raise OverflowError('BODY_LIMIT')
     raw = environ['wsgi.input'].read(size)
     require(len(raw) == size, 'TRUNCATED_BODY')
-    payload = _decode(raw)
+    return _decode(raw)
+
+
+def _body(environ):
+    payload = _bounded_body(environ, MAX_BODY)
     checked_batch(payload)
     return payload
 

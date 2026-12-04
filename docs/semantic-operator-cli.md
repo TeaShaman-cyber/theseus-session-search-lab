@@ -165,6 +165,46 @@ transport to the Python operator, authorized READY source scope, durable
 eligible-request roster, real feedback readback and host acceptance remain
 necessary before advertising semantic mode in production.
 
+## Private semantic transport candidate (#500)
+
+`MaxSimApplication` and `make_application` reuse the existing embedding HTTP
+boundary helpers. One fixed authenticated POST `/v1/semantic-search` accepts
+only query, limit and the router-issued request_ref. The factory fixes source,
+receipt directory, encoder, index and output budgets at construction. No
+caller-selected files, collection, generation or credential. Query/limit
+admission shares the current Python operator ceilings. Strict bounded JSON
+body, no-store responses, sanitized errors and exact correlation are checked.
+The ordinary CLI still generates its own reference when none is supplied.
+
+`makeSemanticSearch` is an explicit trusted-router callback with fixed
+configured HTTPS endpoint (HTTP permitted only on literal loopback for local
+integration), no redirects, existing handler deadline/abort signal and bounded
+JSON response (current ceiling 1 MiB plus envelope allowance). Neither this
+callback nor the Python application is automatically deployed or exposed.
+No router auth, existing App identity, credentials or runtime configuration
+are changed. TLS, concurrency, timeout/cancellation behavior, approved source
+scope, browse compatibility and durable request/feedback accounting require
+actual serving qualification. The existing transport and pilot byte limits are
+resource parameters, not permanent capabilities.
+
+Experiment075 connects the real JS MCP handler to the real Python operator
+and pinned USER2 over local loopback. Three synthetic distinct texts/four
+occurrences, configured limit40/request35, exact independent score/rank/window
+parity, real feedback writer and reader against a fake SQL store, exact
+feedback replay. This complements experiment074 (actual Qdrant via CLI), not
+a claim of a single fully live production chain or real Neon feedback write.
+The loopback fixture and server are closed on completion.
+
+Experiment076 qualifies the same tiny MCP loopback fixture with actual lab
+Qdrant and pinned USER2, using WSGI request handling on the main Python thread.
+The existing Qdrant transport requires main-thread SIGALRM deadline support;
+the threaded fake-provider test075 is not evidence that threaded serving is
+supported. The single-thread local fixture is not a production server or a
+throughput/SLA claim. A real serving configuration must preserve the existing
+deadline semantics; do not silently disable the deadline to support threading.
+Feedback writer/readback still uses fake SQL in this experiment. Temporary
+collection and local fixture removed; no live feedback or private inputs.
+
 ## Pilot budgets are not product requirements (#500)
 
 | Layer | Current bound | Classification / reassessment |
