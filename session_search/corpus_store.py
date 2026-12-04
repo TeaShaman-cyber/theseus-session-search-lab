@@ -1280,8 +1280,14 @@ def _verify_reconciled_noop(
 
 def _record_reconciled_results(
     paths: CorpusPaths, input_shas: list[str], combined_entries: dict[str, dict],
-    new_shas: set[str], routes: dict[str, ProjectionRoute],
+    new_shas: set[str], routes: dict[str, ProjectionRoute], final: dict,
 ) -> list[dict]:
+    # The full batch audit has already counted the published projection.
+    # The caller still holds the corpus mutation lock during receipt writes.
+    counts = {
+        key: final[key]
+        for key in ("sessions", "artifacts", "messages", "payload_pages", "message_sources")
+    }
     results = []
     for sha in input_shas:
         entry = combined_entries[sha]
@@ -1292,7 +1298,10 @@ def _record_reconciled_results(
             paths,
             sha,
             check_sqlite_integrity=False,
+            include_corpus_counts=False,
         )
+        postconditions.pop("corpus_counts")
+        postconditions.update(counts)
         write_ingest_receipt(paths, sha, status, postconditions)
         results.append(
             {
@@ -1397,7 +1406,7 @@ def ingest_reconciled_many(
                 f"RECONCILIATION_REQUIRED: reconciled ingest postcondition failed: {final}"
             )
         results = _record_reconciled_results(
-            paths, input_shas, combined_entries, new_shas, routes
+            paths, input_shas, combined_entries, new_shas, routes, final
         )
         return {
             "status": "COMPLETE", "results": results, "batch_verification": final,
