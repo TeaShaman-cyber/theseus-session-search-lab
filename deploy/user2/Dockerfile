@@ -1,10 +1,12 @@
 # Public model and base image already qualified by #412; no private data.
 FROM python@sha256:1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d
 WORKDIR /app
-COPY deploy/user2/requirements-cpu.txt requirements-embedding-telemetry.txt /app/
-RUN python -m pip install --no-cache-dir --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.8.0+cpu \
- && python -m pip install --no-cache-dir -r requirements-cpu.txt -r requirements-embedding-telemetry.txt \
+COPY deploy/user2/requirements.lock /app/
+RUN python -m pip install --no-cache-dir --no-deps --only-binary :all: --require-hashes --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.lock \
  && python -m pip check
+COPY LICENSE /app/licenses/Apache-2.0.txt
+COPY deploy/user2/NOTICE /app/licenses/NOTICE
+LABEL org.opencontainers.image.source="https://github.com/TeaShaman-cyber/theseus-session-search-lab" org.opencontainers.image.licenses="Apache-2.0"
 COPY session_search/ /app/session_search/
 COPY deploy/user2/gunicorn.conf.py /app/
 COPY model/ /app/model/

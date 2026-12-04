@@ -4,7 +4,9 @@
 !requirements-embedding-telemetry.txt
 !deploy/
 !deploy/user2/
-!deploy/user2/requirements-cpu.txt
+!deploy/user2/requirements.lock
+!deploy/user2/NOTICE
+!LICENSE
 !deploy/user2/gunicorn.conf.py
 !model/
 !model/config.json

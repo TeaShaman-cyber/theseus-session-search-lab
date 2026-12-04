@@ -12,12 +12,12 @@ TOKEN = "synthetic-test-token-not-for-production"
 ENV = {"SESSION_SEARCH_EMBEDDING_TOKEN": TOKEN, "SESSION_SEARCH_LOCAL_MODEL": "/model"}
 
 
-def invoke(app, path, method, payload=None, auth=""):
+def invoke(app, path, method, payload=None, auth="", query=""):
     raw = b"" if payload is None else json.dumps(payload).encode()
     env = {
         "PATH_INFO": path,
         "REQUEST_METHOD": method,
-        "QUERY_STRING": "",
+        "QUERY_STRING": query,
         "CONTENT_TYPE": "application/json",
         "CONTENT_LENGTH": str(len(raw)),
         "HTTP_AUTHORIZATION": auth,
@@ -57,6 +57,12 @@ class RuntimeTest(unittest.TestCase):
             model.assert_called_once()
             register.assert_called_once_with(telemetry.return_value.shutdown)
             self.assertEqual(invoke(app, "/health", "GET"), (200, {"status": "READY"}))
+            for path, method, query in [
+                ("/health", "POST", ""),
+                ("/health", "GET", "probe=1"),
+                ("/other", "GET", ""),
+            ]:
+                self.assertEqual(invoke(app, path, method, query=query)[0], 401)
             payload = {"recipe": RECIPE, "kind": "query", "texts": ["synthetic"]}
             self.assertEqual(invoke(app, "/v1/embeddings", "POST", payload)[0], 401)
             model.return_value.encode.assert_not_called()

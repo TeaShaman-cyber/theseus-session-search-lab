@@ -1,0 +1,9 @@
+Session Search USER2 runtime
+Source: https://github.com/TeaShaman-cyber/theseus-session-search-lab
+Project license: Apache-2.0 (see Apache-2.0.txt).
+
+Includes unchanged public deepvk/USER2-small model files.
+Upstream: https://huggingface.co/deepvk/USER2-small/tree/23f65b34cf7632032061f5cc66c14714e6d4cee4
+Revision: 23f65b34cf7632032061f5cc66c14714e6d4cee4
+Model card license: Apache-2.0; upstream attribution to DeepVK and model contributors.
+Installed dependencies retain their own licenses and notices in package metadata.
