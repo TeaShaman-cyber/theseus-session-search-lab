@@ -9,8 +9,13 @@ complexity, score and missing-evidence reason. Branch coverage is preferred; lin
 is an explicit fallback, not branch or basis-path coverage. Crapper includes nested
 functions in some enclosing units; this is not an independent inner-function score.
 
-PostgreSQL runs separately using a pinned disposable PostgreSQL 16 image and pinned
-plpgsql_check package. Package installation needs network; no ports are published, and
+PostgreSQL runs separately using a pinned disposable PostgreSQL 17.12 image and pinned
+plpgsql_check 2.11.1 package. This matches the upstream major/minor observed by
+read-only SHOW server_version on the Neon green ChatGPT shard on 2026-12-04
+(17.12, Neon build 82f091e); the official container is not the Neon build.
+The harness checks server_version_num=170012 after package installation.
+Historical PG16.16 receipts remain distinct, not like-for-like coverage or
+performance evidence. Package installation needs network; no ports are published, and
 the container is disconnected before migrations and synthetic tests. No Neon connection
 or corpus is used. The SQL smoke checks a known branch calibration, migration replay,
 generation lifecycle, grouped search, bounded pagination and reader denial.
@@ -39,6 +44,14 @@ files stay in its private temporary directory. The aggregate artifact is
 Arcade loader, a full-size streaming benchmark, a READY transition, or proof
 of a live target's contents. It does not bind the read snapshot atomically to
 a later promotion. No production privilege, lifecycle or gate is changed.
+
+The existing PostgreSQL job also replays the prior local scalar encoding
+sample (#359, seed 359, 6193 finite binary64 values). It verifies exact bits
+and measures native JSON and suffix-normalized JSON equality with Python.
+Only aggregate results are retained in `postgres-encoding-reference.json`;
+no database data or new CI job is involved. Prior local PG16 sealing and
+timing studies remain preliminary; they are not qualified by this replay.
+
 
 Reproduce with Python 3.11, Node 22, Docker:
 ```sh
