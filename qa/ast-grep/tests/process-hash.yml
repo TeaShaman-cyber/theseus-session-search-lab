@@ -1,0 +1,9 @@
+id: session-search-process-hash
+valid:
+  - 'identity = hashlib.sha256(data).hexdigest()'
+  - 'identity = custom.hash(data)'
+  - 'note = "hash(data)"'
+invalid:
+  - 'identity = hash(message_id)'
+  - 'cache_key = hash((source, session_id))'
+  - 'return str(hash(text))'
