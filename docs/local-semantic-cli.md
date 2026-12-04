@@ -161,6 +161,32 @@ Coverage labels retain their existing projection-scope meaning. The local
 sidecar does not establish accepted-ledger or provider freshness. No Qdrant,
 operator cursor, production serving or default changes in this slice.
 
+## MaxSim matrix contract prerequisite (#498)
+
+The pure `maxsim_matrix` module binds a complete source token count and source
+SHA256 (`DocumentSpec.from_text` uses the pinned tokenizer) to a single native
+multivector point with an independent WINDOW_RECIPE UUID namespace. The ordered
+matrix digest hashes fixed-width canonical FP32 vector bytes; intervals are
+reconstructed from the shared 512/32 token planner and expected token count.
+`build_point` checks the explicit encoder recipe and accepts exactly the complete
+encoder stream, bounded at 256 windows, and returns a point plus an independent `MatrixIdentity` for future
+verification. It performs no provider operations. Generation membership is
+not part of immutable matrix identity. `verify_membership` compares every
+metadata record against a trusted expected identity map (not provider counts
+or provider self-reported digests alone). This proves metadata roster parity,
+not all vector contents. `verify_matrix` checks all ordered staged FP32 bytes
+against the expected digest without a query. `verify_hit` reads one selected complete matrix,
+checks its digest and recomputes the singleton query maximum with earliest
+window tie resolution; scores may be negative. Score tolerance 1e-5 matches
+the previous adapter's numerical checks, not a proof of global rank order.
+
+This is an offline prerequisite only. No transport, collection management,
+READY publication, production query, or existing recipe migration is added.
+A future operator must preserve trusted matrix identities independently of
+provider metadata, verify staged matrices, and bound readback batches. A
+matching metadata roster alone cannot establish READY. Full-scale native
+qualification remains separate (#486); the local head/windows CLI is unchanged.
+
 ## Verification
 
 `python3 -m unittest tests.test_local_semantic` uses synthetic accepted
