@@ -5,6 +5,7 @@ import json
 import uuid
 
 from .local_semantic import require
+from .qdrant_index import MAX_SEARCH_CANDIDATES
 from .maxsim_manifest import (
     MAX_BYTES,
     MAX_DOCUMENTS,
@@ -197,7 +198,10 @@ def search(
     require(
         isinstance(query, str) and query.strip() and len(query) <= 8192, "QUERY_INVALID"
     )
-    require(type(limit) is int and 1 <= limit <= 20, "RESULT_LIMIT_INVALID")
+    require(
+        type(limit) is int and 1 <= limit <= MAX_SEARCH_CANDIDATES,
+        "RESULT_LIMIT_INVALID",
+    )
     require(
         type(max_occurrences) is int and 1 <= max_occurrences <= 512,
         "OCCURRENCE_LIMIT_INVALID",

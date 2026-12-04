@@ -154,6 +154,14 @@ class OperatorTest(unittest.TestCase):
                 self.refresh()
         self.assertFalse(self.transport.points)
 
+    def test_operator_supports_index_candidate_ceiling(self):
+        from session_search.qdrant_index import MAX_SEARCH_CANDIDATES
+
+        self.refresh()
+        self.assertEqual(self.search(limit=MAX_SEARCH_CANDIDATES)["candidate_count"], 2)
+        with self.assertRaisesRegex(ValueError, "RESULT_LIMIT_INVALID"):
+            self.search(limit=MAX_SEARCH_CANDIDATES + 1)
+
     def test_partial_stage_not_ready_and_replay(self):
         stage = self.index.stage
         calls = 0
