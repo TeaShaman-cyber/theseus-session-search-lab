@@ -31,6 +31,31 @@ generation hash, content/occurrence/accepted-set hashes, vectors, credential
 values, endpoint URLs or local paths. Corpus-derived digests remain
 correlation-sensitive private state inside the READY receipt.
 
+## MaxSim expected identity manifest (pilot #500)
+
+`maxsim_manifest` stores the complete ordered roster of expected document
+matrix identities independently of the Qdrant payload. The manifest binds a
+verified accepted source capture, distinct window-recipe generation, text
+SHA256, complete token count and ordered FP32 matrix digest. It contains no
+source bodies or vectors. The captured source receipt is provenance; its
+head-vector recipe is not the MaxSim representation. Private digests remain
+correlation-sensitive. The roster must come from trusted encoder output, not
+from provider self-report. This module does not independently encode or verify
+those expected vectors.
+
+The manifest is **ENCODED_ROSTER**, not READY. It reuses the existing private
+receipt directory and atomic no-clobber publication, locks and source
+recapture. Exact replay is idempotent; conflicting or stale publication fails.
+A complete roster is limited to 150000 documents and 32 MiB serialized bytes
+(provisional pilot limits), with file budget checked before publication and
+bounded strict-JSON readback. Reading against a supplied captured plan alone
+does not assert live source currentness. The same-owner private directory is
+the trust boundary, not a signature/authentication system.
+
+The next operator slice must verify staged matrix bytes and exact membership,
+then bind the manifest digest to a separate READY receipt. No new CLI command,
+consumer route, deployment, or private-data transfer is introduced here.
+
 ## Configuration
 
 Trusted operator/runtime configuration is supplied through environment

@@ -193,6 +193,10 @@ def _read_ready(path):
 def _publish_ready(receipt_dir, corpus, record):
     receipt_dir = _private_dir(receipt_dir, corpus)
     destination = ready_receipt_path(receipt_dir, record["generation"])
+    return _publish_immutable_record(receipt_dir, destination, record, _read_ready)
+
+
+def _publish_immutable_record(receipt_dir, destination, record, read_record, *, max_bytes=None):
     payload = (
         json.dumps(
             record,
@@ -203,6 +207,7 @@ def _publish_ready(receipt_dir, corpus, record):
         )
         + "\n"
     ).encode("utf-8")
+    require(max_bytes is None or len(payload) <= max_bytes, "MANIFEST_FILE_BUDGET")
     fd, temp_name = tempfile.mkstemp(prefix=".semantic-ready-", dir=receipt_dir)
     created = False
     try:
@@ -215,7 +220,7 @@ def _publish_ready(receipt_dir, corpus, record):
             os.link(temp_name, destination)
             created = True
         except FileExistsError:
-            if _read_ready(destination) != record:
+            if read_record(destination) != record:
                 raise ValueError("SEMANTIC_RECEIPT_CONFLICT") from None
         directory_fd = os.open(receipt_dir, os.O_RDONLY | os.O_DIRECTORY)
         try:
@@ -224,7 +229,7 @@ def _publish_ready(receipt_dir, corpus, record):
             os.close(directory_fd)
     finally:
         Path(temp_name).unlink(missing_ok=True)
-    if _read_ready(destination) != record:
+    if read_record(destination) != record:
         raise ValueError("SEMANTIC_RECEIPT_READBACK")
     return created
 
