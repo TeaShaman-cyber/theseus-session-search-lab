@@ -83,6 +83,24 @@ class PythonLintGateTest(unittest.TestCase):
                 0,
                 None,
             ),
+            (
+                "implicit_exception.py",
+                "try:\n    int('bad')\nexcept ValueError:\n    raise RuntimeError('invalid')\n",
+                1,
+                "B904",
+            ),
+            (
+                "explicit_exception.py",
+                "try:\n    int('bad')\nexcept ValueError as exc:\n    raise RuntimeError('invalid') from exc\n",
+                0,
+                None,
+            ),
+            (
+                "redacted_exception.py",
+                "try:\n    int('bad')\nexcept ValueError:\n    raise RuntimeError('invalid') from None\n",
+                0,
+                None,
+            ),
             ("mutable_default.py", "def f(items=[]):\n    return items\n", 1, "B006"),
             (
                 "duplicate_handler.py",

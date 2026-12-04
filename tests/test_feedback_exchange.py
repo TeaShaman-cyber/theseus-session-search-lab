@@ -6,9 +6,11 @@ import stat
 import subprocess
 import sys
 import tempfile
+import traceback
 import unittest
 
 from session_search.feedback_inbox import (
+    _publish_record,
     export_feedback_records,
     import_feedback_records,
     read_feedback_records,
@@ -69,6 +71,22 @@ class FeedbackExchangeTests(unittest.TestCase):
                 import_feedback_records(batch, b)
             self.assertEqual(read_feedback_records(b), before)
             self.assertEqual(read_feedback_records(b)[0]["feedback_ref"], ref)
+
+    def test_atomic_publication_conflict_preserves_existing_record(self):
+        with tempfile.TemporaryDirectory() as td:
+            store = pathlib.Path(td) / "inbox"
+            ref = submit_feedback(store, request("a"), received_at=STAMP)
+            path = store / f"{ref}.json"
+            before = path.read_bytes()
+            record = read_feedback_records(store)[0]
+            self.assertFalse(_publish_record(store, record, exact_duplicate=True))
+            conflict = {**record, "received_at": "2026-11-08T11:00:00Z"}
+            with self.assertRaisesRegex(ValueError, "^FEEDBACK_EXCHANGE_CONFLICT$") as caught:
+                _publish_record(store, conflict, exact_duplicate=True)
+            diagnostic = "".join(traceback.format_exception(caught.exception))
+            self.assertNotIn("FileExistsError:", diagnostic)
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(list(store.iterdir()), [path])
 
     def test_invalid_duplicate_and_mixed_conflict_are_preflighted(self):
         with tempfile.TemporaryDirectory() as td:

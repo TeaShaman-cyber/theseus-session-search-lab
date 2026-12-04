@@ -89,7 +89,9 @@ or adding duplicate reusable jobs.
   explicit grouping of concatenated string literals in
   collections (ISC004), explicit adjacent-pair iteration (RUF007), intentional
   unused unpacking names (RUF059), the Python 3.11 UTC alias (UP017), and
-  explicit zip length policy (B905). Use strict pairing for equal rosters and
+  explicit exception chaining (B904) and explicit zip length policy (B905).
+  Preserve causal exceptions where meaningful; explicitly suppress expected
+  filesystem-collision context for immutable-record conflict diagnostics. Use strict pairing for equal rosters and
   explicit non-strict pairing only for intentional truncation (for example,
   candidate labels and partial experiment journals).
   F401 unused imports are required except for the one
