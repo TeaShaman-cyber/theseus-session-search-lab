@@ -1,0 +1,14 @@
+# Public model and base image already qualified by #412; no private data.
+FROM python@sha256:1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d
+WORKDIR /app
+COPY deploy/user2/requirements-cpu.txt requirements-embedding-telemetry.txt /app/
+RUN python -m pip install --no-cache-dir --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.8.0+cpu \
+ && python -m pip install --no-cache-dir -r requirements-cpu.txt -r requirements-embedding-telemetry.txt \
+ && python -m pip check
+COPY session_search/ /app/session_search/
+COPY deploy/user2/gunicorn.conf.py deploy/user2/fetch_model.py /app/
+RUN python /app/fetch_model.py
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 SESSION_SEARCH_LOCAL_MODEL=/app/model PYTHONDONTWRITEBYTECODE=1
+USER 65532:65532
+EXPOSE 8080
+CMD ["python", "-m", "gunicorn", "--config", "/app/gunicorn.conf.py", "session_search.embedding_runtime:create_app()"]

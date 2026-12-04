@@ -1,0 +1,9 @@
+**
+!session_search/
+!session_search/**/*.py
+!requirements-embedding-telemetry.txt
+!deploy/
+!deploy/user2/
+!deploy/user2/requirements-cpu.txt
+!deploy/user2/gunicorn.conf.py
+!deploy/user2/fetch_model.py
