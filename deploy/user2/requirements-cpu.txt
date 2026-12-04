@@ -15,7 +15,7 @@ PyYAML==6.0.4
 regex==2026.11.30
 requests==2.34.2
 safetensors==0.8.0
-setuptools==78.1.0
+setuptools==84.1.0
 sympy==1.14.0
 tokenizers==0.22.1
 tqdm==4.70.1
