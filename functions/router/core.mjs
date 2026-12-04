@@ -578,17 +578,29 @@ export function mergeGroupedShardOutcomes(selected, outcomes, limit) {
   };
 }
 
+// Provisional rollout defaults, distinct from current backend admission ceilings.
+const DEFAULT_SEMANTIC_LIMITS = Object.freeze({ maxQueryChars: 512, maxResults: 20 });
+
+export function validateSemanticLimits(limits = DEFAULT_SEMANTIC_LIMITS) {
+  if (!limits || typeof limits !== 'object' || Object.keys(limits).length !== 2
+      || !Number.isInteger(limits.maxQueryChars) || limits.maxQueryChars < 1 || limits.maxQueryChars > 8192
+      || !Number.isInteger(limits.maxResults) || limits.maxResults < 1 || limits.maxResults > 50) {
+    throw new Error('SEMANTIC_LIMITS_INVALID');
+  }
+  return Object.freeze({ maxQueryChars: limits.maxQueryChars, maxResults: limits.maxResults });
+}
+
 function semanticEnabled(semanticFn, feedbackFn) {
   return typeof semanticFn === 'function' && typeof feedbackFn === 'function';
 }
 
-function validateSemanticInput(input) {
+function validateSemanticInput(input, limits) {
   const allowed = new Set(['query', 'search_mode', 'limit']);
   if (Object.keys(input).some(key => !allowed.has(key))) throw new Error('SEMANTIC_FILTER_UNSUPPORTED');
   const query = typeof input.query === 'string' ? input.query.trim() : '';
-  if (!query || query.length > 512) throw new Error('QUERY_OUT_OF_BOUNDS');
-  const limit = input.limit ?? 8;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw new Error('LIMIT_OUT_OF_BOUNDS');
+  if (!query || query.length > limits.maxQueryChars) throw new Error('QUERY_OUT_OF_BOUNDS');
+  const limit = input.limit ?? Math.min(8, limits.maxResults);
+  if (!Number.isInteger(limit) || limit < 1 || limit > limits.maxResults) throw new Error('LIMIT_OUT_OF_BOUNDS');
   return { query, limit };
 }
 
@@ -607,9 +619,9 @@ function validateSemanticResult(value, limit) {
   return value;
 }
 
-async function invokeSemantic(input, semanticFn, feedbackFn) {
+async function invokeSemantic(input, semanticFn, feedbackFn, limits) {
   if (!semanticEnabled(semanticFn, feedbackFn)) throw new Error('SEMANTIC_NOT_AVAILABLE');
-  const args = validateSemanticInput(input);
+  const args = validateSemanticInput(input, limits);
   let value;
   try {
     value = await semanticFn(args);
@@ -619,7 +631,7 @@ async function invokeSemantic(input, semanticFn, feedbackFn) {
   return validateSemanticResult(value, args.limit);
 }
 
-function listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn) {
+function listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn, limits) {
   const tools = [{
     name: 'session_search',
     description: 'Search federated Session Search shards. Exact duplicate text is returned once with every historical occurrence/provenance attached; PARTIAL remains explicit. If results are insufficient and a language mismatch is plausible, optionally try a separate translated-query search; keep original results and ranks. After comparing outcomes, optionally record honest session_feedback when available (use unknown if unresolved).',
@@ -641,7 +653,8 @@ function listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn, semantic
   }];
   if (semanticEnabled(semanticFn, feedbackFn)) {
     tools[0].inputSchema.properties.search_mode.enum.push('semantic');
-    tools[0].description += ' Opt-in semantic pilot: query and limit 1–20 only; no provider, scope, session or time filters. Coverage is limited to the semantic projection, not all federated history. After every successful semantic request, including NO_SIGNAL or TRUNCATED, submit session_feedback using its request_ref as baseline_request_ref, operator semantic_pilot_assessment/v1, outcome unknown, no result_request_ref, categorical failure_class and notes usefulness: useful, usefulness: unhelpful, or usefulness: unknown. Never invent a comparison.';
+    tools[0].inputSchema.properties.query.maxLength = Math.max(512, limits.maxQueryChars);
+    tools[0].description += ` Opt-in semantic pilot: query up to ${limits.maxQueryChars} JS code units and limit 1–${limits.maxResults} only (current rollout settings, not permanent capabilities); lexical query maximum remains 512;` + ' no provider, scope, session or time filters. Coverage is limited to the semantic projection, not all federated history. After every successful semantic request, including NO_SIGNAL or TRUNCATED, submit session_feedback using its request_ref as baseline_request_ref, operator semantic_pilot_assessment/v1, outcome unknown, no result_request_ref, categorical failure_class and notes usefulness: useful, usefulness: unhelpful, or usefulness: unknown. Never invent a comparison.';
   }
   if (typeof coverageFn === 'function') {
     tools.push({
@@ -744,7 +757,7 @@ async function invokeMcpTool(id, execute) {
   }
 }
 
-function callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn) {
+function callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn, limits) {
   const toolName = request?.params?.name;
   if (toolName === 'session_coverage' && typeof coverageFn === 'function') {
     return invokeMcpTool(id, () => coverageFn(validateCoverageInput(request.params.arguments ?? {})));
@@ -760,13 +773,14 @@ function callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn
   }
   if (toolName === 'session_search') {
     const input = request.params.arguments ?? {};
-    if (input.search_mode === 'semantic') return invokeMcpTool(id, () => invokeSemantic(input, semanticFn, feedbackFn));
+    if (input.search_mode === 'semantic') return invokeMcpTool(id, () => invokeSemantic(input, semanticFn, feedbackFn, limits));
     return invokeMcpTool(id, () => searchFn(validateSearchInput(input)));
   }
   return { jsonrpc: '2.0', id, error: { code: -32602, message: 'unknown tool' } };
 }
 
-export async function handleMcpRequest(request, searchFn, feedbackFn = null, browseFn = null, feedbackReadFn = null, coverageFn = null, semanticFn = null) {
+export async function handleMcpRequest(request, searchFn, feedbackFn = null, browseFn = null, feedbackReadFn = null, coverageFn = null, semanticFn = null, semanticLimits = DEFAULT_SEMANTIC_LIMITS) {
+  const limits = validateSemanticLimits(semanticLimits);
   const id = request?.id ?? null;
   const method = request?.method;
 
@@ -784,10 +798,10 @@ export async function handleMcpRequest(request, searchFn, feedbackFn = null, bro
   if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };
   if (method === 'notifications/initialized') return null;
   if (method === 'tools/list') {
-    return { jsonrpc: '2.0', id, result: { tools: listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn) } };
+    return { jsonrpc: '2.0', id, result: { tools: listMcpTools(feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn, limits) } };
   }
   if (method === 'tools/call') {
-    return callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn);
+    return callMcpTool(id, request, searchFn, feedbackFn, browseFn, feedbackReadFn, coverageFn, semanticFn, limits);
   }
   return { jsonrpc: '2.0', id, error: { code: -32601, message: 'method not found' } };
 }

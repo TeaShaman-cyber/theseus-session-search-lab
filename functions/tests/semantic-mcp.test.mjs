@@ -111,3 +111,30 @@ test('terminal semantic results support the existing feedback tool with the same
     assert.deepEqual(received, [{ ...feedbackArgs, result_request_ref: null }]);
   }
 });
+
+test('pilot admission is configurable without broadening lexical validation', async () => {
+  const { makeRouterHandler } = await import('../router/handler.mjs');
+  const seen = [];
+  const handler = makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', feedbackWriter: feedback,
+    semanticLimits: { maxQueryChars: 1024, maxResults: 40 },
+    semanticSearch: async (args, { requestRef }) => { seen.push(args); return { ...empty, request_ref: requestRef }; },
+  });
+  const invoke = async body => (await handler.fetch(new Request('https://router.test/mcp', { method: 'POST', headers: { authorization: 'Bearer test-router' }, body: JSON.stringify(body) }))).json();
+  const tools = await invoke(list);
+  assert.equal(tools.result.tools[0].inputSchema.properties.query.maxLength, 1024);
+  assert.match(tools.result.tools[0].description, /1–40/);
+  const args = { query: 'x'.repeat(800), search_mode: 'semantic', limit: 35 };
+  assert.equal((await invoke(call(args))).result.isError, false);
+  assert.deepEqual(seen, [{ query: args.query, limit: 35 }]);
+  for (const bad of [{ ...args, limit: 41 }, { ...args, query: 'x'.repeat(1025) }, { ...args, search_mode: 'strict' }]) {
+    assert.equal((await invoke(call(bad))).result.isError, true);
+  }
+  assert.equal(seen.length, 1);
+});
+
+test('pilot configuration must stay inside current implementation ceilings', async () => {
+  const { makeRouterHandler } = await import('../router/handler.mjs');
+  for (const limits of [{ maxQueryChars: 8193, maxResults: 20 }, { maxQueryChars: 512, maxResults: 51 }, { maxQueryChars: 0, maxResults: 20 }, { maxQueryChars: 512, maxResults: 1.5 }]) {
+    assert.throws(() => makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', semanticLimits: limits }), /SEMANTIC_LIMITS_INVALID/);
+  }
+});

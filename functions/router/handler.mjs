@@ -10,6 +10,7 @@ import {
   validateCoverageInput,
   validateGroupedCanaryInput,
   validateSearchInput,
+  validateSemanticLimits,
 } from './core.mjs';
 
 function json(value, status = 200) {
@@ -42,6 +43,7 @@ export function makeRouterHandler({
   groupedCanaryEnabled = false,
   semanticSearch = null,
   semanticTimeoutMs = 30000,
+  semanticLimits,
 }) {
   if (typeof authToken !== 'string' || authToken.length === 0) {
     throw new Error('HTTP_AUTH_TOKEN_MISSING');
@@ -71,6 +73,8 @@ export function makeRouterHandler({
   if (!Number.isFinite(semanticTimeoutMs) || semanticTimeoutMs <= 0 || semanticTimeoutMs > 120000) {
     throw new Error('SEMANTIC_TIMEOUT_INVALID');
   }
+
+  const limits = validateSemanticLimits(semanticLimits);
 
   async function dispatchSemantic(input, requestRef) {
     const controller = new AbortController();
@@ -409,6 +413,7 @@ export function makeRouterHandler({
             feedbackReader,
             (input) => observedCoverage(input, observation.requestRef),
             semanticSearch === null ? null : (input) => dispatchSemantic(input, observation.requestRef),
+            limits,
           );
           if (result === null) return new Response(null, { status: 202 });
           const toolName = message?.method === 'tools/call' ? message?.params?.name : null;
