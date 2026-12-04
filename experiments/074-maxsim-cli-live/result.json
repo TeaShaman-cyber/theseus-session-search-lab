@@ -1,0 +1,23 @@
+{
+  "collection_inventory_restored": true,
+  "delta_encoded": 1,
+  "delta_reused": 2,
+  "documents": 3,
+  "feedback_request_ref_present": true,
+  "feedback_write_performed": false,
+  "initial_encoded": 2,
+  "max_score_error": 0.0,
+  "occurrences": 4,
+  "qualification": "Tiny synthetic accepted corpus with actual pinned offline USER2, actual existing Qdrant lab, four independent CLI subprocesses. Explicit prior saved private READY selected without previous plan in process. Exact rank/window/score parity with independently re-encoded reference. One temporary collection removed and inventory restored; local fixture removed. Timings single observations, not SLA or scale evidence. No private data, production configuration, live feedback or full-scale071 retry.",
+  "rank_and_window_parity": true,
+  "scope": "tiny synthetic live Qdrant and pinned USER2 CLI",
+  "source_commit": "96e986b1d48eb436a865e56283a6ba74829a17dd",
+  "status": "PASS",
+  "status_without_model": true,
+  "subprocess_wall_seconds": [
+    7.792,
+    0.171,
+    6.067,
+    6.579
+  ]
+}
