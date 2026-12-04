@@ -17,14 +17,18 @@ cleanup() {
 }
 trap cleanup EXIT
 # No published ports or credentials; only a socket under a private temporary directory.
-docker run -d --name "$name" --mount "type=bind,source=$socket_root/socket,target=/qa-socket" -e POSTGRES_HOST_AUTH_METHOD=trust postgres@sha256:07abc3f43c9395b0bdbbab36bc25ddb0e8d83cd4fcafb5fb7d6abe14ff156dd8 -c listen_addresses='' -c unix_socket_directories=/var/run/postgresql,/qa-socket >/dev/null
-docker exec "$name" sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends postgresql-16-plpgsql-check=2.11.1-1.pgdg13+1' > "$OUT/pg-install.log" 2>&1
+docker run -d --name "$name" --mount "type=bind,source=$socket_root/socket,target=/qa-socket" -e POSTGRES_HOST_AUTH_METHOD=trust postgres@sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7 -c listen_addresses='' -c unix_socket_directories=/var/run/postgresql,/qa-socket >/dev/null
+docker exec "$name" sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends postgresql-17-plpgsql-check=2.11.1-1.pgdg13+1' > "$OUT/pg-install.log" 2>&1
 docker network disconnect bridge "$name"
 for _ in $(seq 1 30); do
     if docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; then break; fi
     sleep 1
 done
 docker exec "$name" psql -X -U postgres -Atqc 'show server_version' > "$OUT/pg-version.txt"
+docker exec "$name" psql -X -U postgres -Atqc 'show server_version_num' > "$OUT/pg-version-num.txt"
+test "$(cat "$OUT/pg-version-num.txt")" = 170012 || {
+    echo "PostgreSQL runtime differs from qualified Neon 17.12" >&2; exit 2;
+}
 for f in sql/neon/*.sql; do
     docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres < "$f" >> "$OUT/pg-migrations.log" 2>&1
 done
@@ -41,6 +45,9 @@ python -m qa.crap.target_projection_reference sql < "$socket_root/reference-sour
 docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres < "$socket_root/reference.sql" > "$socket_root/reference-readback.jsonl"
 cat "$socket_root/reference-source.json" "$socket_root/reference-readback.jsonl" > "$socket_root/reference-comparison.jsonl"
 python -m qa.crap.target_projection_reference verify < "$socket_root/reference-comparison.jsonl" > "$OUT/target-projection-reference.json"
+python -m qa.crap.postgres_encoding_reference sql > "$socket_root/encoding.sql"
+docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres < "$socket_root/encoding.sql" > "$socket_root/encoding.jsonl"
+python -m qa.crap.postgres_encoding_reference verify < "$socket_root/encoding.jsonl" > "$OUT/postgres-encoding-reference.json"
 docker rm -fv "$name" >/dev/null
 rm -rf "$socket_root"
 trap - EXIT
