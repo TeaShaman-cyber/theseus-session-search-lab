@@ -35,7 +35,12 @@ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres < qa/crap/postg
     node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination="$OUT/js-unit.log" --test-reporter=lcov --test-reporter-destination="$OUT/js-unit.lcov" tests/*.test.mjs
     node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination="$OUT/js-combined.log" --test-reporter=lcov --test-reporter-destination="$OUT/js-combined.lcov" tests/*.test.mjs ../qa/crap/postgres.integration.mjs
 )
-python -m qa.crap.target_projection_reference "$name" > "$OUT/target-projection-reference.json"
+# The Python reference transforms data only; the existing harness owns psql.
+python -m qa.crap.target_projection_reference prepare > "$socket_root/reference-source.json"
+python -m qa.crap.target_projection_reference sql < "$socket_root/reference-source.json" > "$socket_root/reference.sql"
+docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres < "$socket_root/reference.sql" > "$socket_root/reference-readback.jsonl"
+cat "$socket_root/reference-source.json" "$socket_root/reference-readback.jsonl" > "$socket_root/reference-comparison.jsonl"
+python -m qa.crap.target_projection_reference verify < "$socket_root/reference-comparison.jsonl" > "$OUT/target-projection-reference.json"
 docker rm -fv "$name" >/dev/null
 rm -rf "$socket_root"
 trap - EXIT

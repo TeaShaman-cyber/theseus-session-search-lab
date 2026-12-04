@@ -8,7 +8,6 @@ import csv
 import io
 import json
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -32,32 +31,6 @@ def _copy_rows(table, columns, rows):
         f"COPY session_search.{table} ({columns}) FROM STDIN "
         f"WITH (FORMAT csv, NULL '{NULL_MARKER}');\n" + output.getvalue() + "\\.\n"
     )
-
-
-def _psql(container, generation, script):
-    result = subprocess.run(
-        [
-            "docker",
-            "exec",
-            "-i",
-            container,
-            "psql",
-            "-X",
-            "-qAt",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-v",
-            f"generation={generation}",
-            "-U",
-            "postgres",
-        ],
-        input=script,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=True,
-    )
-    return result.stdout
 
 
 def _fixture(root):
@@ -101,9 +74,10 @@ def _fixture(root):
     return manifest, sessions, messages
 
 
-def _load_fixture(container, manifest, sessions, messages):
+def _load_sql(manifest, sessions, messages):
     generation = manifest["generation_id"]
-    script = "BEGIN;\nSET LOCAL ROLE session_search_building_loader;\n"
+    assert re.fullmatch(r"[0-9a-f]{64}", generation)
+    script = f"\\set generation {generation}\nBEGIN;\nSET LOCAL ROLE session_search_building_loader;\n"
     script += _copy_rows(
         "generations",
         "generation_id,shard_id,provider,source_manifest_sha256,projection_schema_version",
@@ -127,16 +101,11 @@ def _load_fixture(container, manifest, sessions, messages):
         "generation_id,session_id,ordinal,message_id,role,search_class,create_time,text",
         [(generation, *row) for row in reversed(messages)],
     )
-    _psql(container, generation, script + "COMMIT;\n")
-
-
-def _readback(container, generation):
-    # One independent read-only snapshot; explicit C collation matches SQLite
-    # binary UTF-8 ordering. Text-form doubles preserve Python float semantics.
-    output = _psql(
-        container,
-        generation,
-        """
+    # Commit the load before the independent read-only snapshot.
+    return (
+        script
+        + "COMMIT;\n"
+        + """
 BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
 SET LOCAL ROLE session_search_building_loader;
 SET LOCAL extra_float_digits=3;
@@ -152,9 +121,12 @@ SELECT json_build_array('message', session_id, ordinal, message_id, role,
 FROM session_search.messages WHERE generation_id=:'generation'
 ORDER BY session_id COLLATE "C", ordinal, message_id COLLATE "C";
 COMMIT;
-""",
+"""
     )
-    rows = [json.loads(line) for line in output.splitlines() if line.strip()]
+
+
+def _parse_readback(lines):
+    rows = [json.loads(line) for line in lines if line.strip()]
     metadata = [tuple(row[1:]) for row in rows if row[0] == "generation"]
     sessions = [
         (*row[1:4], *(None if value is None else float(value) for value in row[4:6]))
@@ -170,63 +142,67 @@ COMMIT;
     return metadata, sessions, messages
 
 
-def main():
-    # The enclosing harness owns container creation and retirement.
-    if len(sys.argv) != 2 or not re.fullmatch(
-        r"session-crap-pg-[A-Za-z0-9]+", sys.argv[1]
-    ):
-        raise SystemExit("DISPOSABLE_QA_CONTAINER_REQUIRED")
-    container = sys.argv[1]
-    with tempfile.TemporaryDirectory() as td:
-        manifest, sessions, messages = _fixture(Path(td))
-        generation = manifest["generation_id"]
-        _load_fixture(container, manifest, sessions, messages)
-        metadata, observed_sessions, observed_messages = _readback(
-            container, generation
+def _verify(manifest, sessions, messages, lines):
+    generation = manifest["generation_id"]
+    metadata, observed_sessions, observed_messages = _parse_readback(lines)
+    assert metadata == [
+        (
+            generation,
+            manifest["shard_id"],
+            manifest["provider"],
+            manifest["source_manifest_sha256"],
+            manifest["projection_schema_version"],
+            "BUILDING",
         )
-        assert metadata == [
-            (
-                generation,
-                manifest["shard_id"],
-                manifest["provider"],
-                manifest["source_manifest_sha256"],
-                manifest["projection_schema_version"],
-                "BUILDING",
-            )
-        ]
-        assert observed_sessions == sessions
-        assert observed_messages == messages
-        expected = manifest["source_projection_sha256"]
-        assert (
-            _projection_source_digest(observed_sessions, observed_messages) == expected
-        )
+    ]
+    assert observed_sessions == sessions
+    assert observed_messages == messages
+    expected = manifest["source_projection_sha256"]
+    assert _projection_source_digest(observed_sessions, observed_messages) == expected
 
-        # Negative controls are purely in-memory, not target mutations.
-        assert (
-            _projection_source_digest(
-                observed_sessions, list(reversed(observed_messages))
-            )
-            != expected
+    # Negative controls are purely in-memory, not target mutations.
+    assert (
+        _projection_source_digest(observed_sessions, list(reversed(observed_messages)))
+        != expected
+    )
+    changed = list(observed_messages)
+    changed[0] = (*changed[0][:-1], "different synthetic text")
+    assert len(changed) == len(observed_messages)
+    assert _projection_source_digest(observed_sessions, changed) != expected
+    print(
+        json.dumps(
+            {
+                "status": "SYNTHETIC_PROJECTION_MATCH",
+                "target_state": "BUILDING",
+                "session_count": len(observed_sessions),
+                "message_count": len(observed_messages),
+                "source_projection_sha256": expected,
+                "projection_digest_equal": True,
+                "negative_controls": 2,
+                "scope": "disposable_postgresql_reference",
+            },
+            sort_keys=True,
         )
-        changed = list(observed_messages)
-        changed[0] = (*changed[0][:-1], "different synthetic text")
-        assert len(changed) == len(observed_messages)
-        assert _projection_source_digest(observed_sessions, changed) != expected
-        print(
-            json.dumps(
-                {
-                    "status": "SYNTHETIC_PROJECTION_MATCH",
-                    "target_state": "BUILDING",
-                    "session_count": len(observed_sessions),
-                    "message_count": len(observed_messages),
-                    "source_projection_sha256": expected,
-                    "projection_digest_equal": True,
-                    "negative_controls": 2,
-                    "scope": "disposable_postgresql_reference",
-                },
-                sort_keys=True,
-            )
-        )
+    )
+
+
+def main():
+    # The enclosing shell harness owns all execution and temporary paths.
+    # This module is data-only: no database client or process invocation.
+    args = sys.argv[1:]
+    if args == ["prepare"]:
+        with tempfile.TemporaryDirectory() as td:
+            print(json.dumps(_fixture(Path(td))))
+        return
+    if args not in (["sql"], ["verify"]):
+        raise SystemExit("EXPECTED_PREPARE_SQL_OR_VERIFY")
+    manifest, sessions, messages = json.loads(sys.stdin.readline())
+    sessions = [tuple(row) for row in sessions]
+    messages = [tuple(row) for row in messages]
+    if args == ["sql"]:
+        print(_load_sql(manifest, sessions, messages))
+        return
+    _verify(manifest, sessions, messages, sys.stdin)
 
 
 if __name__ == "__main__":
