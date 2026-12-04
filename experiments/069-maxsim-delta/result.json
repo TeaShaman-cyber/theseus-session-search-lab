@@ -1,0 +1,16 @@
+{
+  "collection_inventory_restored": true,
+  "fresh_exact_rank_parity": 2,
+  "idempotent_replay": true,
+  "new_source_upserts": 1,
+  "new_sources": 3,
+  "old_generation_unchanged": true,
+  "old_sources": 3,
+  "old_winner_excluded_from_g2": true,
+  "partial_membership_detected": true,
+  "qualification": "Synthetic native MaxSim API only. Two unchanged source matrices reused via payload-only membership updates, one new source upsert, old long winner excluded from new generation; exact FP32 vector/interval and score parity with independently populated fresh collection. Partial stage visible to raw query and detected by expected count; operator READY publication not implemented or tested here. Identical replay; both temporary collections removed. No private inputs, service configuration or production migration.",
+  "reused_sources": 2,
+  "scope": "synthetic native MaxSim delta, not operator READY",
+  "source_commit": "e9ee78cc9e89b3accfc1fb1befa15a32156aca75",
+  "status": "PASS"
+}
