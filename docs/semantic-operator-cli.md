@@ -56,6 +56,32 @@ The next operator slice must verify staged matrix bytes and exact membership,
 then bind the manifest digest to a separate READY receipt. No new CLI command,
 consumer route, deployment, or private-data transfer is introduced here.
 
+## Native MaxSim index adapter (pilot #500)
+
+`MaxSimIndex` reuses the bounded collection HTTP transport and aggregate
+telemetry. It requires a separately configured 384-dimensional Dot/MaxSim
+single-replica collection with the generations keyword index. The head-vector
+adapter refuses multivector collections. `stage` admits one complete matrix
+with a trusted expected identity; verifies any existing matrix before reuse,
+never overwrites conflicting content, preserves old memberships, and verifies
+full matrix bytes and memberships after a write. Reuse without a supplied
+matrix requires the expected existing point to be present. The caller must
+serialize writers and own the trusted identity source. No collection lifecycle.
+
+`members` checks every paginated metadata record against the expected identity
+roster. `search` uses exact singleton MaxSim and a metadata-only query, then
+verifies each selected matrix and winning interval in batches of at most 256
+expected windows and 128 points. Only aggregate candidate records are retained
+between batches. This is a logical window bound, not a hard RSS or HTTP byte
+claim; existing transport byte limits still apply. Search requires the full
+expected result count and verifies backend score order and selected scores;
+it does not independently compute the global rank or guarantee fresh cutoff
+tie order. The caller owns source capture, locking and READY publication.
+
+This adapter is tested against a deterministic fake collection, not yet live
+qualified as an integrated operator. No default, consumer schema, or production
+configuration changes.
+
 ## Configuration
 
 Trusted operator/runtime configuration is supplied through environment

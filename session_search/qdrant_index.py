@@ -93,8 +93,8 @@ class _SearchHit(TypedDict):
     score: int | float
 
 
-class QdrantIndex:
-    """Single-writer staging adapter, no collection lifecycle or activation."""
+class QdrantClient:
+    """Shared bounded collection transport and aggregate telemetry."""
     def __init__(self, transport, tracer, meter):
         self.transport = transport
         self.tracer = tracer
@@ -131,6 +131,14 @@ class QdrantIndex:
         except Exception:
             raise RuntimeError('QDRANT_TRANSPORT') from None
 
+    def _completed(self, method, path, body):
+        result = self._call(method,path,body)
+        require(isinstance(result,dict) and result.get('status')=='completed', 'WRITE_NOT_COMPLETED')
+
+
+class QdrantIndex(QdrantClient):
+    """Single-vector staging adapter, no collection lifecycle or activation."""
+
     def _check_collection(self):
         # Only the existing single-replica topology is qualified. The operator
         # must not reconfigure or replace this collection during staging.
@@ -142,6 +150,7 @@ class QdrantIndex:
                      params['write_consistency_factor'] == 1 and
                      vectors['size'] == 384 and vectors['distance'] == 'Dot' and
                      vectors.get('datatype', 'float32') in (None, 'float32') and
+                     vectors.get('multivector_config') is None and
                      info['payload_schema']['generations']['data_type'] == 'keyword')
         except (KeyError, TypeError, AttributeError):
             valid = False
@@ -178,10 +187,6 @@ class QdrantIndex:
                 expected = {k:old.get(k,(wanted[k],[])) for k in keys}
                 require(self._read(keys)==expected, 'STORE_READBACK')
             return {'inserted':len(points),'reused':len(old)}
-
-    def _completed(self, method, path, body):
-        result = self._call(method,path,body)
-        require(isinstance(result,dict) and result.get('status')=='completed', 'WRITE_NOT_COMPLETED')
 
     def attach(self, keys, generation, *, traceparent=None):
         with self._observe('attach', traceparent):
