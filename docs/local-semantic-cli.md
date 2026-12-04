@@ -111,6 +111,35 @@ scores, without claiming improved retrieval quality. Production index and
 cursor integration, generation identity, scale and independent natural
 relevance evaluation remain separate steps under #390.
 
+## Opt-in local full-window sidecar (#481)
+
+Use a new private index filename and select the representation explicitly:
+
+```sh
+python -m session_search.local_semantic --index windows.sqlite3 --representation windows build --max-texts 128
+python -m session_search.local_semantic --index windows.sqlite3 --representation windows search 'synthetic query' --limit 5
+```
+
+The existing `head` representation remains the default. Windows use a separate
+SQLite format and recipe, with no cross-recipe reuse or resume. This first
+slice is capped at 128 distinct texts and 2048 windows per index, using the
+existing deterministic source roster (optionally `--session`). An over-budget
+or unencodable document rejects the entire build, not a silently incomplete
+window roster. No partial index is published. Store one vector per interval,
+with source text identity, expected body-token length and vector digest; no
+source message bodies are copied. Source byte identity and private path rules
+are the same as the head sidecar. Search retokenizes the selected roster to
+validate all expected intervals, including the final window, without encoding
+documents again. Exact max cosine per distinct source text precedes top-K;
+ties use representative row ID, then earliest winning window within a text.
+Read every eligible occurrence using the existing source group readback.
+`winning_window` is a half-open body-token interval, not a character offset or
+an independently adjudicated evidence span. Long sources may have a statistical
+advantage under max aggregation; ranking quality remains a separate question.
+Coverage labels retain their existing projection-scope meaning. The local
+sidecar does not establish accepted-ledger or provider freshness. No Qdrant,
+operator cursor, production serving or default changes in this slice.
+
 ## Verification
 
 `python3 -m unittest tests.test_local_semantic` uses synthetic accepted
