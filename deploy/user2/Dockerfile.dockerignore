@@ -6,4 +6,9 @@
 !deploy/user2/
 !deploy/user2/requirements-cpu.txt
 !deploy/user2/gunicorn.conf.py
-!deploy/user2/fetch_model.py
+!model/
+!model/config.json
+!model/tokenizer.json
+!model/tokenizer_config.json
+!model/special_tokens_map.json
+!model/model.safetensors

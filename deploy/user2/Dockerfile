@@ -6,9 +6,10 @@ RUN python -m pip install --no-cache-dir --no-deps --index-url https://download.
  && python -m pip install --no-cache-dir -r requirements-cpu.txt -r requirements-embedding-telemetry.txt \
  && python -m pip check
 COPY session_search/ /app/session_search/
-COPY deploy/user2/gunicorn.conf.py deploy/user2/fetch_model.py /app/
-RUN python /app/fetch_model.py
-ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 SESSION_SEARCH_LOCAL_MODEL=/app/model PYTHONDONTWRITEBYTECODE=1
+COPY deploy/user2/gunicorn.conf.py /app/
+COPY model/ /app/model/
+RUN python -c "from session_search.local_user2 import verify_model; verify_model('/app/model')"
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 SESSION_SEARCH_LOCAL_MODEL=/app/model PYTHONDONTWRITEBYTECODE=1 HF_HOME=/tmp/huggingface
 USER 65532:65532
 EXPOSE 8080
 CMD ["python", "-m", "gunicorn", "--config", "/app/gunicorn.conf.py", "session_search.embedding_runtime:create_app()"]
