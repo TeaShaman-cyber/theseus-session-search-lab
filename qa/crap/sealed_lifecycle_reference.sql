@@ -198,10 +198,28 @@ BEGIN
     EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
     END;
 
+    -- Exercise the monotone marker guard after its installation.
+    UPDATE completion_marker SET state = 'READY' WHERE id = 20;
+    BEGIN
+        UPDATE completion_marker SET state = 'BUILDING' WHERE id = 20;
+        RAISE EXCEPTION 'READY marker regressed';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    -- Use the empty independent candidate so a foreign key cannot mask
+    -- an untested identity guard.
+    BEGIN
+        UPDATE completion_marker SET id = 22 WHERE id = 21;
+        RAISE EXCEPTION 'marker identity changed';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    IF EXISTS (SELECT 1 FROM completion_marker WHERE id = 22)
+       OR (SELECT phase FROM marker_phase WHERE id = 21) IS DISTINCT FROM 'BUILDING' THEN
+        RAISE EXCEPTION 'independent marker changed';
+    END IF;
     INSERT INTO marker_items VALUES (21, 'independent item');
     IF (SELECT array_agg(payload ORDER BY payload) FROM marker_items WHERE id = 20)
          IS DISTINCT FROM ARRAY['synthetic retained']
-       OR (SELECT phase FROM marker_phase WHERE id = 20) IS DISTINCT FROM 'SEALED'
+       OR (SELECT phase FROM marker_phase WHERE id = 20) IS DISTINCT FROM 'READY'
        OR (SELECT array_agg(payload) FROM marker_items WHERE id = 21)
          IS DISTINCT FROM ARRAY['independent item'] THEN
         RAISE EXCEPTION 'content reference mismatch';
@@ -253,7 +271,7 @@ SELECT json_build_object(
     'rollback_preserves_absence', true,
     'marker_preserves_legacy_building_label', true,
     'explicit_sealed_preserves_legacy_building_label', false,
-    'closed_content_controls', 4,
+    'closed_content_controls', 6,
     'closed_content_unchanged', true,
     'independent_candidate_writable', true,
     'existing_capability_roles_checked', (SELECT count(*) FROM expected_capabilities),
