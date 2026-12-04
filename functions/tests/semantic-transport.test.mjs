@@ -35,3 +35,32 @@ test('errors do not expose upstream diagnostics or retry', async () => {
   await assert.rejects(search(args, { requestRef: ref, signal }), /SEMANTIC_HTTP_FAILED/);
   assert.equal(calls, 1);
 });
+
+test('aborting after response headers closes unfinished loopback body', { timeout: 5000 }, async () => {
+  const { createServer } = await import('node:http');
+  const { once } = await import('node:events');
+  let closed;
+  const connectionClosed = new Promise(resolve => { closed = resolve; });
+  const server = createServer((request, response) => {
+    response.once('close', closed);
+    request.resume();
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.write('{"request_ref":');
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const controller = new AbortController();
+  const search = makeSemanticSearch({ endpoint: `http://127.0.0.1:${server.address().port}/v1/semantic-search`, token,
+    fetchImpl: async (url, init) => {
+      const response = await fetch(url, init);
+      setImmediate(() => controller.abort());
+      return response;
+    } });
+  try {
+    await assert.rejects(search(args, { requestRef: ref, signal: controller.signal }), /SEMANTIC_HTTP_FAILED/);
+    await connectionClosed;
+  } finally {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

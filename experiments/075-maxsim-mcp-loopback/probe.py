@@ -26,8 +26,10 @@ class Quiet(WSGIRequestHandler):
         pass
 
 
-def run(model):
-    encoder = User2Encoder(model)
+QUERY = "Which instruction says to preserve the archive?"
+
+
+def prepare_fixture(root):
     texts = [
         "Проверка сохранения исходного сообщения.",
         " ".join(
@@ -37,19 +39,48 @@ def run(model):
         ),
         "A separate note about the database.",
     ]
-    query = "Which instruction says to preserve the archive?"
+    corpus, receipts = root / "corpus", root / "receipts"
+    messages = texts + [texts[0]]
+    ingest_artifact(
+        _write_capture(
+            root / "synthetic.zip",
+            "synthetic",
+            [_message(str(i), t, float(i + 1)) for i, t in enumerate(messages)],
+        ),
+        corpus,
+    )
+    return corpus, receipts, texts
+
+
+def audit_rank(encoder, texts, observed):
+    q = np.asarray(encoder.encode([QUERY], query=True)[0], dtype=np.float64)
+    expected = {}
+    for text in texts:
+        windows = encoder.encode_windows([text])["documents"][0]
+        scores = np.asarray([w["vector"] for w in windows], dtype=np.float64) @ q
+        best = int(np.argmax(scores))
+        expected[text] = (
+            float(scores[best]),
+            windows[best]["start"],
+            windows[best]["end"],
+        )
+    assert [g["text"] for g in observed] == sorted(
+        expected, key=lambda t: -expected[t][0]
+    )
+    errors = []
+    for g in observed:
+        score, start, end = expected[g["text"]]
+        errors.append(abs(score - g["representative"]["score"]))
+        assert g["winning_window"] == {"start": start, "end": end}
+    assert max(errors) <= 1e-5
+    return errors
+
+
+def run(model):
+    encoder = User2Encoder(model)
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
-        corpus, receipts = root / "corpus", root / "receipts"
-        messages = texts + [texts[0]]
-        ingest_artifact(
-            _write_capture(
-                root / "synthetic.zip",
-                "synthetic",
-                [_message(str(i), t, float(i + 1)) for i, t in enumerate(messages)],
-            ),
-            corpus,
-        )
+        corpus, receipts, texts = prepare_fixture(root)
         transport = FakeMaxSim()
         index = MaxSimIndex(
             transport,
@@ -86,26 +117,7 @@ def run(model):
                 thread.join()
         observed = result["search"]["groups"]
         assert sum(g["occurrence_count"] for g in observed) == 4
-        q = np.asarray(encoder.encode([query], query=True)[0], dtype=np.float64)
-        expected = {}
-        for text in texts:
-            windows = encoder.encode_windows([text])["documents"][0]
-            scores = np.asarray([w["vector"] for w in windows], dtype=np.float64) @ q
-            best = int(np.argmax(scores))
-            expected[text] = (
-                float(scores[best]),
-                windows[best]["start"],
-                windows[best]["end"],
-            )
-        assert [g["text"] for g in observed] == sorted(
-            expected, key=lambda t: -expected[t][0]
-        )
-        errors = []
-        for g in observed:
-            score, start, end = expected[g["text"]]
-            errors.append(abs(score - g["representative"]["score"]))
-            assert g["winning_window"] == {"start": start, "end": end}
-        assert max(errors) <= 1e-5
+        errors = audit_rank(encoder, texts, observed)
         assert result["feedback_readback"] and result["exact_replay"]
     return {
         "status": "PASS",

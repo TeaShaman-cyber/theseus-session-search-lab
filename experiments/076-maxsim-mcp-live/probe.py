@@ -7,24 +7,27 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from wsgiref.simple_server import make_server
 
-import numpy as np
 from opentelemetry.trace import NoOpTracerProvider
 from opentelemetry.metrics import NoOpMeterProvider
 
-from session_search.corpus_store import ingest_artifact
 from session_search.local_user2 import User2Encoder
 from session_search.maxsim_http import make_application
 from session_search.maxsim_index import MaxSimIndex
 from session_search.maxsim_operator import refresh
 from session_search.semantic_transport import QdrantHTTPTransport
-from test_corpus_store import _message, _write_capture
 
 donor = runpy.run_path("experiments/044-semantic-search-live/probe.py")
 api, inventory, require = (donor[k] for k in ("api", "inventory", "require"))
-Quiet = runpy.run_path("experiments/075-maxsim-mcp-loopback/probe.py")["Quiet"]
-COLLECTION = "/collections/theseus-ss500-mcp-076"
+shared = runpy.run_path("experiments/075-maxsim-mcp-loopback/probe.py")
+Quiet, prepare_fixture, audit_rank = (
+    shared[k] for k in ("Quiet", "prepare_fixture", "audit_rank")
+)
+cleanup_collection = runpy.run_path(str(Path(__file__).with_name("lifecycle.py")))[
+    "cleanup_collection"
+]
 
 
 def invoke(app, root):
@@ -62,21 +65,14 @@ def invoke(app, root):
 def run(model):
     before = inventory()
     require(before == [], "LAB_NOT_EMPTY")
-    texts = [
-        "Проверка сохранения исходного сообщения.",
-        " ".join(
-            ["The team reviewed the report."] * 100
-            + ["Preserve the archive."]
-            + ["The meeting was scheduled."] * 100
-        ),
-        "A separate note about the database.",
-    ]
-    query = "Which instruction says to preserve the archive?"
-    created = False
+    name = "theseus-ss500-mcp-076-" + uuid.uuid4().hex
+    collection = "/collections/" + name
+    attempted = False
     try:
+        attempted = True
         require(
             api(
-                COLLECTION,
+                collection,
                 {
                     "vectors": {
                         "size": 384,
@@ -90,10 +86,9 @@ def run(model):
             is True,
             "CREATE",
         )
-        created = True
         require(
             api(
-                COLLECTION + "/index?wait=true",
+                collection + "/index?wait=true",
                 {"field_name": "generations", "field_schema": "keyword"},
                 "PUT",
             )["status"]
@@ -102,19 +97,10 @@ def run(model):
         )
         with tempfile.TemporaryDirectory(prefix="ss500-synthetic-076-") as directory:
             root = Path(directory)
-            corpus, receipts = root / "corpus", root / "receipts"
-            messages = texts + [texts[0]]
-            ingest_artifact(
-                _write_capture(
-                    root / "synthetic.zip",
-                    "synthetic",
-                    [_message(str(i), t, float(i + 1)) for i, t in enumerate(messages)],
-                ),
-                corpus,
-            )
+            corpus, receipts, texts = prepare_fixture(root)
             encoder = User2Encoder(model)
             index = MaxSimIndex(
-                QdrantHTTPTransport(donor["BASE"] + COLLECTION),
+                QdrantHTTPTransport(donor["BASE"] + collection),
                 NoOpTracerProvider().get_tracer("test"),
                 NoOpMeterProvider().get_meter("test"),
             )
@@ -136,33 +122,10 @@ def run(model):
                 len(groups) == 3 and sum(g["occurrence_count"] for g in groups) == 4,
                 "ROSTER",
             )
-            q = np.asarray(encoder.encode([query], query=True)[0], dtype=np.float64)
-            expected = {}
-            for text in texts:
-                windows = encoder.encode_windows([text])["documents"][0]
-                scores = (
-                    np.asarray([w["vector"] for w in windows], dtype=np.float64) @ q
-                )
-                best = int(np.argmax(scores))
-                expected[text] = (
-                    float(scores[best]),
-                    windows[best]["start"],
-                    windows[best]["end"],
-                )
-            require(
-                [g["text"] for g in groups]
-                == sorted(expected, key=lambda t: -expected[t][0]),
-                "RANK",
-            )
-            errors = []
-            for g in groups:
-                score, start, end = expected[g["text"]]
-                errors.append(abs(score - g["representative"]["score"]))
-                require(g["winning_window"] == {"start": start, "end": end}, "INTERVAL")
-            require(max(errors) <= 1e-5, "SCORE")
+            errors = audit_rank(encoder, texts, groups)
             require(result["feedback_readback"] and result["exact_replay"], "FEEDBACK")
             require(
-                api(COLLECTION + "/points/count", {"exact": True}, "POST")["count"]
+                api(collection + "/points/count", {"exact": True}, "POST")["count"]
                 == 3,
                 "COUNT",
             )
@@ -181,9 +144,7 @@ def run(model):
                 "live_feedback_write": False,
             }
     finally:
-        if created:
-            require(api(COLLECTION, method="DELETE") is True, "DELETE")
-        require(inventory() == before, "INVENTORY_RESTORE")
+        cleanup_collection(api, inventory, before, name, attempted=attempted)
     receipt["collection_inventory_restored"] = True
     return receipt
 
