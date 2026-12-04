@@ -1,0 +1,20 @@
+{
+  "health_ready_seconds": 7.316,
+  "image_bytes": 470048549,
+  "image_config_id": "sha256:e6b5f19f25062e0cea218139b8c4980d2cb71707415eba7c28880584284977d2",
+  "image_source_commit": "d69403c22ed14912bf3c54124b0c9e83256d64ca",
+  "independent_fp32_parity": true,
+  "license_notice_present": true,
+  "matrix_sha": "12df0edc1f7bd68808445a567240dcd9bfa2956f1815ff08cc3c0519ebcc4dae",
+  "private_data_transfer": false,
+  "production_activation": false,
+  "qualification": "Actual no-network locked-image smoke and exact previous independent reference query/matrix parity. Temporary smoke container removed. First smoke attempt failed due test harness import typo, corrected without image changes. Not Azure deployment or registry readback.",
+  "query_sha": "739b286ad8403c541f7b34de27d9a8f321b1411e3b91766b710b414f67c2a8db",
+  "status": "PASS",
+  "token_count": 1105,
+  "unauthenticated_refused": true,
+  "wheel_count": 36,
+  "wheel_sha256_lock": true,
+  "windows": 3,
+  "worker_uid": 65532
+}

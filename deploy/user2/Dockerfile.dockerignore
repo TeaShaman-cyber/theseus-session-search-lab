@@ -1,0 +1,16 @@
+**
+!session_search/
+!session_search/**/*.py
+!requirements-embedding-telemetry.txt
+!deploy/
+!deploy/user2/
+!deploy/user2/requirements.lock
+!deploy/user2/NOTICE
+!LICENSE
+!deploy/user2/gunicorn.conf.py
+!model/
+!model/config.json
+!model/tokenizer.json
+!model/tokenizer_config.json
+!model/special_tokens_map.json
+!model/model.safetensors

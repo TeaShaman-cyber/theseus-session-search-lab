@@ -1,0 +1,151 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "image": {
+      "type": "string",
+      "metadata": {
+        "description": "Published qualified image by immutable registry manifest digest; never a mutable tag."
+      }
+    },
+    "version": {
+      "type": "string"
+    },
+    "embeddingCredential": {
+      "type": "secureString",
+      "minLength": 32,
+      "maxLength": 256
+    },
+    "otlpHeaders": {
+      "type": "secureString",
+      "minLength": 32
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2025-01-01",
+      "name": "ss-user2-http-500",
+      "location": "northeurope",
+      "tags": {
+        "project": "theseus-session-search",
+        "issue": "500",
+        "lifecycle": "cloud-http-candidate"
+      },
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments','ss-user2-otel-412-runtime-env')]",
+        "workloadProfileName": "Consumption",
+        "configuration": {
+          "activeRevisionsMode": "Single",
+          "ingress": {
+            "external": true,
+            "targetPort": 8080,
+            "transport": "http",
+            "allowInsecure": false
+          },
+          "secrets": [
+            {
+              "name": "embedding-credential",
+              "value": "[parameters('embeddingCredential')]"
+            },
+            {
+              "name": "otlp-headers",
+              "value": "[parameters('otlpHeaders')]"
+            }
+          ]
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "user2",
+              "image": "[parameters('image')]",
+              "resources": {
+                "cpu": 2,
+                "memory": "4Gi"
+              },
+              "env": [
+                {
+                  "name": "SESSION_SEARCH_EMBEDDING_TOKEN",
+                  "secretRef": "embedding-credential"
+                },
+                {
+                  "name": "OTEL_EXPORTER_OTLP_HEADERS",
+                  "secretRef": "otlp-headers"
+                },
+                {
+                  "name": "OTEL_EXPORTER_OTLP_ENDPOINT",
+                  "value": "https://otlp-gateway-prod-eu-west-2.grafana.net/otlp"
+                },
+                {
+                  "name": "OTEL_EXPORTER_OTLP_PROTOCOL",
+                  "value": "http/protobuf"
+                },
+                {
+                  "name": "SESSION_SEARCH_ENVIRONMENT",
+                  "value": "azure-embedding-candidate"
+                },
+                {
+                  "name": "SESSION_SEARCH_SERVICE_VERSION",
+                  "value": "[parameters('version')]"
+                }
+              ],
+              "probes": [
+                {
+                  "type": "Startup",
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080,
+                    "scheme": "HTTP"
+                  },
+                  "initialDelaySeconds": 1,
+                  "periodSeconds": 5,
+                  "timeoutSeconds": 2,
+                  "failureThreshold": 24,
+                  "successThreshold": 1
+                },
+                {
+                  "type": "Readiness",
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080,
+                    "scheme": "HTTP"
+                  },
+                  "initialDelaySeconds": 1,
+                  "periodSeconds": 10,
+                  "timeoutSeconds": 2,
+                  "failureThreshold": 12,
+                  "successThreshold": 1
+                },
+                {
+                  "type": "Liveness",
+                  "tcpSocket": {
+                    "port": 8080
+                  },
+                  "initialDelaySeconds": 1,
+                  "periodSeconds": 10,
+                  "timeoutSeconds": 2,
+                  "failureThreshold": 12,
+                  "successThreshold": 1
+                }
+              ]
+            }
+          ],
+          "scale": {
+            "minReplicas": 0,
+            "maxReplicas": 1,
+            "rules": [
+              {
+                "name": "http",
+                "http": {
+                  "metadata": {
+                    "concurrentRequests": "1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
