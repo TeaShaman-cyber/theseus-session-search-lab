@@ -1,0 +1,205 @@
+{
+  "capture": {
+    "artifact_bytes": 1016924,
+    "normalizations": 6,
+    "occurrences": 50,
+    "wall_s": 3.252298
+  },
+  "continuation_inference_ranking_backend_calls": 0,
+  "exact_page_parity_except_scope_and_cursor": true,
+  "experiment_source_commit": "64cce97ebef234a68f73616d8ef3b778747612cb",
+  "first_page_replay": true,
+  "groups": 50,
+  "historical_total_artifact_bytes": 5945243,
+  "historical_total_process_s": 2.292951,
+  "independent_process_calls": 25,
+  "lock_released": true,
+  "median_historical_process_s": 0.188649,
+  "median_process_ratio": 7.344038399355416,
+  "median_strict_process_s": 1.3854454999999999,
+  "occurrences": 50,
+  "pages": 12,
+  "per_page": [
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 239760,
+        "normalizations": 2,
+        "process_wall_s": 0.16373,
+        "wall_s": 0.035715
+      },
+      "strict": {
+        "process_wall_s": 1.748035,
+        "total_s": 1.593005,
+        "witness_s": 1.589057
+      }
+    },
+    {
+      "groups": 4,
+      "historical": {
+        "artifact_bytes": 437388,
+        "normalizations": 3,
+        "process_wall_s": 0.181719,
+        "wall_s": 0.071676
+      },
+      "strict": {
+        "process_wall_s": 1.328131,
+        "total_s": 1.23185,
+        "witness_s": 1.228267
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 750186,
+        "normalizations": 4,
+        "process_wall_s": 0.203949,
+        "wall_s": 0.090921
+      },
+      "strict": {
+        "process_wall_s": 1.344738,
+        "total_s": 1.246075,
+        "witness_s": 1.242332
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 633765,
+        "normalizations": 4,
+        "process_wall_s": 0.273561,
+        "wall_s": 0.162999
+      },
+      "strict": {
+        "process_wall_s": 1.292392,
+        "total_s": 1.191843,
+        "witness_s": 1.187987
+      }
+    },
+    {
+      "groups": 2,
+      "historical": {
+        "artifact_bytes": 510426,
+        "normalizations": 2,
+        "process_wall_s": 0.181503,
+        "wall_s": 0.062358
+      },
+      "strict": {
+        "process_wall_s": 1.300075,
+        "total_s": 1.204556,
+        "witness_s": 1.201148
+      }
+    },
+    {
+      "groups": 4,
+      "historical": {
+        "artifact_bytes": 558501,
+        "normalizations": 3,
+        "process_wall_s": 0.208609,
+        "wall_s": 0.093516
+      },
+      "strict": {
+        "process_wall_s": 1.303582,
+        "total_s": 1.205805,
+        "witness_s": 1.202739
+      }
+    },
+    {
+      "groups": 4,
+      "historical": {
+        "artifact_bytes": 532225,
+        "normalizations": 4,
+        "process_wall_s": 0.193202,
+        "wall_s": 0.083542
+      },
+      "strict": {
+        "process_wall_s": 1.332097,
+        "total_s": 1.236101,
+        "witness_s": 1.232978
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 649897,
+        "normalizations": 4,
+        "process_wall_s": 0.186236,
+        "wall_s": 0.091747
+      },
+      "strict": {
+        "process_wall_s": 1.732236,
+        "total_s": 1.592381,
+        "witness_s": 1.588433
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 335848,
+        "normalizations": 3,
+        "process_wall_s": 0.164979,
+        "wall_s": 0.057817
+      },
+      "strict": {
+        "process_wall_s": 1.426153,
+        "total_s": 1.323514,
+        "witness_s": 1.319929
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 681076,
+        "normalizations": 3,
+        "process_wall_s": 0.191062,
+        "wall_s": 0.083228
+      },
+      "strict": {
+        "process_wall_s": 1.629952,
+        "total_s": 1.492285,
+        "witness_s": 1.475178
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 440829,
+        "normalizations": 3,
+        "process_wall_s": 0.191364,
+        "wall_s": 0.067413
+      },
+      "strict": {
+        "process_wall_s": 1.589946,
+        "total_s": 1.483131,
+        "witness_s": 1.479471
+      }
+    },
+    {
+      "groups": 1,
+      "historical": {
+        "artifact_bytes": 175342,
+        "normalizations": 1,
+        "process_wall_s": 0.153037,
+        "wall_s": 0.043489
+      },
+      "strict": {
+        "process_wall_s": 1.510622,
+        "total_s": 1.406948,
+        "witness_s": 1.405312
+      }
+    }
+  ],
+  "pool_texts": 66,
+  "projection_reader_commit": "b56b74560f71c88a4c87107c85be65f2586bbedb",
+  "qualification": "One frozen natural query from the same closed 053/056/057 pool, not independent retrieval quality. Historical selected-artifact readback is not equivalent to full current projection verification. Compact file includes captured source-link roster, no raw source/query/vector. Same-owner local private custody, fixed logical TTL; explicit cleanup, not automatic crash-time removal. Paired process timings include interpreter startup and file readback, not initial capture/model/ranking. No external private data transfer.",
+  "scope": "one frozen real query, paired independent local processes, historical vs strict assurance scopes",
+  "snapshot_bytes": {
+    "full_group_serialized": 130641,
+    "historical_compact": 63933,
+    "strict_compact": 23536
+  },
+  "source_unchanged": true,
+  "status": "MEASURED",
+  "strict_total_process_s": 17.537959,
+  "temporary_snapshots_removed": true
+}

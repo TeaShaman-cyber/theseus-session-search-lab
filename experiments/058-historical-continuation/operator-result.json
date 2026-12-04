@@ -1,0 +1,22 @@
+{
+  "anonymous_and_duplicate_occurrences": true,
+  "captured_groups": 20,
+  "captured_occurrences": 21,
+  "collection_inventory_restored": true,
+  "corrupt_link_and_ledger_blob_rejection": true,
+  "distinct": 26,
+  "exact_operator_group_parity": true,
+  "experiment_source_commit": "b4c59da9dfecdd4bcda4070d766ea2b12d7a0321",
+  "expiry_and_scoped_cleanup": true,
+  "fixture_removed": true,
+  "initial_query_encoding_calls": 1,
+  "lock_released": true,
+  "occurrences": 27,
+  "page_size": 5,
+  "pages": 4,
+  "projection_reader_commit": "b56b74560f71c88a4c87107c85be65f2586bbedb",
+  "qualification": "Real existing operator with unchanged limit20 and current truncated512 USER2 recipe, synthetic only; research adapter adds internal source rank ID, removes it for exact existing group parity. No production CLI/API integration, no increase of cap20, no deployment.",
+  "scope": "live synthetic actual current operator; research adapter only",
+  "status": "PASS",
+  "strict_rejects_ingest_historical_replays": true
+}
