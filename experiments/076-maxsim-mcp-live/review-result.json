@@ -1,0 +1,17 @@
+{
+  "client_wall_seconds": 0.894,
+  "collection_inventory_restored": true,
+  "configured_limit": 40,
+  "documents": 3,
+  "exact_replay": true,
+  "feedback_readback": true,
+  "live_feedback_write": false,
+  "maximum_score_error": 0.0,
+  "occurrences": 4,
+  "qualification": "Post-review repetition of tiny synthetic experiment076 after shared fixture/rank audit and owned unique collection cleanup refactor. Previous receipt retained unchanged. Real USER2/Qdrant/loopback MCP; fake SQL; no production data or live feedback.",
+  "rank_and_window_parity": true,
+  "requested_limit": 35,
+  "scope": "tiny synthetic real Qdrant and USER2 with main-thread loopback MCP",
+  "source_commit": "d3325d24dd3f2669abbde2c053221792d9d71613",
+  "status": "PASS"
+}
