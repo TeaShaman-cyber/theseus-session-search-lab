@@ -128,6 +128,32 @@ class OperatorTest(unittest.TestCase):
                 self.refresh(previous_generation=selector)
         self.assertFalse(self.transport.points)
 
+    def test_rebuild_lost_derived_collection_from_ready(self):
+        self.refresh()
+        original = self.search(limit=2)["groups"]
+        self.transport.points.clear()
+        self.encoder.encoded.clear()
+        result = self.refresh()
+        self.assertEqual(
+            (result["status"], result["encoded"], result["reused"]), ("READY", 2, 0)
+        )
+        self.assertFalse(result["receipt_created"])
+        self.assertEqual(self.search(limit=2)["groups"], original)
+
+    def test_reconstruction_must_match_expected_identity(self):
+        self.refresh()
+        self.transport.points.clear()
+        original = self.encoder.encode_window_stream
+
+        def changed(text):
+            recipe, rows = original(text)
+            return recipe, ({**row, "vector": basis(3)} for row in rows)
+
+        with patch.object(self.encoder, "encode_window_stream", side_effect=changed):
+            with self.assertRaisesRegex(ValueError, "MATRIX_DIGEST"):
+                self.refresh()
+        self.assertFalse(self.transport.points)
+
     def test_partial_stage_not_ready_and_replay(self):
         stage = self.index.stage
         calls = 0
@@ -168,11 +194,13 @@ class OperatorTest(unittest.TestCase):
     def test_selected_matrix_corruption_and_missing_membership(self):
         self.refresh()
         point = next(iter(self.transport.points.values()))
+        original = point["vector"][0]
         point["vector"][0] = basis(2)
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "MATRIX_DIGEST"):
             self.search()
+        point["vector"][0] = original
         point["payload"]["generations"] = []
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "GENERATION_ROSTER"):
             self.search()
 
     def test_manifest_without_ready_is_not_searchable(self):

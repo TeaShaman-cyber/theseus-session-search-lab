@@ -90,11 +90,14 @@ It stages each complete document, verifies existing bytes before reuse and
 checks full generation membership. Under the source recheck lock it publishes
 an immutable encoded manifest and a distinct READY receipt binding its digest.
 An interruption before manifest publication may require re-encoding; matching
-existing matrices are not overwritten. Reuse across changed generations accepts an explicitly selected saved private
-READY manifest; no previous source text or in-memory plan is required.
-Historical metadata validation checks its content roster, source generation
-and manifest digests, not live historical source consistency. Each reused
-matrix still requires complete byte verification.
+existing matrices are not overwritten. Missing derived matrices can be
+reconstructed from the verified source only if their full identity matches
+the saved manifest; conflicting bytes remain an error. Reuse across changed
+generations accepts an explicitly selected saved private READY manifest;
+no previous source text or in-memory plan is required. Historical metadata
+validation checks its content roster, source generation and manifest digests,
+not live historical source consistency. Each reused matrix still requires
+complete byte verification.
 The caller must serialize all writers using the same private directory and
 collection; the receipt is not a provider authentication mechanism.
 
@@ -107,7 +110,7 @@ fields, not proof of actual feedback submission or telemetry correlation.
 Source coverage is projection-relative; source watermark currentness remains
 unknown. Experiment073 uses real pinned offline USER2 with an in-memory
 provider and independent rank/window reference. No live backend or consumer
-activation, CLI or mandatory feedback enforcement is introduced here.
+activation or mandatory feedback enforcement is introduced here.
 
 ## Explicit MaxSim CLI (pilot #500)
 
