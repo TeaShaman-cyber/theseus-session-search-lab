@@ -7,3 +7,7 @@ reviews:
       enabled: false
   output:
     review_details: true
+  tools:
+    ast-grep:
+      rule_dirs:
+        - qa/ast-grep/rules

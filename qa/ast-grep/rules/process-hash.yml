@@ -1,0 +1,9 @@
+id: session-search-process-hash
+language: Python
+severity: warning
+message: "Check whether this hash value crosses a process or persistence boundary."
+note: "Python's built-in hash of strings and bytes is process-seeded. For durable identity, reuse the existing canonical SHA-256 contract. In-memory hashing is legitimate. This match alone does not establish a defect or resolve shadowed names."
+files:
+  - "session_search/**/*.py"
+rule:
+  pattern: hash($ARG)
