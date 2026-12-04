@@ -596,6 +596,11 @@ def normalize_artifact(source: pathlib.Path, *, read_budget: ArtifactReadBudget 
     source = pathlib.Path(source)
     if read_budget is not None:
         read_budget.admit(source)
+    return _normalize_artifact(source, read_budget)
+
+
+def _normalize_artifact(source: pathlib.Path, read_budget: ArtifactReadBudget | None) -> NormalizedArtifact:
+    # The caller must reserve the operation before reading or hashing the source.
     with zipfile.ZipFile(source) as zf:
         if read_budget is not None:
             read_budget.check_archive(zf)

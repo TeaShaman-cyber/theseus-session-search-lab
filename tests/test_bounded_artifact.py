@@ -220,6 +220,29 @@ class BoundedArtifactTest(unittest.TestCase):
                 _normalize_accepted_entry(paths, sha, entry, read_budget=budget)
         self.assertEqual(budget.read_bytes, 0)
 
+    def test_failed_accepted_integrity_attempt_consumes_admission(self):
+        corpus = self.root / "corpus"
+        ingest_artifact(self.path, corpus)
+        paths = CorpusPaths.from_root(corpus)
+        sha, entry = next(iter(read_accepted_ledger(paths).items()))
+        blob = paths.artifacts_sha256 / (sha + ".zip")
+        original = blob.read_bytes()
+        blob.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+        budget = ArtifactReadBudget(
+            max_artifacts=1, remaining_compressed_bytes=len(original)
+        )
+        with self.assertRaisesRegex(RuntimeError, "FAILED_INTEGRITY"):
+            _normalize_accepted_entry(paths, sha, entry, read_budget=budget)
+        self.assertEqual(budget.artifacts, 1)
+        self.assertEqual(budget.remaining_compressed_bytes, 0)
+        self.assertEqual(budget.read_bytes, 0)
+        with patch(
+            "session_search.corpus_store.file_sha256",
+            side_effect=AssertionError("unexpected integrity read"),
+        ):
+            with self.assertRaisesRegex(ValueError, "ARTIFACT_COUNT_BUDGET"):
+                _normalize_accepted_entry(paths, sha, entry, read_budget=budget)
+
     def test_operation_count_and_compressed_work_bound(self):
         for options, code in (
             ({"max_artifacts": 1}, "ARTIFACT_COUNT_BUDGET"),

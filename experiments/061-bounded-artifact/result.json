@@ -3,76 +3,82 @@
   "artifacts": 2516,
   "largest_rejected_before_member_read": true,
   "lock_released": true,
-  "max_wall_s": 0.276158,
-  "peak_rss_kib": 72120,
+  "max_wall_s": 0.251725,
+  "peak_rss_kib": 71976,
+  "prior_measurement": {
+    "max_wall_s": 0.276158,
+    "peak_rss_kib": 72120,
+    "source_commit": "1e89235d2e41b98ae31e51c166c9128ea239e995"
+  },
   "qualification": "Seven deterministic accepted archives (median and six largest admitted by declared uncompressed bytes), each bounded normalization measured in a separate process before unbounded equality check. RSS includes interpreter and accepted normalization, not equality check or concurrent page cache. Central-directory admission for2516 is not full content verification for all. Largest rejected archive read_bytes0; no original text, private identifiers or digests exported. Logical charged bytes, not measured physical IO or hard RSS/CPU limit. No historical CLI activation.",
   "rejected": 8,
+  "review_fix": "Reserve admitted compressed input and attempt count before integrity hashing, even on failure. No second reservation during normalization.",
   "sample_results": [
     {
       "declared_bytes": 806784,
       "exact_parity": true,
       "normalized_messages": 721,
-      "peak_rss_kib": 28848,
+      "peak_rss_kib": 28896,
       "read_bytes": 1612800,
       "sample": "median",
-      "wall_s": 0.035215
+      "wall_s": 0.030666
     },
     {
       "declared_bytes": 8208691,
       "exact_parity": true,
       "normalized_messages": 2376,
-      "peak_rss_kib": 62224,
+      "peak_rss_kib": 62288,
       "read_bytes": 16416928,
       "sample": "largest-1",
-      "wall_s": 0.258305
+      "wall_s": 0.251725
     },
     {
       "declared_bytes": 7150540,
       "exact_parity": true,
       "normalized_messages": 2291,
-      "peak_rss_kib": 67676,
+      "peak_rss_kib": 67620,
       "read_bytes": 14300311,
       "sample": "largest-2",
-      "wall_s": 0.254228
+      "wall_s": 0.229445
     },
     {
       "declared_bytes": 7002062,
       "exact_parity": true,
       "normalized_messages": 84,
-      "peak_rss_kib": 71984,
+      "peak_rss_kib": 71916,
       "read_bytes": 14003395,
       "sample": "largest-3",
-      "wall_s": 0.185604
+      "wall_s": 0.170823
     },
     {
       "declared_bytes": 7001288,
       "exact_parity": true,
       "normalized_messages": 84,
-      "peak_rss_kib": 72120,
+      "peak_rss_kib": 71976,
       "read_bytes": 14001847,
       "sample": "largest-4",
-      "wall_s": 0.209809
+      "wall_s": 0.175832
     },
     {
       "declared_bytes": 6939354,
       "exact_parity": true,
       "normalized_messages": 4398,
-      "peak_rss_kib": 60396,
+      "peak_rss_kib": 60412,
       "read_bytes": 13878254,
       "sample": "largest-5",
-      "wall_s": 0.276158
+      "wall_s": 0.229439
     },
     {
       "declared_bytes": 6896896,
       "exact_parity": true,
       "normalized_messages": 114,
-      "peak_rss_kib": 71604,
+      "peak_rss_kib": 71508,
       "read_bytes": 13793023,
       "sample": "largest-6",
-      "wall_s": 0.223723
+      "wall_s": 0.215523
     }
   ],
   "scope": "local retained accepted archive sample; no retrieval or external transfer",
-  "source_commit": "1e89235d2e41b98ae31e51c166c9128ea239e995",
+  "source_commit": "5263151d8c4bb18653e63fdc0c5d0039ee5e043f",
   "status": "PASS"
 }
