@@ -228,6 +228,20 @@ class SemanticPagesTest(unittest.TestCase):
         self.assertFalse((self.snapshots / SNAPSHOT_NAME).exists())
         self.assertFalse((self.corpus / "mutation.lock").exists())
 
+    def test_historical_budget_is_explicit_and_shared_per_operation(self):
+        from session_search.artifact import ArtifactReadBudget
+
+        self.ready()
+        with mock.patch(
+            "session_search.semantic_history.ArtifactReadBudget",
+            wraps=ArtifactReadBudget,
+        ) as budget:
+            first = self.start(source_mode="historical", page_size=1)
+            self.assertEqual(continue_search(self.corpus, self.snapshots), first)
+            self.assertEqual(
+                budget.call_args_list, [mock.call(remaining_bytes=512 * 1024**2)] * 2
+            )
+
     def test_historical_normalizes_each_artifact_once_per_operation(self):
         from session_search.corpus_store import _normalize_accepted_entry
 

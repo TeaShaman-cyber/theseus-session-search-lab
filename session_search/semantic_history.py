@@ -27,6 +27,7 @@ LINK_FIELDS = {
     "content_type",
 }
 MAX_LEDGER_BYTES = 65536
+HISTORICAL_READ_BYTES = 512 * 1024**2
 LINK_SQL = """
 SELECT a.sha256 AS artifact_sha256,a.size_bytes,p.member_name,p.capture_sequence,
        ms.page_position,ms.source_object_sha256,m.canonical_message_sha256 AS canonical,
@@ -209,7 +210,7 @@ def read_rows(paths, rows):
             zip(row["group"]["occurrences"], row["source_links"], strict=True)
         ):
             by_artifact[link["artifact_sha256"]].append((index, occurrence, ref, link))
-    budget = ArtifactReadBudget()
+    budget = ArtifactReadBudget(remaining_bytes=HISTORICAL_READ_BYTES)
     texts: dict[int, str] = {}
     for requests in by_artifact.values():
         artifact = _accepted_artifact(paths, requests, budget)

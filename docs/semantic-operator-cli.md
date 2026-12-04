@@ -231,8 +231,8 @@ must inspect/remove that exact leftover manually (and close any valid snapshot).
 No automatic sweeping or retention service, no storage of source bodies,
 no changes to existing search/search-batch, recipe, Qdrant lifecycle or serving.
 The accepted-artifact normalizer now also supports an internal opt-in
-`ArtifactReadBudget` (#475). Historical callers must share one budget across
-all normalization attempts in an operation: 100 artifacts, 64 MiB total
+`ArtifactReadBudget` (#475). Callers must share one budget across
+all normalization attempts in an operation. Defaults: 100 artifacts, 64 MiB total
 logical compressed input, 64 MiB charged member reads (including repetitions),
 16 MiB compressed per archive, 32 MiB declared uncompressed aggregate per
 archive, 8 MiB per member and 1024 members. The bounded route accepts STORED
@@ -265,7 +265,18 @@ Selection is conservative: no alternate source-link search after failure.
 
 One shared `ArtifactReadBudget` per capture or page, 64 KiB per selected ledger
 record; group by artifact and normalize each selected archive once, releasing
-its normalized objects before the next. Keep only the selected source texts
+its normalized objects before the next. Historical operations explicitly set
+512 MiB cumulative charged member reads; all other default limits remain
+unchanged (64 MiB logical compressed input, 100 artifacts and per-file bounds).
+Experiment 063 justified this provisional work cap: a fixed real diagnostic
+of 20 groups/74 occurrences/73 archives required 362608922 charged member
+bytes, so 64 MiB correctly refused. The larger bounded arm reconstructed every
+group and five bounded pages, with observed process peak RSS117360 KiB. This
+is not a hard memory or time guarantee; diverse or repeated source occurrences
+can make historical readback slower than strict, and larger rosters can still
+fail admission. Both capture and page use the same work limits so an admitted
+roster does not gain a smaller read budget on replay. No automatic retry with
+expanded limits. Keep only the selected source texts
 for the bounded result. Snapshot contains source links and their digests, not
 copies of source message bodies or query/vector data. No new cache or store.
 
