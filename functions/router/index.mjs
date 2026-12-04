@@ -1,6 +1,7 @@
 import { createTelemetryFromEnv } from '../telemetry.mjs';
 import { createSemanticEventsFromEnv } from '../semantic-events.mjs';
 import { makeRouterHandler } from './handler.mjs';
+import { semanticRuntimeFromEnv } from './semantic-runtime.mjs';
 import { applySourceSnapshotOverlay, applySourceWatermarkOverlay } from './core.mjs';
 import { neon } from '@neondatabase/serverless';
 import { assertFeedbackDatabaseUrl, makeFeedbackReader, makeFeedbackWriter } from './feedback.mjs';
@@ -42,11 +43,13 @@ const telemetry = createTelemetryFromEnv({
 const feedbackDatabaseUrl = process.env.SESSION_SEARCH_FEEDBACK_DATABASE_URL;
 let feedbackWriter = null;
 let feedbackReader = null;
+let feedbackQuery = null;
 if (feedbackDatabaseUrl) {
   assertFeedbackDatabaseUrl(feedbackDatabaseUrl);
   const sql = neon(feedbackDatabaseUrl);
-  feedbackWriter = makeFeedbackWriter(sql.query.bind(sql));
-  feedbackReader = makeFeedbackReader(sql.query.bind(sql));
+  feedbackQuery = sql.query.bind(sql);
+  feedbackWriter = makeFeedbackWriter(feedbackQuery);
+  feedbackReader = makeFeedbackReader(feedbackQuery);
 }
 
 export default makeRouterHandler({
@@ -57,4 +60,5 @@ export default makeRouterHandler({
   feedbackWriter,
   feedbackReader,
   resultShape,
+  ...semanticRuntimeFromEnv(process.env, feedbackQuery),
 });

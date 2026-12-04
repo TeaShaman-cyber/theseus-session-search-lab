@@ -128,6 +128,49 @@ real feedback writer/readback correlation, measured overhead, consumer skill
 and serving-path verification. Do not equate feedback with ground truth.
 This source candidate is not yet a production or installed-skill claim.
 
+## Semantic pilot request accounting (source candidate #500)
+
+The pilot uses a separate minimal table in the **existing dedicated feedback
+DB**, not another service or a transcript replica. Migration
+`014_semantic_pilot_accounting.sql` defines request reference, admission and
+terminal timestamps, and a closed state set. No query, source content,
+embedding, provider identity, arbitrary diagnostics, or user profile is stored.
+No deployment or role grant is implied by adding the migration to source.
+
+The HTTP MCP handler exposes semantic mode only with the explicit backend,
+feedback writer and request journal. It verifies `ADMITTED` before executing
+the backend, validates the result and commits/readbacks its terminal state
+before returning success. `FOUND`, `NO_SIGNAL`, `TRUNCATED` are feedback-eligible;
+`FAILED` and unresolved `ADMITTED` are separate operational outcomes. An
+existing request identity cannot admit another dispatch. A terminal transition
+is immutable through the journal adapter; exact replay is accepted, conflicts
+refused. Storage/validation failure prevents semantic success only; the
+existing lexical route and feedback remain independent. Two journal steps
+have a provisional configurable wait of 5 seconds each, no automatic retry;
+a timed-out SQL operation may still commit. Never claim database cancellation.
+
+Router startup now composes these components through the existing dedicated
+feedback connection. `SESSION_SEARCH_SEMANTIC_ENABLED=true` explicitly enables
+the candidate, with `SESSION_SEARCH_SEMANTIC_ENDPOINT` and
+`SESSION_SEARCH_SEMANTIC_TOKEN` supplied by the approved runtime. Unset/false
+preserves the current lexical service. Configurable pilot parameters are
+`SESSION_SEARCH_SEMANTIC_MAX_RESULTS`, `SESSION_SEARCH_SEMANTIC_MAX_QUERY_CHARS`,
+`SESSION_SEARCH_SEMANTIC_TIMEOUT_MS`, and
+`SESSION_SEARCH_SEMANTIC_JOURNAL_TIMEOUT_MS`. Invalid enabled config fails
+startup rather than silently advertising an unconfigured service. This does
+not install credentials, a listening backend, or a database migration.
+Corpus migrations continue to exclude feedback-only 010 and 014.
+
+The denominator is **committed eligible results**, not proof of network delivery
+or an agent reading the reply. A committed result whose reply is lost may have
+no feedback; keep it in the denominator rather than falsely reporting complete
+delivery. Report failed and pending admissions separately. Cohort selection,
+readback/export limits, retention and measured additional DB latency still
+require serving qualification. Existing Python completion audit verifies actual
+v0 feedback records independently. No feedback row is invented for errors.
+The migration is exercised in the existing disposable PostgreSQL QA route;
+source acceptance alone does not establish installed schema or deployed mode.
+
 ## Historical router and Arcade activation acceptance — 2026-11-08
 
 Native Neon deployed the source from exact main commit e9c5b23 to the

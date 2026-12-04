@@ -11,6 +11,7 @@ import {
   validateGroupedCanaryInput,
   validateSearchInput,
   validateSemanticLimits,
+  validateSemanticResult,
 } from './core.mjs';
 
 function json(value, status = 200) {
@@ -44,6 +45,8 @@ export function makeRouterHandler({
   semanticSearch = null,
   semanticTimeoutMs = 30000,
   semanticLimits,
+  semanticJournal = null,
+  semanticJournalTimeoutMs = 5000,
 }) {
   if (typeof authToken !== 'string' || authToken.length === 0) {
     throw new Error('HTTP_AUTH_TOKEN_MISSING');
@@ -75,6 +78,40 @@ export function makeRouterHandler({
   }
 
   const limits = validateSemanticLimits(semanticLimits);
+
+  if (semanticJournal !== null && (typeof semanticJournal?.admit !== 'function' || typeof semanticJournal?.finish !== 'function')) {
+    throw new Error('SEMANTIC_JOURNAL_INVALID');
+  }
+  if (!Number.isFinite(semanticJournalTimeoutMs) || semanticJournalTimeoutMs <= 0 || semanticJournalTimeoutMs > 120000) {
+    throw new Error('SEMANTIC_JOURNAL_TIMEOUT_INVALID');
+  }
+
+  async function journalStep(step) {
+    let timer;
+    try {
+      return await Promise.race([
+        Promise.resolve().then(step),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('SEMANTIC_JOURNAL_TIMEOUT')), semanticJournalTimeoutMs);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function accountedSemantic(input, requestRef) {
+    await journalStep(() => semanticJournal.admit(requestRef));
+    let result;
+    try {
+      result = validateSemanticResult(await dispatchSemantic(input, requestRef), input.limit);
+    } catch (error) {
+      await journalStep(() => semanticJournal.finish(requestRef, 'FAILED'));
+      throw error;
+    }
+    await journalStep(() => semanticJournal.finish(requestRef, result.status));
+    return result;
+  }
 
   async function dispatchSemantic(input, requestRef) {
     const controller = new AbortController();
@@ -412,7 +449,7 @@ export function makeRouterHandler({
             }),
             feedbackReader,
             (input) => observedCoverage(input, observation.requestRef),
-            semanticSearch === null ? null : (input) => dispatchSemantic(input, observation.requestRef),
+            semanticSearch === null || semanticJournal === null ? null : (input) => accountedSemantic(input, observation.requestRef),
             limits,
           );
           if (result === null) return new Response(null, { status: 202 });
