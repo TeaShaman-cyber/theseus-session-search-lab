@@ -3,14 +3,19 @@
 import hashlib
 import json
 import sqlite3
+import sys
 import tempfile
+import types
 import unittest
 from contextlib import closing
 from pathlib import Path
+from unittest import mock
 
 from test_corpus_store import _fts_count, _message, _write_capture
 
 from session_search import corpus_store as c
+from session_search import neon_materializer as materializer
+from session_search import shard_bundle as bundle
 
 
 def source_rows(paths):
@@ -120,6 +125,78 @@ class SourceOccurrenceIntegrityTest(unittest.TestCase):
                 self.assertEqual(c.verify_corpus(paths.root)["status"], "VERIFIED")
                 self.assertEqual(_fts_count(paths.root, '"same"'), 2)
                 self.assertFalse(paths.mutation_lock.exists())
+
+    def test_verified_materialization_requires_derivation_not_only_generation_identity(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            paths, expected = self.make_corpus(root)
+            authority = authority_bytes(paths)
+            scope = {"provider": "chatgpt", "shard_id": "chatgpt-0001"}
+            manifest = materializer.build_source_manifest(paths.root, **scope)
+            original_bundle = root / "original.zip"
+            receipt = bundle.build_bundle(
+                paths.root, output_path=original_bundle, **scope
+            )
+            self.assertEqual(receipt["generation_id"], manifest["generation_id"])
+            self.assertEqual(
+                receipt["accepted_set_sha256"], manifest["accepted_set_sha256"]
+            )
+            self.assertEqual(receipt["message_count"], 2)
+            original_bytes = original_bundle.read_bytes()
+
+            # Source links can be incomplete even when all serving rows and
+            # generation identity remain unchanged.
+            with closing(sqlite3.connect(paths.db)) as conn, conn:
+                conn.execute("DELETE FROM message_sources WHERE page_id=1")
+            self.assertNotEqual(source_rows(paths), expected)
+            self.assertEqual(
+                materializer.build_source_manifest(paths.root, **scope), manifest
+            )
+            self.assertEqual(
+                c.verify_projection_consistency(paths.root)["status"],
+                "PROJECTION_CONSISTENT",
+            )
+
+            driver = types.ModuleType("psycopg2")
+            driver.connect = mock.Mock(
+                side_effect=AssertionError("unexpected external connection")
+            )
+            extras = types.ModuleType("psycopg2.extras")
+            extras.execute_values = mock.Mock(
+                side_effect=AssertionError("unexpected external write")
+            )
+            with mock.patch.dict(
+                sys.modules, {"psycopg2": driver, "psycopg2.extras": extras}
+            ):
+                with self.assertRaisesRegex(ValueError, "^SOURCE_CORPUS_NOT_VERIFIED$"):
+                    materializer.load_building_generation(
+                        paths.root, database_url="synthetic", **scope
+                    )
+                driver.connect.assert_not_called()
+                extras.execute_values.assert_not_called()
+
+            with self.assertRaisesRegex(ValueError, "^SOURCE_CORPUS_NOT_VERIFIED$"):
+                bundle.build_bundle(paths.root, output_path=original_bundle, **scope)
+            self.assertEqual(original_bundle.read_bytes(), original_bytes)
+            pair = root / "pair"
+            with self.assertRaisesRegex(ValueError, "^SOURCE_CORPUS_NOT_VERIFIED$"):
+                bundle.build_bundle_pair(paths.root, output_dir=pair, **scope)
+            self.assertFalse(pair.exists())
+            self.assertEqual(list(root.glob(".bundle-pair-*")), [])
+            self.assertEqual(authority_bytes(paths), authority)
+            self.assertFalse(paths.mutation_lock.exists())
+
+            self.assertEqual(c.rebuild_corpus(paths.root)["status"], "REBUILT")
+            self.assertEqual(source_rows(paths), expected)
+            recovered = bundle.build_bundle_pair(paths.root, output_dir=pair, **scope)
+            self.assertEqual(recovered["bundle"], receipt)
+            for name in recovered["files"]:
+                self.assertEqual(bundle.verify_bundle(pair / name), receipt)
+                self.assertEqual((pair / name).read_bytes(), original_bytes)
+            self.assertEqual(authority_bytes(paths), authority)
+            self.assertFalse(paths.mutation_lock.exists())
 
 
 if __name__ == "__main__":
