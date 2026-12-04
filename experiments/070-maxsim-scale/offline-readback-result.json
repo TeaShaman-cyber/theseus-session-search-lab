@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "calls": 1,
+      "k": 5,
+      "max_error": 5.551115123125783e-17,
+      "new_peak_retained_windows": 11,
+      "old_peak_retained_windows": 11,
+      "peak_batch_windows": 11,
+      "query": "random",
+      "verified_documents": 5,
+      "verified_windows": 11
+    },
+    {
+      "calls": 1,
+      "k": 20,
+      "max_error": 5.551115123125783e-17,
+      "new_peak_retained_windows": 34,
+      "old_peak_retained_windows": 34,
+      "peak_batch_windows": 34,
+      "query": "random",
+      "verified_documents": 20,
+      "verified_windows": 34
+    },
+    {
+      "calls": 1,
+      "k": 50,
+      "max_error": 5.551115123125783e-17,
+      "new_peak_retained_windows": 116,
+      "old_peak_retained_windows": 116,
+      "peak_batch_windows": 116,
+      "query": "random",
+      "verified_documents": 50,
+      "verified_windows": 116
+    },
+    {
+      "calls": 5,
+      "k": 5,
+      "max_error": 0,
+      "new_peak_retained_windows": 170,
+      "old_peak_retained_windows": 850,
+      "peak_batch_windows": 170,
+      "query": "long_source_stress",
+      "verified_documents": 5,
+      "verified_windows": 850
+    },
+    {
+      "calls": 5,
+      "k": 20,
+      "max_error": 0,
+      "new_peak_retained_windows": 206,
+      "old_peak_retained_windows": 886,
+      "peak_batch_windows": 206,
+      "query": "long_source_stress",
+      "verified_documents": 20,
+      "verified_windows": 886
+    },
+    {
+      "calls": 6,
+      "k": 50,
+      "max_error": 0,
+      "new_peak_retained_windows": 255,
+      "old_peak_retained_windows": 979,
+      "peak_batch_windows": 255,
+      "query": "long_source_stress",
+      "verified_documents": 50,
+      "verified_windows": 979
+    }
+  ],
+  "fixture_windows": 6761,
+  "qualification": "Offline same frozen070 synthetic fixture; fake reader constructs dense matrices from independent expected data, records weak-reference lifetimes. Exact FP32 matrix digest and independent scalar scores checked; no live provider calls, no blocked071 retry. Logical retained matrix windows, not RSS/HTTP/parser memory or total request work. Synchronous verifier must not retain matrices. Frozen070 probe and receipt unchanged; helper not integrated into production or live harness.",
+  "scope": "offline synthetic fixture only; no service calls",
+  "source_commit": "f5bdffda7f7cbdd6f91e0a1ca5841702a2b9cbf1",
+  "source_texts": 4096,
+  "status": "PASS"
+}
