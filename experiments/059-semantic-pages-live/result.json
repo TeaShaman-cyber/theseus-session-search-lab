@@ -1,0 +1,31 @@
+{
+  "anonymous_occurrence_preserved": true,
+  "captured_groups": 20,
+  "captured_occurrences": 22,
+  "cold_start_ms": 6808.685,
+  "collection_inventory_restored": true,
+  "continuation_process_ms": [
+    128.29,
+    129.478,
+    128.677
+  ],
+  "distinct": 26,
+  "exact_reference_parity": true,
+  "first_page_replay": true,
+  "fixture_removed": true,
+  "occurrences": 28,
+  "page_and_close_without_backend_config": true,
+  "page_sizes": [
+    5,
+    5,
+    5,
+    5
+  ],
+  "qualification": "Synthetic live existing USER2/Qdrant with actual CLI start/page/close; no private data, no production deployment. First harness incorrectly required empty stderr, rejected CPU torch.compile warning despite successful command; corrected acceptance to require zero exit and no operator failure line, reran exact fixture. Timings include interpreter startup and synthetic byte witness only. No real corpus page latency claim.",
+  "scope": "synthetic-only actual CLI",
+  "snapshot_bytes": 15345,
+  "snapshot_closed": true,
+  "source_commit": "677493a0d4a98a0560f45092064518f0c682708d",
+  "stale_source_rejected": true,
+  "status": "PASS"
+}
