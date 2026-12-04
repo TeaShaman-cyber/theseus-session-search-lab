@@ -1,0 +1,104 @@
+{
+  "checks": [
+    {
+      "generation": "g1",
+      "groups": 5,
+      "limit": 5,
+      "max_score_error": 2.8610229518832853e-08,
+      "wall_ms": 15.556
+    },
+    {
+      "generation": "g1",
+      "groups": 20,
+      "limit": 20,
+      "max_score_error": 2.8610229518832853e-08,
+      "wall_ms": 20.894
+    },
+    {
+      "generation": "g1",
+      "groups": 50,
+      "limit": 50,
+      "max_score_error": 2.8610229518832853e-08,
+      "wall_ms": 18.321
+    },
+    {
+      "generation": "g1",
+      "groups": 56,
+      "limit": 60,
+      "max_score_error": 2.8610229518832853e-08,
+      "wall_ms": 22.828
+    },
+    {
+      "generation": "g2",
+      "groups": 5,
+      "limit": 5,
+      "max_score_error": 2.3365020807020187e-08,
+      "wall_ms": 33.005
+    },
+    {
+      "generation": "g2",
+      "groups": 20,
+      "limit": 20,
+      "max_score_error": 2.8610229518832853e-08,
+      "wall_ms": 15.26
+    },
+    {
+      "generation": "g2",
+      "groups": 50,
+      "limit": 50,
+      "max_score_error": 2.8610229518832853e-08,
+      "wall_ms": 19.162
+    },
+    {
+      "generation": "g2",
+      "groups": 56,
+      "limit": 60,
+      "max_score_error": 2.8610229518832853e-08,
+      "wall_ms": 24.889
+    },
+    {
+      "generation": "ties",
+      "groups": 2,
+      "limit": 2,
+      "max_score_error": 1.4901161138336505e-09,
+      "wall_ms": 12.337
+    },
+    {
+      "generation": "ties",
+      "groups": 4,
+      "limit": 4,
+      "max_score_error": 1.4901161138336505e-09,
+      "wall_ms": 11.317
+    },
+    {
+      "generation": "ties",
+      "groups": 4,
+      "limit": 5,
+      "max_score_error": 1.4901161138336505e-09,
+      "wall_ms": 11.581
+    },
+    {
+      "generation": "absent",
+      "groups": 0,
+      "limit": 5,
+      "max_score_error": 0,
+      "wall_ms": 12.709
+    }
+  ],
+  "collection_inventory_restored": true,
+  "exact_scalar_group_score_parity": true,
+  "generation_groups": [
+    56,
+    56
+  ],
+  "long_source_windows": 170,
+  "native_top50_distinct_sources": 50,
+  "ordinary_top50_distinct_sources": 1,
+  "points": 232,
+  "qualification": "Synthetic deterministic normalized vectors only; native exact grouped API on existing lab, unique source scores except explicit equal-score controls. Group maxima, returned payload/vector identity, counts and score sequence checked independently. Shared point memberships seeded together, not a measured incremental staging/reuse execution. No guarantee of deterministic tie order or full-scale latency, no production READY/adapter qualification, no private text/vector transfer. Temporary collection removed and inventory restored.",
+  "reused_point_memberships": 222,
+  "scope": "synthetic-only native exact grouping, not production adapter",
+  "source_commit": "14817792c25b2b0d0e44831abd81292e23c5e93a",
+  "status": "PASS",
+  "tie_policy": "equal-score groups may be returned in any order/subset at cutoff"
+}
