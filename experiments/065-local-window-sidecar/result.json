@@ -1,0 +1,22 @@
+{
+  "build_process_s": 8.146386,
+  "exact_group_rank_and_source_parity": true,
+  "fixture_removed": true,
+  "index_bytes": 40960,
+  "interior_winners": 2,
+  "max_score_error": 3.101530210436465e-08,
+  "occurrences": 5,
+  "qualification": "Synthetic-only offline actual CLI, independent reference token windows and FP64 scalar scores; same source group readback including duplicate/anonymous occurrence. No private inputs, persisted experimental vectors, Qdrant or serving changes. Interior winners are diagnostic, not retrieval quality labels. Cold process timings include model load. Index file and fixture removed.",
+  "queries": 2,
+  "scope": "synthetic-only actual CLI, independent scalar grouped reference",
+  "search_process_s": [
+    7.128569,
+    6.440372
+  ],
+  "source_commit": "4535c50cd7638cf2bb28ec6587124aed1de498ae",
+  "stale_and_wrong_representation_refused": true,
+  "status": "PASS",
+  "texts": 4,
+  "windows": 7,
+  "winning_interval_parity": true
+}

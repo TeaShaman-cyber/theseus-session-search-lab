@@ -249,6 +249,7 @@ def main(argv=None):
     from .local_user2 import User2Encoder
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--index',required=True,help='Index filename in operator-configured directory')
+    parser.add_argument('--representation',choices=('head','windows'),default='head')
     sub = parser.add_subparsers(dest='command',required=True)
     b = sub.add_parser('build')
     b.add_argument('--max-texts',type=int,required=True)
@@ -261,7 +262,14 @@ def main(argv=None):
     try:
         corpus,index,model = configured_paths(args.index)
         encoder = User2Encoder(model)
-        if args.command=='build':
+        if args.representation=='windows':
+            from . import local_window_semantic
+            if args.command=='build':
+                require(args.resume_from is None, 'WINDOW_RESUME_UNSUPPORTED')
+                result = local_window_semantic.build(corpus,index,encoder,max_texts=args.max_texts,session_id=args.session)
+            else:
+                result = local_window_semantic.retrieve(corpus,index,encoder,args.query,limit=args.limit)
+        elif args.command=='build':
             prior = index.parent / index_name(args.resume_from) if args.resume_from is not None else None
             result = build(corpus,index,encoder,max_texts=args.max_texts,session_id=args.session,resume_from=prior)
         else:
