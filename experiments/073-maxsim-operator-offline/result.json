@@ -1,0 +1,17 @@
+{
+  "delta_encoded": 1,
+  "delta_reused": 2,
+  "documents": 3,
+  "feedback_request_ref_present": true,
+  "feedback_write_performed": false,
+  "independent_rank_and_window_parity": true,
+  "initial_encoded": 2,
+  "max_score_error": 0.0,
+  "occurrences": 4,
+  "qualification": "Real pinned offline USER2, synthetic accepted corpus, in-memory Qdrant fake. Source-bound READY, exact replay and delta with explicit prior captured plan, original occurrences and independently recomputed rank/score/winner parity. Initial probe failed due to reading score at group root instead of representative.score; corrected probe only. No live provider, production data, feedback write or consumer availability.",
+  "replay_encoded": 0,
+  "scope": "synthetic local USER2 with in-memory Qdrant fake",
+  "source_commit": "27464e53bc6785e5f11eaed5a96daa93128589a6",
+  "status": "PASS",
+  "windows": 5
+}
