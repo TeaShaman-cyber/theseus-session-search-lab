@@ -36,9 +36,22 @@ test('legacy default still dispatches lexical only', async () => {
 });
 
 test('unsupported semantic constraints fail before execution', async () => {
-  for (const extra of [{ provider: 'chatgpt' }, { scopes: ['dialogue'] }, { from_time: 0 }, { session_id: 'a' }, { limit: 21 }, { query: '' }, { grouping: true }]) {
-    assert.equal((await dispatch(call({ ...input, ...extra }), fail)).result.isError, true);
+  let calls = 0;
+  const backend = () => { calls += 1; return empty; };
+  for (const [extra, expected] of [
+    [{ provider: 'chatgpt' }, 'SEMANTIC_FILTER_UNSUPPORTED'],
+    [{ scopes: ['dialogue'] }, 'SEMANTIC_FILTER_UNSUPPORTED'],
+    [{ from_time: 0 }, 'SEMANTIC_FILTER_UNSUPPORTED'],
+    [{ session_id: 'a' }, 'SEMANTIC_FILTER_UNSUPPORTED'],
+    [{ limit: 21 }, 'LIMIT_OUT_OF_BOUNDS'],
+    [{ query: '' }, 'QUERY_OUT_OF_BOUNDS'],
+    [{ grouping: true }, 'SEMANTIC_FILTER_UNSUPPORTED'],
+  ]) {
+    const result = await dispatch(call({ ...input, ...extra }), backend);
+    assert.equal(result.result.isError, true);
+    assert.equal(result.result.content[0].text, expected);
   }
+  assert.equal(calls, 0);
 });
 
 test('malformed semantic receipts and backend errors fail closed', async () => {
