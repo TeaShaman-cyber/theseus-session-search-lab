@@ -26,9 +26,10 @@ class CLITest(unittest.TestCase):
             },
             clear=True,
         ).start()
-        patch(
+        self.index_patch = patch(
             "session_search.maxsim_cli._index_from_env", return_value=fixture.index
-        ).start()
+        )
+        self.index_patch.start()
         self.model = patch(
             "session_search.maxsim_cli._encoder_from_env",
             side_effect=lambda: fixtures.Encoder(),
@@ -87,6 +88,16 @@ class CLITest(unittest.TestCase):
         code, out, err = self.invoke(["refresh"])
         self.assertEqual((code, out), (1, ""))
         self.assertEqual(err, "MAXSIM_OPERATOR_FAILED:RuntimeError\n")
+
+    def test_legacy_collection_not_a_maxsim_default(self):
+        self.index_patch.stop()
+        os.environ["SESSION_SEARCH_QDRANT_COLLECTION_URL"] = (
+            "https://legacy.invalid/collections/head"
+        )
+        code, out, err = self.invoke(["refresh"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("CONFIG_MISSING_MAXSIM_COLLECTION_URL", err)
+        self.model.assert_not_called()
 
     def test_legacy_config_not_a_maxsim_default(self):
         os.environ.pop("SESSION_SEARCH_MAXSIM_RECEIPT_DIR")
