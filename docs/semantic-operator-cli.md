@@ -136,6 +136,60 @@ from bounded stdin, emits private source evidence, and requires authorized
 access to the source and collection. Successful results carry a request_ref
 for feedback; no feedback delivery or live consumer route is implied.
 
+## MCP integration candidate (#500)
+
+The existing `session_search` identity can advertise `semantic` only if an
+explicit semantic callback and feedback writer are configured. The ordinary
+strict default, recall/auto modes and existing tools stay unchanged. The
+first semantic candidate accepts only a query and limit. `semanticLimits` is
+trusted router construction configuration: defaults 512 JS code units and 20
+results, adjustable within the current operator admission ceilings of 8192
+characters and 50 candidates. A smaller result budget lowers the implicit
+semantic default from 8 accordingly. Shared discovery schema is an envelope;
+mode-specific validation and the description preserve lexical limits. Provider,
+scope, session, time and other controls are explicitly
+rejected, not silently broadened. No lexical fallback follows a failed
+semantic request. Semantic coverage is projection-relative, not federation-
+wide; this candidate does not qualify source scope or browse compatibility.
+
+The authenticated `/mcp` handler supplies its own request reference to the
+callback and requires exact correlation in the response. A separate bounded
+wait (30 seconds provisional default, configurable at construction) aborts
+its signal on timeout without retry; abort is not proof of backend cancellation.
+The dispatcher checks terminal metadata, candidate/group counts and feedback
+flag, not independent global rank or complete evidence integrity. It tells
+agents to submit the existing single-use feedback protocol after each returned
+semantic result. Semantic callbacks are not wired into deployed router
+configuration, and no new endpoint or permissions are introduced. A real
+transport to the Python operator, authorized READY source scope, durable
+eligible-request roster, real feedback readback and host acceptance remain
+necessary before advertising semantic mode in production.
+
+## Pilot budgets are not product requirements (#500)
+
+| Layer | Current bound | Classification / reassessment |
+| --- | --- | --- |
+| MCP query / results | 512 JS units / 20 default maximum | Adjustable rollout configuration; 8192 / 50 current implementation ceilings, not a quality or latency qualification |
+| MCP wait | 30 s default, at most 120 s | Adjustable deployment parameter; measure cold/warm latency, queueing and hosting deadlines |
+| Python search | 8192 codepoints / 50 candidates | Current admission limits; shares the index candidate ceiling, not the rollout cap |
+| Group readback | defaults 256 occurrences / 16 KiB; maxima 512 / 1 MiB | Output resource budgets; explicit complete-group truncation, revisit with pagination and actual consumer response capacity |
+| Encoder stream / readback batch | 256 windows per document / 256 per batch | Implementation memory and transport bounds, not a semantic limit on valid history; increasing requires measured resource qualification |
+| Private manifest | 150000 documents / 32 MiB | Provisional representation bounds; revisit against growth, RSS and readback time |
+| Provider transport | 4 MB JSON body/response, 30 s default timeout, max120 s | Existing transport protections; measure wire size and timing before changing |
+| Membership | 64 generations per point | Existing retention bound; qualify retirement/reconciliation before exhaustion |
+
+The 512-token document window and overlap32 are part of the current versioned
+representation, not rollout knobs. Changing them requires distinct recipe
+identity and compatible re-indexing. Query encoding still uses the pinned
+legacy query recipe (head 512 tokens): accepting a longer query string does
+not promise full token coverage. Never infer expanded relevance or throughput
+from merely accepting a larger request. Scope and provenance, complete window
+rosters, immutable digests, verified source and authorization are invariants.
+No test sample size is an enduring production policy. Before activation review
+these budgets against measured service capacity, and retain explicit refusal
+or truncation rather than silently dropping data. The pilot issue remains open
+until actual consumer/feedback acceptance; no additional governance system.
+
 ## Configuration
 
 Trusted operator/runtime configuration is supplied through environment
