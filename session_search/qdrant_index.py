@@ -14,6 +14,7 @@ from .local_semantic import RECIPE, require, vector_blob
 
 MAX_BATCH = 128
 MAX_GENERATIONS = 64
+MAX_SEARCH_CANDIDATES = 50
 SAFE_TRANSPORT_ERROR = re.compile(r'QDRANT_HTTP_(?:[1-5][0-9]{2}|TRANSPORT|RESPONSE|RESPONSE_LIMIT)')
 
 
@@ -241,7 +242,7 @@ class QdrantIndex:
         with self._observe('search', traceparent):
             generation = checked_generation(generation)
             query = canonical(vector)
-            require(type(limit) is int and 1<=limit<=20, 'RESULT_LIMIT_INVALID')
+            require(type(limit) is int and 1<=limit<=MAX_SEARCH_CANDIDATES, 'RESULT_LIMIT_INVALID')
             self._check_collection()
             result = self._call('POST','/points/query?consistency=all',{'query':query,'filter':{'must':[{'key':'generations','match':{'value':generation}}]},'limit':limit,'params':{'exact':True,'quantization':{'ignore':True}},'with_payload':True,'with_vector':True})
             require(isinstance(result,dict) and isinstance(result.get('points'),list) and len(result['points'])<=limit, 'RESULT_ROSTER')

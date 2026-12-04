@@ -78,6 +78,55 @@ class SemanticPagesTest(unittest.TestCase):
     def ready(self):
         operator_refresh(self.corpus, self.receipts, self.index, self.encode)
 
+    def test_deep_capture_fifty_preserves_fixed_roster_and_old_search_limit(self):
+        extra = [f"Synthetic distinct candidate {i}" for i in range(53)]
+        self.texts.extend(extra)
+        ingest_artifact(
+            _write_capture(
+                self.root / "extra.zip",
+                "extra-session",
+                [
+                    _message(f"extra-{i}", text, float(i + 10))
+                    for i, text in enumerate(extra)
+                ],
+            ),
+            self.corpus,
+        )
+        self.ready()
+        for invalid in (51, True, 0):
+            with self.assertRaisesRegex(ValueError, "RESULT_LIMIT_INVALID"):
+                self.start(candidate_budget=invalid)
+        with self.assertRaisesRegex(ValueError, "RESULT_LIMIT_INVALID"):
+            operator_search(
+                self.corpus,
+                self.receipts,
+                self.index,
+                self.encode,
+                self.texts[0],
+                limit=21,
+            )
+        first = self.start(candidate_budget=50, page_size=5)
+        self.assertEqual(first["captured_count"], 50)
+        self.assertEqual(first["candidate_budget"], 50)
+        query_calls = [
+            c for c in self.transport.calls if c[1] == "/points/query?consistency=all"
+        ]
+        self.assertEqual(len(query_calls), 1)
+        self.assertEqual(query_calls[0][2]["limit"], 50)
+        seen = list(first["groups"])
+        page = first
+        pages = 1
+        old_calls = len(self.calls), len(self.transport.calls)
+        while page["next_cursor"] is not None:
+            page = continue_search(self.corpus, self.snapshots, page["next_cursor"])
+            seen.extend(page["groups"])
+            pages += 1
+        self.assertTrue(page["exhausted"])
+        self.assertEqual(pages, 10)
+        self.assertEqual(len({g["text"] for g in seen}), 50)
+        self.assertEqual(seen[0]["text"], self.texts[0])
+        self.assertEqual((len(self.calls), len(self.transport.calls)), old_calls)
+
     def test_exact_pages_and_replay_without_retrieval(self):
         self.ready()
         expected = operator_search(
