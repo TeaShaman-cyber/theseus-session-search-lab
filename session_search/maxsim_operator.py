@@ -142,7 +142,7 @@ def _groups(corpus, plan, candidates, max_occurrences, max_bytes):
         corpus, plan, candidates, max_occurrences, max_bytes
     )
     result: list[dict] = []
-    for group, candidate in zip(groups, candidates):
+    for group, candidate in zip(groups, candidates[: len(groups)], strict=True):
         require(
             hashlib.sha256(group["text"].encode("utf-8")).hexdigest()
             == candidate["text_sha"],
