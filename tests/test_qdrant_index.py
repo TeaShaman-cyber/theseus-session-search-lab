@@ -91,6 +91,17 @@ class QdrantIndexTest(unittest.TestCase):
         self.assertEqual([r['text_sha'] for r in result['candidates']],[a,c])
         self.assertEqual(len(self.transport.points),3)
 
+    def test_exact_search_can_return_fifty_candidates(self):
+        points = {key(str(i)): basis(i) for i in range(56)}
+        self.index.store(points)
+        self.index.attach(list(points), 'g1')
+        result = self.index.search(basis(0), 'g1', limit=50)
+        self.assertEqual(len(result['candidates']), 50)
+        self.assertEqual(result['candidates'][0], {'text_sha': key('0'), 'score': 1.0})
+        self.assertEqual(len({r['text_sha'] for r in result['candidates']}), 50)
+        with self.assertRaisesRegex(ValueError, 'RESULT_LIMIT_INVALID'):
+            self.index.search(basis(0), 'g1', limit=51)
+
     def test_generation_membership_scroll_is_exact_and_vectorless(self):
         a,b,c=map(key,('a','b','c'))
         self.index.store({a:basis(0),b:basis(1),c:basis(2)})
@@ -115,7 +126,7 @@ class QdrantIndexTest(unittest.TestCase):
         a=key('a')
         with self.assertRaisesRegex(ValueError,'MISSING_VECTOR'):
             self.index.attach([a],'g1')
-        for fn in (lambda:self.index.fetch(['bad']),lambda:self.index.fetch([a,a]),lambda:self.index.store({a:[0.]*384}),lambda:self.index.search(basis(0),'../bad'),lambda:self.index.search(basis(0),'g1',limit=21)):
+        for fn in (lambda:self.index.fetch(['bad']),lambda:self.index.fetch([a,a]),lambda:self.index.store({a:[0.]*384}),lambda:self.index.search(basis(0),'../bad'),lambda:self.index.search(basis(0),'g1',limit=51)):
             with self.assertRaises(ValueError):fn()
         self.assertFalse(self.transport.points)
 

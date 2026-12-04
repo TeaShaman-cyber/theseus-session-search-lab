@@ -14,6 +14,7 @@ from .accepted_membership import CURRENTNESS
 from .corpus_store import CorpusMutationLock, CorpusPaths
 from .embedding_service import checked_batch
 from .local_semantic import RECIPE, require
+from .qdrant_index import MAX_SEARCH_CANDIDATES
 from .semantic_generation import _optional_byte_witness, capture_bound_generation
 from .semantic_operator import (
     MAX_SEARCH_GROUP_BYTES,
@@ -58,7 +59,8 @@ def _witness_key(witness):
 
 def _bounds(candidate_budget, page_size, max_occurrences, max_bytes):
     require(
-        type(candidate_budget) is int and 1 <= candidate_budget <= 20,
+        type(candidate_budget) is int
+        and 1 <= candidate_budget <= MAX_SEARCH_CANDIDATES,
         "RESULT_LIMIT_INVALID",
     )
     require(type(page_size) is int and 1 <= page_size <= 10, "PAGE_SIZE_INVALID")

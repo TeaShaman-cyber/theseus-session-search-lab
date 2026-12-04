@@ -194,13 +194,13 @@ receipt directory. The caller owns its lifecycle. For example:
 Supply the initial query on stdin. The first page or any valid cursor can be
 replayed; omit --cursor to replay page one. Page and close require only the
 corpus and snapshot directory, not embedding or Qdrant configuration. The
-candidate budget is 1–20; page size 1–10 (default 5), max-occurrences 1–512
+candidate budget is 1–50 (default 20); page size 1–10 (default 5), max-occurrences 1–512
 (default 256) and max-bytes 2–1048576 (default 16384) limit each page. Byte
 counts cover the serialized group array with Unicode escapes, not the outer
 envelope. The entire candidate capture must fit 512 occurrences and 1 MiB
 serialized groups; if not, SNAPSHOT_CAPTURE_BUDGET fails without publishing a
 partial roster. These conservative admission bounds are independent of page
-size; deeper capture above 20 is not yet available. All original occurrences
+size; ordinary search/search-batch retain their limit of 20. All original occurrences
 are retained. If the next complete group cannot fit a page, the result is
 BLOCKED_GROUP_BUDGET with its direct session/ordinal/message reference and
 exhausted=false, not a skipped result. Use session_read for that evidence, or

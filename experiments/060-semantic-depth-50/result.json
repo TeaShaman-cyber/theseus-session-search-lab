@@ -1,0 +1,42 @@
+{
+  "captured_groups": 50,
+  "captured_occurrences": 52,
+  "cold_start_ms": 5900.825,
+  "collection_inventory_restored": true,
+  "continuation_process_ms": [
+    141.525,
+    207.381,
+    150.068,
+    168.807,
+    138.417,
+    188.007,
+    157.705,
+    197.517,
+    156.214
+  ],
+  "distinct": 56,
+  "exact_source_group_parity": true,
+  "first_page_replay": true,
+  "fixture_removed": true,
+  "max_rank_score_delta": 0.0,
+  "max_score_error": 8.78611884358449e-08,
+  "occurrences": 58,
+  "page_and_close_without_backend_config": true,
+  "page_sizes": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+  ],
+  "qualification": "Synthetic only; exact score sequence independently encoded and scalar checked, equal-score ties accepted within existing tolerance. Current USER2 truncated512 recipe unchanged. Ordinary operator cap20 unchanged; opt-in cursor max50, default20. Existing capture admission remains bounded. No real corpus sizing or production latency claim. No private transfer or deployment.",
+  "scope": "synthetic-only actual CLI, exact scalar scores",
+  "snapshot_closed": true,
+  "source_commit": "8248d2af95a2fa6e8eebf14450bebd5c93132ea2",
+  "status": "PASS"
+}
