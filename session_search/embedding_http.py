@@ -6,7 +6,8 @@ import struct
 from http import HTTPStatus
 from email.message import Message
 
-from .embedding_service import MAX_BYTES, checked_batch
+from .embedding_service import MAX_BYTES, checked_embedding_request, checked_window_response
+from .user2_windows import WINDOW_RECIPE
 from .local_semantic import RECIPE, vector_blob, require
 
 # JSON escapes can expand one UTF-8 byte into six wire bytes.
@@ -58,7 +59,7 @@ def _bounded_body(environ, max_bytes):
 
 def _body(environ):
     payload = _bounded_body(environ, MAX_BODY)
-    checked_batch(payload)
+    checked_embedding_request(payload)
     return payload
 
 
@@ -117,6 +118,8 @@ class EmbeddingApplication:
             return 400, {'error': 'INVALID_REQUEST'}
         try:
             result = self.execute(payload, traceparent=environ.get('HTTP_TRACEPARENT'))
+            if payload['recipe'] == WINDOW_RECIPE:
+                return 200, checked_window_response(result)
             return 200, _checked_response(result, len(payload['texts']))
         except Exception:
             return 500, {'error': 'EMBEDDING_FAILED'}

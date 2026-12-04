@@ -84,7 +84,7 @@ configuration changes.
 
 ## Source-bound MaxSim operator (pilot #500)
 
-`maxsim_operator.refresh` uses the pinned local encoder, accepted projection
+`maxsim_operator.refresh` uses the pinned encoder (local reference or explicit HTTP), accepted projection
 capture, private receipt-directory lock, and exact expected matrix identities.
 It stages each complete document, verifies existing bytes before reuse and
 checks full generation membership. Under the source recheck lock it publishes
@@ -118,10 +118,15 @@ activation or mandatory feedback enforcement is introduced here.
     python -m session_search.maxsim_cli status
     python -m session_search.maxsim_cli search --limit 8
 
-Set `SESSION_SEARCH_CORPUS`, `SESSION_SEARCH_LOCAL_MODEL`,
+Set `SESSION_SEARCH_CORPUS`,
 `SESSION_SEARCH_MAXSIM_RECEIPT_DIR`, and `SESSION_SEARCH_MAXSIM_COLLECTION_URL`
 for the private operator. Optional `SESSION_SEARCH_MAXSIM_API_KEY` is injected
 by the runtime. No fallback to the legacy collection or receipt directory.
+For the cloud encoder use `SESSION_SEARCH_EMBEDDING_MODE=http`, the existing
+embedding endpoint/token configuration and `SESSION_SEARCH_TOKENIZER_DIR`.
+For offline reference use `SESSION_SEARCH_EMBEDDING_MODE=local` and
+`SESSION_SEARCH_LOCAL_MODEL` (legacy local default retained). HTTP failure
+never triggers local model loading. See `docs/embedding-backend.md`.
 For incremental refresh after restart, privately select the prior generation
 from the saved `maxsim-ready-<generation>.json` filename and set
 `SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION`; unset it for ordinary refresh.
