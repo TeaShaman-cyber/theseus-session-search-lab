@@ -525,16 +525,17 @@ def main(argv=None):
     for command in (search, batch):
         command.add_argument("--byte-witness", action="store_true",
                              help="Opt in to request-local byte equality with full fallback")
-    start = sub.add_parser("search-start", help="Capture a private strict continuation snapshot")
+    start = sub.add_parser("search-start", help="Capture a private continuation snapshot")
     start.add_argument("--snapshot-dir", required=True)
+    start.add_argument("--source-mode", choices=("strict", "historical"), default="strict")
     start.add_argument("--candidate-budget", type=int, default=20)
     start.add_argument("--page-size", type=int, default=5)
     start.add_argument("--max-occurrences", type=int, default=256)
     start.add_argument("--max-bytes", type=int, default=16384)
-    page = sub.add_parser("search-page", help="Continue a private strict snapshot without retrieval")
+    page = sub.add_parser("search-page", help="Continue a private snapshot without retrieval")
     page.add_argument("--snapshot-dir", required=True)
     page.add_argument("--cursor")
-    close = sub.add_parser("search-close", help="Close a private strict snapshot")
+    close = sub.add_parser("search-close", help="Close a private snapshot")
     close.add_argument("--snapshot-dir", required=True)
     args = parser.parse_args(argv)
     try:
@@ -555,6 +556,7 @@ def main(argv=None):
                 _execute_from_env(), sys.stdin.read(8193), args.snapshot_dir,
                 candidate_budget=args.candidate_budget, page_size=args.page_size,
                 max_occurrences=args.max_occurrences, max_bytes=args.max_bytes,
+                source_mode=args.source_mode,
             )
         else:
             receipt_dir = _env("SESSION_SEARCH_SEMANTIC_RECEIPT_DIR")

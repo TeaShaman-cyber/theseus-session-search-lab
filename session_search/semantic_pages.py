@@ -1,4 +1,4 @@
-"""Opt-in owner-local strict continuation of a verified semantic candidate roster."""
+"""Opt-in owner-local continuation of a verified semantic candidate roster."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from .embedding_service import checked_batch
 from .local_semantic import RECIPE, require
 from .qdrant_index import MAX_SEARCH_CANDIDATES
 from .semantic_generation import _optional_byte_witness, capture_bound_generation
+from .semantic_history import bind_links, read_rows, validate_rows
 from .semantic_operator import (
     MAX_SEARCH_GROUP_BYTES,
     _bounded_source_groups,
@@ -191,6 +192,12 @@ def _validate(corpus, doc):
         == _layout(rows, doc["page_size"], doc["max_occurrences"], doc["max_bytes"]),
         "SNAPSHOT_LAYOUT",
     )
+    mode = doc.get("source_mode", "strict")
+    require(mode in ("strict", "historical"), "SNAPSHOT_SOURCE_MODE")
+    if mode == "historical":
+        validate_rows(rows)
+    else:
+        require(all("source_links" not in row for row in rows), "SNAPSHOT_SOURCE_MODE")
     return doc
 
 
@@ -288,7 +295,7 @@ def _text(corpus, row):
     return text
 
 
-def _page(corpus, doc, cursor):
+def _page(corpus, doc, cursor, *, verified_texts=None):
     _live(doc)
     offset = 0
     starts = {start: end for start, end in doc["pages"]}
@@ -301,9 +308,18 @@ def _page(corpus, doc, cursor):
     total = len(doc["rows"])
     end = starts[offset] if total else 0
     blocked = offset == end and offset < total
+    historical = doc.get("source_mode") == "historical"
+    rows = doc["rows"][offset:end]
+    if verified_texts is not None:
+        require(historical and len(verified_texts) == total, "HISTORICAL_GROUP_ROSTER")
+        texts = verified_texts[offset:end]
+    elif historical:
+        texts = read_rows(CorpusPaths.from_root(Path(corpus)), rows)
+    else:
+        texts = [_text(corpus, row) for row in rows]
     groups = []
-    for row in doc["rows"][offset:end]:
-        group = {**row["group"], "text": _text(corpus, row)}
+    for row, text in zip(rows, texts, strict=True):
+        group = {**row["group"], "text": text}
         raw = _bytes(group)
         require(
             len(raw) == row["group_bytes"] and _sha(raw) == row["group_sha256"],
@@ -336,11 +352,19 @@ def _page(corpus, doc, cursor):
         "expires_at": doc["expires_at"],
         "next_cursor": None if blocked or end == total else f"v1.{doc['sha256']}.{end}",
     }
+    if historical:
+        result.update(
+            evidence_scope="CAPTURED_ARTIFACT_READBACK",
+            verification_level="selected_accepted_artifact_readback",
+            projection_currentness="NOT_RECHECKED",
+        )
     if blocked:
         ref = doc["rows"][offset]["group"]["representative"]
         result["blocked_reference"] = {
             k: ref[k] for k in ("session_id", "ordinal", "message_id")
         }
+        if historical:
+            result["blocked_reference_scope"] = "CAPTURED_PROJECTION"
     return result
 
 
@@ -356,8 +380,10 @@ def start_search(
     page_size=5,
     max_occurrences=256,
     max_bytes=16384,
+    source_mode="strict",
 ):
-    """Capture one exact READY roster and publish a private strict cursor on success."""
+    """Capture one exact READY roster and publish a private cursor on success."""
+    require(source_mode in ("strict", "historical"), "SNAPSHOT_SOURCE_MODE")
     _bounds(candidate_budget, page_size, max_occurrences, max_bytes)
     require(
         isinstance(query, str) and query.strip() and len(query) <= 8192, "QUERY_INVALID"
@@ -397,23 +423,36 @@ def start_search(
                 max_bytes,
                 int(time.time()),
             )
-            page = _page(corpus, doc, None)
+            verified_texts = None
+            if source_mode == "historical":
+                doc["source_mode"] = source_mode
+                bind_links(paths, groups, doc["rows"], dict(witness[2]))
+                verified_texts = read_rows(paths, doc["rows"])
+                require(
+                    verified_texts == [g["text"] for g in groups],
+                    "HISTORICAL_TEXT_MISMATCH",
+                )
+                doc["sha256"] = _sha(
+                    _bytes({k: v for k, v in doc.items() if k != "sha256"})
+                )
+            page = _page(corpus, doc, None, verified_texts=verified_texts)
             _publish(corpus, directory, doc)
             return page
 
 
 def continue_search(corpus, snapshot_dir, cursor=None):
-    """Strict continuation: no encoder, index, receipt or reranking calls."""
+    """Continue captured source mode without encoder, index or reranking calls."""
     directory = _directory(corpus, snapshot_dir)
     with _refresh_lock(directory):
         doc = _load(corpus, directory / SNAPSHOT_NAME)
         _live(doc)
         paths = CorpusPaths.from_root(Path(corpus))
         with CorpusMutationLock(paths, "semantic-pages-read"):
-            require(
-                _witness_key(_optional_byte_witness(paths)) == doc["witness"],
-                "STALE_SOURCE",
-            )
+            if doc.get("source_mode", "strict") == "strict":
+                require(
+                    _witness_key(_optional_byte_witness(paths)) == doc["witness"],
+                    "STALE_SOURCE",
+                )
             return _page(corpus, doc, cursor)
 
 

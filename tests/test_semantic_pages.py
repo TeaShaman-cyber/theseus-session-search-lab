@@ -127,6 +127,166 @@ class SemanticPagesTest(unittest.TestCase):
         self.assertEqual(seen[0]["text"], self.texts[0])
         self.assertEqual((len(self.calls), len(self.transport.calls)), old_calls)
 
+    def test_historical_replay_after_ingest_without_projection_read(self):
+        self.ready()
+        expected = operator_search(
+            self.corpus, self.receipts, self.index, self.encode, self.texts[0], limit=3
+        )["groups"]
+        first = self.start(source_mode="historical", candidate_budget=3, page_size=1)
+        self.assertEqual(first["groups"], expected[:1])
+        self.assertEqual(first["evidence_scope"], "CAPTURED_ARTIFACT_READBACK")
+        self.assertEqual(
+            first["verification_level"], "selected_accepted_artifact_readback"
+        )
+        self.assertEqual(first["projection_currentness"], "NOT_RECHECKED")
+        raw = (self.snapshots / SNAPSHOT_NAME).read_text()
+        for text in self.texts:
+            self.assertNotIn(text, raw)
+        ingest_artifact(
+            _write_capture(
+                self.root / "later.zip", "later", [_message("n", "later", 10.0)]
+            ),
+            self.corpus,
+        )
+        calls = len(self.calls), len(self.transport.calls)
+        with (
+            mock.patch(
+                "session_search.semantic_pages._optional_byte_witness",
+                side_effect=AssertionError("current witness"),
+            ),
+            mock.patch(
+                "session_search.semantic_pages.read_session",
+                side_effect=AssertionError("projection reader"),
+            ),
+        ):
+            self.assertEqual(continue_search(self.corpus, self.snapshots), first)
+            seen = list(first["groups"])
+            page = first
+            while page["next_cursor"] is not None:
+                page = continue_search(self.corpus, self.snapshots, page["next_cursor"])
+                seen.extend(page["groups"])
+            self.assertEqual(seen, expected)
+            self.assertTrue(page["exhausted"])
+        self.assertEqual((len(self.calls), len(self.transport.calls)), calls)
+        self.assertEqual(
+            close_search(self.corpus, self.snapshots), {"status": "CLOSED"}
+        )
+
+    def test_historical_rejects_nonrepresentative_source_corruption(self):
+        from session_search.corpus_store import (
+            CorpusPaths,
+            read_accepted_ledger,
+            accepted_entry_path,
+        )
+
+        ingest_artifact(
+            _write_capture(
+                self.root / "duplicate.zip",
+                "z-duplicate",
+                [_message(None, self.texts[0], 10.0)],
+            ),
+            self.corpus,
+        )
+        self.ready()
+        first = self.start(source_mode="historical", page_size=1)
+        self.assertEqual(first["groups"][0]["occurrence_count"], 3)
+        self.assertEqual(
+            first["groups"][0]["representative"]["session_id"], "session-a"
+        )
+        paths = CorpusPaths.from_root(self.corpus)
+        key = next(
+            k
+            for k, entry in read_accepted_ledger(paths).items()
+            if entry["session_id"] == "z-duplicate"
+        )
+        ledger = accepted_entry_path(paths, key)
+        original = ledger.read_bytes()
+        doc = json.loads(original)
+        doc["accepted_at"] = "2000-01-01T00:00:00Z"
+        ledger.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ValueError, "HISTORICAL_LEDGER_CHANGED"):
+            continue_search(self.corpus, self.snapshots)
+        ledger.write_bytes(original)
+        blob = paths.artifacts_sha256 / (key + ".zip")
+        raw = blob.read_bytes()
+        blob.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+        with self.assertRaisesRegex(RuntimeError, "FAILED_INTEGRITY"):
+            continue_search(self.corpus, self.snapshots)
+        blob.write_bytes(raw)
+        self.assertEqual(continue_search(self.corpus, self.snapshots), first)
+
+    def test_historical_budget_failure_never_publishes_partial_capture(self):
+        from session_search.artifact import ArtifactReadBudget
+
+        self.ready()
+        with mock.patch(
+            "session_search.semantic_history.ArtifactReadBudget",
+            return_value=ArtifactReadBudget(remaining_bytes=1),
+        ):
+            with self.assertRaisesRegex(ValueError, "ARTIFACT_READ_BUDGET"):
+                self.start(source_mode="historical")
+        self.assertFalse((self.snapshots / SNAPSHOT_NAME).exists())
+        self.assertFalse((self.corpus / "mutation.lock").exists())
+
+    def test_historical_normalizes_each_artifact_once_per_operation(self):
+        from session_search.corpus_store import _normalize_accepted_entry
+
+        self.ready()
+        with mock.patch(
+            "session_search.semantic_history._normalize_accepted_entry",
+            wraps=_normalize_accepted_entry,
+        ) as normalize:
+            first = self.start(source_mode="historical", page_size=3)
+            self.assertEqual(normalize.call_count, 1)
+            self.assertEqual(continue_search(self.corpus, self.snapshots), first)
+            self.assertEqual(normalize.call_count, 2)
+
+    def test_historical_snapshot_link_integrity_and_exact_source_match(self):
+        from session_search.semantic_pages import _bytes, _sha
+
+        self.ready()
+        self.start(source_mode="historical", page_size=1)
+        path = self.snapshots / SNAPSHOT_NAME
+        doc = json.loads(path.read_text())
+        doc["rows"][0]["source_links"][1]["page_position"] += 100
+        path.write_bytes(_bytes(doc))
+        with self.assertRaisesRegex(ValueError, "SNAPSHOT_INTEGRITY"):
+            continue_search(self.corpus, self.snapshots)
+        # Even a structurally valid but wrong source link cannot reproduce evidence.
+        doc["sha256"] = _sha(_bytes({k: v for k, v in doc.items() if k != "sha256"}))
+        path.write_bytes(_bytes(doc))
+        with self.assertRaisesRegex(ValueError, "HISTORICAL_SOURCE_LINK_MISMATCH"):
+            continue_search(self.corpus, self.snapshots)
+
+    def test_historical_expiry_and_page_budget_refusal(self):
+        from session_search.artifact import ArtifactReadBudget
+
+        self.ready()
+        first = self.start(source_mode="historical", page_size=1)
+        with mock.patch(
+            "session_search.semantic_history.ArtifactReadBudget",
+            return_value=ArtifactReadBudget(remaining_bytes=1),
+        ):
+            with self.assertRaisesRegex(ValueError, "ARTIFACT_READ_BUDGET"):
+                continue_search(self.corpus, self.snapshots)
+        self.assertEqual(continue_search(self.corpus, self.snapshots), first)
+        with mock.patch(
+            "session_search.semantic_pages.time.time", return_value=first["expires_at"]
+        ):
+            with self.assertRaisesRegex(ValueError, "SNAPSHOT_EXPIRED"):
+                continue_search(self.corpus, self.snapshots)
+            self.assertEqual(
+                close_search(self.corpus, self.snapshots), {"status": "CLOSED"}
+            )
+
+    def test_historical_blocked_group_reference_is_captured_not_current(self):
+        self.ready()
+        page = self.start(source_mode="historical", max_occurrences=1, page_size=1)
+        self.assertEqual(page["status"], "BLOCKED_GROUP_BUDGET")
+        self.assertEqual(page["blocked_reference_scope"], "CAPTURED_PROJECTION")
+        self.assertFalse(page["exhausted"])
+        self.assertIsNone(page["next_cursor"])
+
     def test_exact_pages_and_replay_without_retrieval(self):
         self.ready()
         expected = operator_search(
