@@ -83,6 +83,34 @@ interrupted batch: work since the last published checkpoint may be lost.
 Do not reuse checkpoints across source refreshes. The bounded cap remains
 until the separate scale/streaming work is qualified.
 
+## Full-window encoding prerequisite (#479)
+
+The local pinned `User2Encoder.encode_windows(texts)` is a separate internal
+opt-in document representation, not an accepted index or serving mode.
+`WINDOW_RECIPE` explicitly identifies full windows with overlap32. The
+original single-vector recipe, query/document `encode`, sidecar, HTTP service
+and Qdrant generation remain unchanged. Never reuse single-vector index
+identity for this representation. Query vectors remain the original recipe.
+
+Tokenize the whole prefixed source without truncation. Each window contains
+CLS, the five original document prefix tokens, up to 505 original body tokens
+and SEP (512 total); stride473, overlap32, stop at the first window covering
+the final body token. Return ordered per-document lists of start/end exclusive
+body-token intervals and canonical 384-dimensional FP32 vectors, with the
+window recipe identity. No fragment decoding/retokenization, no averaging
+across windows. A later exact grouped ranker must take the maximum score per
+source text before selecting candidate groups, preserving all occurrences.
+
+Admission bounds are 1–8 documents, at most 1 MiB UTF8 input, 64 windows per
+document and 128 total windows per call. Reject the entire request before
+inference if any bound fails; do not silently omit long sources. Inference
+batches contain at most eight windows; these are work bounds, not a hard RSS
+limit. Experiment 064 checks real offline model/tokenizer parity against the
+052–054 representation, independent single-window pooling and scalar grouped
+scores, without claiming improved retrieval quality. Production index and
+cursor integration, generation identity, scale and independent natural
+relevance evaluation remain separate steps under #390.
+
 ## Verification
 
 `python3 -m unittest tests.test_local_semantic` uses synthetic accepted

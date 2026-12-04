@@ -2,6 +2,10 @@
 import hashlib
 import os
 from pathlib import Path
+import struct
+
+from .local_semantic import vector_blob
+from .user2_windows import WINDOW_RECIPE, plan_documents
 
 FILES = {
     'config.json':'ccf3bfc44ddc6eb2184c35347b975c17d1bffe7a63103e5fdc92c6a48adc062c',
@@ -54,8 +58,40 @@ class User2Encoder:
     def encode(self,texts,*,query):
         prefix='search_query: ' if query else 'search_document: '
         inputs=self.tokenizer([prefix+t for t in texts],truncation=True,max_length=512,padding=True,return_tensors='pt')
+        return self._pool(inputs)
+
+    def _pool(self, inputs):
         with self.torch.inference_mode():
             h=self.model(input_ids=inputs['input_ids'],attention_mask=inputs['attention_mask']).last_hidden_state
             m=inputs['attention_mask'].unsqueeze(-1)
             v=(h*m).sum(1)/m.sum(1)
             return self.torch.nn.functional.normalize(v,p=2,dim=1).tolist()
+
+    def _encode_token_rows(self, rows):
+        width = max(len(row) for row in rows)
+        ids = self.torch.full((len(rows), width), self.tokenizer.pad_token_id, dtype=self.torch.long)
+        mask = self.torch.zeros_like(ids)
+        for i, row in enumerate(rows):
+            ids[i, :len(row)] = self.torch.tensor(row, dtype=self.torch.long)
+            mask[i, :len(row)] = 1
+        return self._pool({'input_ids': ids, 'attention_mask': mask})
+
+    def encode_windows(self, texts):
+        """Explicit full-window recipe; existing single-vector encode is unchanged."""
+        plans = plan_documents(self.tokenizer, texts)
+        flat = [window for document in plans for window in document]
+        results = []
+        for offset in range(0, len(flat), 8):
+            batch = flat[offset:offset+8]
+            vectors = self._encode_token_rows([window.input_ids for window in batch])
+            if len(vectors) != len(batch):
+                raise ValueError('VECTOR_ROSTER')
+            for window, vector in zip(batch, vectors, strict=True):
+                results.append({'start': window.start, 'end': window.end,
+                                'vector': list(struct.unpack('<384f', vector_blob(vector)))})
+        documents = []
+        offset = 0
+        for plan in plans:
+            documents.append(results[offset:offset+len(plan)])
+            offset += len(plan)
+        return {'recipe': WINDOW_RECIPE, 'documents': documents}
