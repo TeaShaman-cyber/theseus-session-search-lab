@@ -1,0 +1,27 @@
+{
+  "body_tokens": 3329,
+  "documents": 5,
+  "head_token_parity": true,
+  "independent_scalar_group_ranks": 2,
+  "legacy_query_and_document_unchanged": true,
+  "max_component_error": 2.682209014892578e-07,
+  "max_group_score_error": 1.0793912452733423e-07,
+  "max_head_component_error": 0.0,
+  "peak_rss_kib": 548952,
+  "qualification": "Synthetic-only pinned offline USER2; reference token slices use frozen experiment052\u2013054 rule. Independent scalar grouped rank and single-window float64 pooling comparisons, unchanged legacy vectors across same calls. No private inputs, persisted vectors, index or production activation. Measured wall/RSS on shared CPU runtime, not serving SLA.",
+  "recipe": "deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:full-windows:overlap32:v1",
+  "reference_window_parity": true,
+  "scope": "synthetic local actual pinned USER2; no retrieval quality claim",
+  "source_commit": "8dcff52f60b39df819aa1ef27323b8cb2916c4a3",
+  "status": "PASS",
+  "tolerance": 1e-05,
+  "window_counts": [
+    1,
+    1,
+    2,
+    3,
+    3
+  ],
+  "window_encode_wall_s": 2.381072,
+  "windows": 10
+}
