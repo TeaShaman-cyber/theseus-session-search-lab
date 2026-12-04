@@ -1,0 +1,200 @@
+{
+  "arms": {
+    "grouped": {
+      "checks": [
+        {
+          "direct_vector_bytes": 25522,
+          "direct_vector_ms": 15.848,
+          "direct_vector_result": "PASS",
+          "k": 5,
+          "max_rank_score_error": 1.745693173349494e-08,
+          "query": "random",
+          "query_only_bytes": 2007,
+          "query_only_ms": 15.564,
+          "returned": 5,
+          "selected_windows": 11,
+          "status": "PASS"
+        },
+        {
+          "direct_vector_bytes": 102026,
+          "direct_vector_ms": 28.221,
+          "direct_vector_result": "PASS",
+          "k": 20,
+          "max_rank_score_error": 1.745693173349494e-08,
+          "query": "random",
+          "query_only_bytes": 7990,
+          "query_only_ms": 16.685,
+          "returned": 20,
+          "selected_windows": 34,
+          "status": "PASS"
+        },
+        {
+          "direct_vector_bytes": 255081,
+          "direct_vector_ms": 29.049,
+          "direct_vector_result": "PASS",
+          "k": 50,
+          "max_rank_score_error": 1.7799991841593865e-08,
+          "query": "random",
+          "query_only_bytes": 19959,
+          "query_only_ms": 19.301,
+          "returned": 50,
+          "selected_windows": 116,
+          "status": "PASS"
+        },
+        {
+          "direct_vector_bytes": 26776,
+          "direct_vector_ms": 46.405,
+          "direct_vector_result": "PASS",
+          "k": 5,
+          "max_rank_score_error": 2.2604370153445075e-08,
+          "query": "long_source_stress",
+          "query_only_bytes": 2006,
+          "query_only_ms": 27.77,
+          "returned": 5,
+          "selected_windows": 850,
+          "status": "PASS"
+        },
+        {
+          "k": 20,
+          "query": "long_source_stress",
+          "query_only_bytes": 2006,
+          "query_only_ms": 34.893,
+          "returned": 5,
+          "status": "INCOMPLETE_GROUP_ROSTER"
+        },
+        {
+          "k": 50,
+          "query": "long_source_stress",
+          "query_only_bytes": 2006,
+          "query_only_ms": 76.946,
+          "returned": 5,
+          "status": "INCOMPLETE_GROUP_ROSTER"
+        }
+      ],
+      "points": 6761,
+      "upload": {
+        "calls": 53,
+        "wall_s": 6.6
+      }
+    },
+    "maxsim": {
+      "checks": [
+        {
+          "bounded_readback": {
+            "bytes": 53143,
+            "calls": 1,
+            "ms": 14.34
+          },
+          "direct_vector_bytes": 53314,
+          "direct_vector_ms": 15.89,
+          "direct_vector_result": "PASS",
+          "k": 5,
+          "max_rank_score_error": 1.745693173349494e-08,
+          "query": "random",
+          "query_only_bytes": 1597,
+          "query_only_ms": 15.906,
+          "returned": 5,
+          "selected_windows": 11,
+          "status": "PASS"
+        },
+        {
+          "bounded_readback": {
+            "bytes": 165578,
+            "calls": 1,
+            "ms": 19.393
+          },
+          "direct_vector_bytes": 166227,
+          "direct_vector_ms": 37.05,
+          "direct_vector_result": "PASS",
+          "k": 20,
+          "max_rank_score_error": 1.745693173349494e-08,
+          "query": "random",
+          "query_only_bytes": 6350,
+          "query_only_ms": 12.789,
+          "returned": 20,
+          "selected_windows": 34,
+          "status": "PASS"
+        },
+        {
+          "bounded_readback": {
+            "bytes": 559350,
+            "calls": 1,
+            "ms": 28.433
+          },
+          "direct_vector_bytes": 560957,
+          "direct_vector_ms": 34.374,
+          "direct_vector_result": "PASS",
+          "k": 50,
+          "max_rank_score_error": 1.7799991841593865e-08,
+          "query": "random",
+          "query_only_bytes": 15859,
+          "query_only_ms": 14.129,
+          "returned": 50,
+          "selected_windows": 116,
+          "status": "PASS"
+        },
+        {
+          "bounded_readback": {
+            "bytes": 4184821,
+            "calls": 5,
+            "ms": 224.326
+          },
+          "direct_vector_result": "RESPONSE_LIMIT",
+          "k": 5,
+          "max_rank_score_error": 2.2604370153445075e-08,
+          "query": "long_source_stress",
+          "query_only_bytes": 1601,
+          "query_only_ms": 13.053,
+          "returned": 5,
+          "selected_windows": 850,
+          "status": "PASS"
+        },
+        {
+          "bounded_readback": {
+            "bytes": 4358238,
+            "calls": 5,
+            "ms": 213.612
+          },
+          "direct_vector_result": "RESPONSE_LIMIT",
+          "k": 20,
+          "max_rank_score_error": 2.2604370153445075e-08,
+          "query": "long_source_stress",
+          "query_only_bytes": 6357,
+          "query_only_ms": 12.603,
+          "returned": 20,
+          "selected_windows": 886,
+          "status": "PASS"
+        },
+        {
+          "bounded_readback": {
+            "bytes": 4803625,
+            "calls": 6,
+            "ms": 251.739
+          },
+          "direct_vector_result": "RESPONSE_LIMIT",
+          "k": 50,
+          "max_rank_score_error": 2.2604370153445075e-08,
+          "query": "long_source_stress",
+          "query_only_bytes": 15860,
+          "query_only_ms": 13.867,
+          "returned": 50,
+          "selected_windows": 979,
+          "status": "PASS"
+        }
+      ],
+      "points": 4096,
+      "upload": {
+        "calls": 52,
+        "wall_s": 5.955
+      }
+    }
+  },
+  "collection_inventory_restored": true,
+  "qualification": "Synthetic dense normalized FP32, approximate histogram with four additional 170-window stress sources (five total). First run stopped at grouped GROUP_COUNT; reran same fixture with explicit incomplete roster classification, no rank success claimed for short results. MaxSim all six exact score checks and bounded matrix readbacks PASS; all three stress direct vector responses refused by 4MB transport. Serialized compact result sizes, not HTTP wire bytes. Timings one observation per query/arm, not statistical SLA. No claim of actual retrieval relevance, full corpus-scale behavior or production READY. Temporary collections removed, inventory restored.",
+  "response_limit_bytes": 4000000,
+  "scope": "4096 synthetic sources with approximate histogram and five170-window stress sources; dense FP32; exact queries, no private vectors",
+  "source_commit": "bfba1c3a3a58df3526e136973716a060053ddd00",
+  "sources": 4096,
+  "status": "PASS",
+  "windows": 6761
+}
