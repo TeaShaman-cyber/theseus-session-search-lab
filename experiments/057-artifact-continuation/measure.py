@@ -9,7 +9,7 @@ import tempfile
 import time
 
 from artifact_reader import bind_links, historical_page, ref_key
-from compact import freeze, publish, require, live
+from compact import freeze, publish, require
 from source_adapter import verified_binding, read_local
 
 HERE=Path(__file__).resolve().parent

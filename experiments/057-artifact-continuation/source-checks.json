@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "exact text, duplicate occurrence provenance and replay",
+    "fixed TTL enforced",
+    "missing and wrong duplicate occurrence link rejected",
+    "selected ledger metadata drift rejected",
+    "missing selected ledger rejected",
+    "same-size corrupt selected artifact rejected",
+    "unrelated projection drift rejects strict cursor, historical scope remains explicit",
+    "selected projection drift cannot be recaptured under old binding; historical source unchanged"
+  ],
+  "fixture_removed": true,
+  "lock_released": true,
+  "status": "PASS"
+}

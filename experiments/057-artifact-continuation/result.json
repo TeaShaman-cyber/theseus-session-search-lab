@@ -1,0 +1,190 @@
+{
+  "capture": {
+    "artifact_bytes": 1016924,
+    "normalizations": 6,
+    "occurrences": 50,
+    "wall_s": 2.585472
+  },
+  "continuation_inference_or_ranking_calls": 0,
+  "exact_group_and_page_parity": true,
+  "experiment_source_commit": "66905f2d0d43599549145ac57793eb7588b217a0",
+  "groups": 50,
+  "historical_current_projection_verified": false,
+  "historical_total_artifact_bytes": 5945243,
+  "historical_total_normalizations": 36,
+  "historical_total_wall_s": 0.843329,
+  "lock_released": true,
+  "max_selected_artifact_bytes": 314049,
+  "median_historical_wall_s": 0.0761325,
+  "median_ratio": 11.634978491445834,
+  "median_strict_locked_s": 0.8858,
+  "occurrences": 50,
+  "pages": 12,
+  "per_page": [
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 239760,
+        "normalizations": 2,
+        "wall_s": 0.030892
+      },
+      "occurrences": 5,
+      "strict": {
+        "total_s": 0.817987,
+        "witness_s": 0.81387
+      }
+    },
+    {
+      "groups": 4,
+      "historical": {
+        "artifact_bytes": 437388,
+        "normalizations": 3,
+        "wall_s": 0.058749
+      },
+      "occurrences": 4,
+      "strict": {
+        "total_s": 0.902368,
+        "witness_s": 0.898009
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 750186,
+        "normalizations": 4,
+        "wall_s": 0.081229
+      },
+      "occurrences": 5,
+      "strict": {
+        "total_s": 0.828731,
+        "witness_s": 0.824313
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 633765,
+        "normalizations": 4,
+        "wall_s": 0.079557
+      },
+      "occurrences": 5,
+      "strict": {
+        "total_s": 0.822821,
+        "witness_s": 0.818565
+      }
+    },
+    {
+      "groups": 2,
+      "historical": {
+        "artifact_bytes": 510426,
+        "normalizations": 2,
+        "wall_s": 0.055163
+      },
+      "occurrences": 2,
+      "strict": {
+        "total_s": 1.082767,
+        "witness_s": 1.080189
+      }
+    },
+    {
+      "groups": 4,
+      "historical": {
+        "artifact_bytes": 558501,
+        "normalizations": 3,
+        "wall_s": 0.075535
+      },
+      "occurrences": 4,
+      "strict": {
+        "total_s": 0.872478,
+        "witness_s": 0.868868
+      }
+    },
+    {
+      "groups": 4,
+      "historical": {
+        "artifact_bytes": 532225,
+        "normalizations": 4,
+        "wall_s": 0.090937
+      },
+      "occurrences": 4,
+      "strict": {
+        "total_s": 0.904109,
+        "witness_s": 0.899289
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 649897,
+        "normalizations": 4,
+        "wall_s": 0.120042
+      },
+      "occurrences": 5,
+      "strict": {
+        "total_s": 0.871057,
+        "witness_s": 0.863752
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 335848,
+        "normalizations": 3,
+        "wall_s": 0.07673
+      },
+      "occurrences": 5,
+      "strict": {
+        "total_s": 1.145732,
+        "witness_s": 1.136635
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 681076,
+        "normalizations": 3,
+        "wall_s": 0.082105
+      },
+      "occurrences": 5,
+      "strict": {
+        "total_s": 0.883676,
+        "witness_s": 0.878514
+      }
+    },
+    {
+      "groups": 5,
+      "historical": {
+        "artifact_bytes": 440829,
+        "normalizations": 3,
+        "wall_s": 0.060251
+      },
+      "occurrences": 5,
+      "strict": {
+        "total_s": 0.887924,
+        "witness_s": 0.883288
+      }
+    },
+    {
+      "groups": 1,
+      "historical": {
+        "artifact_bytes": 175342,
+        "normalizations": 1,
+        "wall_s": 0.032139
+      },
+      "occurrences": 1,
+      "strict": {
+        "total_s": 0.893277,
+        "witness_s": 0.891783
+      }
+    }
+  ],
+  "pool_texts": 66,
+  "projection_reader_commit": "24564acc35edb20d9f4bb34a517c95785b8a141b",
+  "qualification": "One frozen natural query from the same closed 053/055/056 pool. Selected accepted source artifact bytes and ledger records checked, captured ranking and occurrence metadata not rederived or claimed current. Different assurance scopes: timings do not establish a faster equivalent full projection check. Historical link capture cost separate. Compressed artifact bytes are logical sizes per normalization, not measured physical IO. In-process link map only, no cross-process persistence. No provider freshness or full derivation verification.",
+  "scope": "one frozen natural query, historical captured artifacts vs strict current-byte equality; local in-process comparison",
+  "selected_distinct_artifacts": 6,
+  "source_unchanged": true,
+  "status": "MEASURED",
+  "strict_total_locked_s": 10.912927,
+  "temporary_snapshot_removed": true
+}

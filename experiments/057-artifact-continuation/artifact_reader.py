@@ -1,7 +1,6 @@
 """Historical source-link reader, not current projection or full derivation verification."""
 from contextlib import closing
 from functools import lru_cache
-import json
 from pathlib import Path
 import re
 import sqlite3
