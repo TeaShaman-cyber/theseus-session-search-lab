@@ -52,6 +52,18 @@ Only aggregate results are retained in `postgres-encoding-reference.json`;
 no database data or new CI job is involved. Prior local PG16 sealing and
 timing studies remain preliminary; they are not qualified by this replay.
 
+The generic lifecycle representation reference compares an explicit SEALED
+state with BUILDING plus a completion marker on identical transition cases.
+The independent expected outcomes include unfinished, mismatched and
+wrong-target acceptance, repeated operations and transaction rollback.
+Only the aggregate `sealed-lifecycle-reference.json` is retained. The marker
+preserves the existing BUILDING label, but neither alternative is a selected
+schema or a qualified authority/concurrency protocol. This reference does
+not validate actual digests (the separate typed projection reference does)
+or the behavior of deployed loaders. The successful harness also verifies
+that its exact anonymous data volume was retired, not just its container.
+
+
 
 Reproduce with Python 3.11, Node 22, Docker:
 ```sh

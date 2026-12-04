@@ -20,6 +20,9 @@ trap cleanup EXIT
 docker run -d --name "$name" --mount "type=bind,source=$socket_root/socket,target=/qa-socket" -e POSTGRES_HOST_AUTH_METHOD=trust postgres@sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7 -c listen_addresses='' -c unix_socket_directories=/var/run/postgresql,/qa-socket >/dev/null
 docker exec "$name" sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends postgresql-17-plpgsql-check=2.11.1-1.pgdg13+1' > "$OUT/pg-install.log" 2>&1
 docker network disconnect bridge "$name"
+data_volume=$(docker inspect "$name" --format '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name}}{{end}}{{end}}')
+printf '%s\n' "$data_volume" | grep -Eq '^[0-9a-f]{64}$'
+test "$(printf '%s\n' "$data_volume" | wc -l)" -eq 1
 for _ in $(seq 1 30); do
     if docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; then break; fi
     sleep 1
@@ -48,7 +51,13 @@ python -m qa.crap.target_projection_reference verify < "$socket_root/reference-c
 python -m qa.crap.postgres_encoding_reference sql > "$socket_root/encoding.sql"
 docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres < "$socket_root/encoding.sql" > "$socket_root/encoding.jsonl"
 python -m qa.crap.postgres_encoding_reference verify < "$socket_root/encoding.jsonl" > "$OUT/postgres-encoding-reference.json"
+docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres < qa/crap/sealed_lifecycle_reference.sql > "$OUT/sealed-lifecycle-reference.json"
 docker rm -fv "$name" >/dev/null
+remaining_volumes=$(docker volume ls -q)
+if printf '%s\n' "$remaining_volumes" | grep -Fxq "$data_volume"; then
+    echo "Experiment data volume remains" >&2; exit 1
+fi
+printf '%s\n' 'experiment_data_volume_absent=true' > "$OUT/volume-retirement.txt"
 rm -rf "$socket_root"
 trap - EXIT
 if docker inspect "$name" >/dev/null 2>&1; then exit 1; fi
