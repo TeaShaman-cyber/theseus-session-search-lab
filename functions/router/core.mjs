@@ -604,7 +604,7 @@ function validateSemanticInput(input, limits) {
   return { query, limit };
 }
 
-function validateSemanticResult(value, limit) {
+export function validateSemanticResult(value, limit) {
   if (!value || value.search_mode !== 'semantic' || value.feedback_required !== true
       || typeof value.request_ref !== 'string' || !FEEDBACK_REF.test(value.request_ref)
       || value.coverage !== 'COMPLETE_PROJECTION' || value.currentness !== 'UNKNOWN_WITHOUT_SOURCE_WATERMARK'

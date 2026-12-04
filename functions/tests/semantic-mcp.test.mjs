@@ -64,10 +64,12 @@ test('malformed semantic receipts and backend errors fail closed', async () => {
   assert.equal(result.result.content[0].text, 'SEMANTIC_BACKEND_UNAVAILABLE');
 });
 
+const testJournal = () => ({ admit: async () => {}, finish: async () => {} });
+
 test('authenticated router exposes semantic callback and correlates the request', async () => {
   const { makeRouterHandler } = await import('../router/handler.mjs');
   let calls = 0;
-  const handler = makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', feedbackWriter: feedback,
+  const handler = makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', feedbackWriter: feedback, semanticJournal: testJournal(),
     semanticSearch: async (args, { requestRef, signal }) => {
       calls += 1;
       assert.deepEqual(args, { query: 'example', limit: 3 });
@@ -90,7 +92,7 @@ test('router refuses mismatched correlation and bounds stalled semantic callback
   for (const stall of [false, true]) {
     let calls = 0;
     let seenSignal;
-    const handler = makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', feedbackWriter: feedback, semanticTimeoutMs: 20,
+    const handler = makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', feedbackWriter: feedback, semanticJournal: testJournal(), semanticTimeoutMs: 20,
       semanticSearch: async (_, { signal }) => {
         calls += 1; seenSignal = signal;
         if (stall) return new Promise(() => {});
@@ -112,6 +114,7 @@ test('terminal semantic results support the existing feedback tool with the same
     let ref;
     const received = [];
     const handler = makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard',
+      semanticJournal: testJournal(),
       feedbackWriter: async value => { received.push(value); return { status: 'RECORDED', feedback_ref: 'b'.repeat(32) }; },
       semanticSearch: async (_, { requestRef }) => { ref = requestRef; return { ...payload, request_ref: ref }; },
     });
@@ -129,6 +132,7 @@ test('pilot admission is configurable without broadening lexical validation', as
   const { makeRouterHandler } = await import('../router/handler.mjs');
   const seen = [];
   const handler = makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', feedbackWriter: feedback,
+    semanticJournal: testJournal(),
     semanticLimits: { maxQueryChars: 1024, maxResults: 40 },
     semanticSearch: async (args, { requestRef }) => { seen.push(args); return { ...empty, request_ref: requestRef }; },
   });
@@ -149,5 +153,54 @@ test('pilot configuration must stay inside current implementation ceilings', asy
   const { makeRouterHandler } = await import('../router/handler.mjs');
   for (const limits of [{ maxQueryChars: 8193, maxResults: 20 }, { maxQueryChars: 512, maxResults: 51 }, { maxQueryChars: 0, maxResults: 20 }, { maxQueryChars: 512, maxResults: 1.5 }]) {
     assert.throws(() => makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', semanticLimits: limits }), /SEMANTIC_LIMITS_INVALID/);
+  }
+});
+
+test('accounted semantic result commits before reply and no journal means no mode', async () => {
+  const { makeRouterHandler } = await import('../router/handler.mjs');
+  const rows = new Map();
+  let calls = 0;
+  const opts = { catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', feedbackWriter: feedback,
+    semanticSearch: async (_, { requestRef }) => {
+      calls += 1;
+      assert.equal(rows.get(requestRef), 'ADMITTED');
+      return { ...empty, request_ref: requestRef };
+    } };
+  const invoke = async (handler, body) => (await handler.fetch(new Request('https://router.test/mcp', { method: 'POST', headers: { authorization: 'Bearer test-router' }, body: JSON.stringify(body) }))).json();
+  const absent = makeRouterHandler(opts);
+  assert.equal((await invoke(absent, list)).result.tools[0].inputSchema.properties.search_mode.enum.includes('semantic'), false);
+  assert.equal((await invoke(absent, call(input))).result.isError, true);
+  const handler = makeRouterHandler({ ...opts, semanticJournal: {
+    admit: async ref => { rows.set(ref, 'ADMITTED'); },
+    finish: async (ref, status) => { rows.set(ref, status); },
+  } });
+  const result = await invoke(handler, call(input));
+  assert.equal(result.result.isError, false);
+  assert.equal(rows.get(result.result.structuredContent.request_ref), 'NO_SIGNAL');
+  assert.equal(calls, 1);
+});
+
+test('journal failure or backend failure never becomes an eligible reply', async () => {
+  const { makeRouterHandler } = await import('../router/handler.mjs');
+  for (const fault of ['admit', 'backend', 'finish', 'admit-timeout']) {
+    let calls = 0;
+    const rows = new Map();
+    const handler = makeRouterHandler({ catalog: [], authToken: 'test-router', shardAuthToken: 'test-shard', feedbackWriter: feedback,
+      semanticJournalTimeoutMs: 20,
+      semanticJournal: {
+        admit: async ref => { if (fault === 'admit') throw Error('private'); if (fault === 'admit-timeout') return new Promise(() => {}); rows.set(ref, 'ADMITTED'); },
+        finish: async (ref, status) => { if (fault === 'finish') throw Error('private'); rows.set(ref, status); },
+      },
+      semanticSearch: async (_, { requestRef }) => {
+        calls += 1;
+        if (fault === 'backend') throw Error('private');
+        return { ...empty, request_ref: requestRef };
+      },
+    });
+    const result = await (await handler.fetch(new Request('https://router.test/mcp', { method: 'POST', headers: { authorization: 'Bearer test-router' }, body: JSON.stringify(call(input)) }))).json();
+    assert.equal(result.result.isError, true);
+    assert.equal(calls, fault.startsWith('admit') ? 0 : 1);
+    assert.deepEqual([...rows.values()], fault === 'backend' ? ['FAILED'] : fault === 'finish' ? ['ADMITTED'] : []);
+    assert.equal(result.result.content[0].text, 'SEMANTIC_BACKEND_UNAVAILABLE');
   }
 });

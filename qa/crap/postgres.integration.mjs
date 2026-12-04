@@ -5,12 +5,14 @@ import test from 'node:test';
 import pg from 'pg';
 import { makeRouterHandler } from '../../functions/router/handler.mjs';
 import { makeShardHandler } from '../../functions/shard/handler.mjs';
+import { makeSemanticJournal } from '../../functions/router/semantic-journal.mjs';
+import { makeFeedbackWriter, makeFeedbackReader } from '../../functions/router/feedback.mjs';
 
 const generation = 'a'.repeat(64);
 const routerToken = 'qa-router-only';
 const shardToken = 'qa-shard-only';
 
-test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', async (t) => {
+async function connectFixture(t) {
   const socket = process.env.SESSION_CRAP_PG_SOCKET;
   assert.match(socket ?? '', /^\/tmp\/sspg\.[A-Za-z0-9]+\/socket$/);
   assert.ok(lstatSync(join(socket, '.s.PGSQL.5432')).isSocket());
@@ -20,6 +22,11 @@ test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', 
   });
   await client.connect();
   t.after(() => client.end());
+  return client;
+}
+
+test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', async (t) => {
+  const client = await connectFixture(t);
   await client.query('SET ROLE session_search_reader');
   await assert.rejects(client.query('SELECT count(*) FROM session_search.messages'), { code: '42501' });
 
@@ -73,4 +80,34 @@ test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', 
   const missing = await browse({ generation_id: 'c'.repeat(64), session_id: 'synthetic-session' });
   assert.equal(missing.status, 503);
   assert.equal(missing.result.error, 'QUERY_FAILED');
+});
+
+
+test('real PostgreSQL pilot journal and existing feedback preserve the completion denominator', async (t) => {
+  const client = await connectFixture(t);
+  const query = async (text, values) => (await client.query(text, values)).rows;
+  const journal = makeSemanticJournal(query);
+  const writer = makeFeedbackWriter(query);
+  const reader = makeFeedbackReader(query);
+  const refs = ['1', '2', '3', '4'].map(x => x.repeat(32));
+  for (const ref of refs) await journal.admit(ref);
+  await journal.finish(refs[0], 'FOUND');
+  await journal.finish(refs[0], 'FOUND');
+  await journal.finish(refs[1], 'NO_SIGNAL');
+  await journal.finish(refs[2], 'FAILED');
+  await assert.rejects(journal.finish(refs[0], 'FAILED'), /SEMANTIC_JOURNAL_CONFLICT/);
+  await assert.rejects(journal.admit(refs[3]), /SEMANTIC_JOURNAL_CONFLICT/);
+  const args = { baseline_request_ref: refs[0], failure_class: 'none',
+    operator: { name: 'semantic_pilot_assessment', version: 'v1' }, outcome: 'unknown', notes: 'usefulness: useful' };
+  const ack = await writer(args);
+  assert.equal(ack.status, 'RECORDED');
+  assert.equal((await writer(args)).status, 'UNCHANGED');
+  assert.equal((await reader({feedback_ref: ack.feedback_ref})).feedback.baseline_request_ref, refs[0]);
+  const observed = await query('SELECT request_ref,status,terminal_at IS NOT NULL AS terminal FROM session_feedback.semantic_requests_v1 WHERE request_ref=ANY($1::text[]) ORDER BY request_ref', [refs]);
+  assert.deepEqual(observed.map(row => [row.status,row.terminal]), [['FOUND',true],['NO_SIGNAL',true],['FAILED',true],['ADMITTED',false]]);
+  const eligible = observed.filter(row => ['FOUND','NO_SIGNAL','TRUNCATED'].includes(row.status)).map(row => row.request_ref);
+  const assessed = await query(`SELECT DISTINCT record->'feedback'->>'baseline_request_ref' AS request_ref FROM session_feedback.records_v0 WHERE record->'feedback'->'operator'->>'name'='semantic_pilot_assessment' AND record->'feedback'->>'baseline_request_ref'=ANY($1::text[])`, [eligible]);
+  assert.equal(eligible.length,2);
+  assert.deepEqual(assessed,[{request_ref:refs[0]}]);
+  await assert.rejects(client.query('UPDATE session_feedback.semantic_requests_v1 SET terminal_at=NULL WHERE request_ref=$1', [refs[0]]), { code: '23514' });
 });
