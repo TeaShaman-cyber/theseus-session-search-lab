@@ -525,11 +525,37 @@ def main(argv=None):
     for command in (search, batch):
         command.add_argument("--byte-witness", action="store_true",
                              help="Opt in to request-local byte equality with full fallback")
+    start = sub.add_parser("search-start", help="Capture a private strict continuation snapshot")
+    start.add_argument("--snapshot-dir", required=True)
+    start.add_argument("--candidate-budget", type=int, default=20)
+    start.add_argument("--page-size", type=int, default=5)
+    start.add_argument("--max-occurrences", type=int, default=256)
+    start.add_argument("--max-bytes", type=int, default=16384)
+    page = sub.add_parser("search-page", help="Continue a private strict snapshot without retrieval")
+    page.add_argument("--snapshot-dir", required=True)
+    page.add_argument("--cursor")
+    close = sub.add_parser("search-close", help="Close a private strict snapshot")
+    close.add_argument("--snapshot-dir", required=True)
     args = parser.parse_args(argv)
     try:
         corpus = resolve_corpus_root(args.corpus)
         if args.command == "capture":
             result = capture_status(corpus)
+        elif args.command in ("search-page", "search-close"):
+            from .semantic_pages import continue_search, close_search
+
+            result = (continue_search(corpus, args.snapshot_dir, args.cursor)
+                      if args.command == "search-page" else close_search(corpus, args.snapshot_dir))
+        elif args.command == "search-start":
+            from .semantic_pages import start_search
+
+            require(_env("SESSION_SEARCH_EMBEDDING_MODE") == "local", "SEARCH_LOCAL_MODE_REQUIRED")
+            result = start_search(
+                corpus, _env("SESSION_SEARCH_SEMANTIC_RECEIPT_DIR"), _index_from_env(),
+                _execute_from_env(), sys.stdin.read(8193), args.snapshot_dir,
+                candidate_budget=args.candidate_budget, page_size=args.page_size,
+                max_occurrences=args.max_occurrences, max_bytes=args.max_bytes,
+            )
         else:
             receipt_dir = _env("SESSION_SEARCH_SEMANTIC_RECEIPT_DIR")
             index = _index_from_env()
