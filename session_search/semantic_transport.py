@@ -11,7 +11,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
-from .embedding_service import MAX_BYTES, checked_batch
+from .embedding_service import MAX_BYTES, checked_embedding_request, checked_window_response
+from .user2_windows import WINDOW_RECIPE
 from .local_semantic import RECIPE, vector_blob
 from .strict_json import StrictJsonError, loads_strict
 
@@ -274,7 +275,7 @@ class EmbeddingHTTPClient:
         self._timeout = timeout
 
     def execute(self, payload, *, traceparent=None):
-        _, texts = checked_batch(payload)
+        _, texts = checked_embedding_request(payload)
         traceparent = _traceparent(traceparent)
         raw = _wire_json(payload, "EMBEDDING_BODY", MAX_EMBEDDING_BODY)
         headers = {
@@ -295,4 +296,6 @@ class EmbeddingHTTPClient:
             raise RuntimeError(f"EMBEDDING_HTTP_{exc.code}") from None
         except (URLError, OSError, TimeoutError):
             raise RuntimeError("EMBEDDING_HTTP_TRANSPORT") from None
+        if payload["recipe"] == WINDOW_RECIPE:
+            return checked_window_response(result)
         return _canonical_response(result, len(texts))

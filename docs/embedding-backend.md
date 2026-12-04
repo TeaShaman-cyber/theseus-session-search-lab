@@ -100,3 +100,36 @@ is for loopback tests only. Model concurrency remains one worker until
 qualified. The callable alone is not a deployed Azure endpoint or proof of
 provider credential policy. Existing Grafana OAuth is not an ingest token.
 Cloud invocation and live OTLP readback remain separate acceptance checks.
+
+## MaxSim window transport (#500)
+
+Keep the original authenticated `/v1/embeddings` surface, USER2 model and
+telemetry. The existing head recipe still supports query/document batches.
+An explicit `WINDOW_RECIPE` request with `kind=document` and exactly one
+text returns `recipe`, `token_count` and the complete ordered `windows`
+array (`start`, `end`, `vector`). It does not silently truncate or downgrade
+to the legacy recipe. The server verifies the planned token roster and
+consumes at most the expected windows plus one sentinel. The HTTP client
+checks all intervals and canonical FP32 vectors; the operator independently
+checks the token count with the hash-pinned tokenizer. Current single-document,
+256-window and HTTP byte budgets are implementation bounds, not permanent
+product limits. The whole response is materialized; this is not network
+streaming or a hard RSS guarantee.
+
+`RemoteUser2Encoder` has no model-weight load or local inference. Its tokenizer
+folder contains only the four pinned configuration/tokenizer files; library
+versions are verified. The CLI reuses `SESSION_SEARCH_EMBEDDING_MODE=http`,
+`SESSION_SEARCH_EMBEDDING_URL`, `SESSION_SEARCH_EMBEDDING_TOKEN` and adds
+`SESSION_SEARCH_TOKENIZER_DIR`. The existing local CLI behavior is retained
+for offline reference; explicit HTTP mode never falls back to local compute.
+The real target is the already selected Azure Container Apps environment and
+existing Qdrant Cloud, not a local Qdrant container or VM ingress. Preserve
+the credential-bearing manual Azure Job and existing Grafana integration.
+The Job's synthetic acceptance is not a deployed query HTTP endpoint.
+
+Experiment077 verifies the extended protocol with the real pinned encoder
+on loopback, a separate tokenizer-only client, actual existing Qdrant Cloud,
+and a tiny synthetic accepted corpus. Exact score/rank/window parity,
+source occurrences, zero re-encoding on replay and collection inventory
+restoration are observed. Azure HTTP deployment, Neon generation-bound source
+readback and agent activation remain separate; no private cloud transfer.

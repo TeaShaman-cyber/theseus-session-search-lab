@@ -16,10 +16,8 @@ FILES = {
 WEIGHTS = 'f4fb765b2302192d3ac2315fd3ee0951f23efca4ad4ad19636b637e81d790529'
 
 
-def verify_model(path):
+def verify_tokenizer_files(path):
     path = Path(path).resolve(strict=True)
-    if {p.name for p in path.iterdir()} != set(FILES)|{'model.safetensors'}:
-        raise ValueError('MODEL_FILE_ROSTER')
     for name,expected in FILES.items():
         p = path/name
         if p.is_symlink() or not p.is_file():
@@ -27,6 +25,14 @@ def verify_model(path):
         data = p.read_bytes()
         if hashlib.sha256(data).hexdigest()!=expected:
             raise ValueError('MODEL_CONFIG_MISMATCH')
+    return path
+
+
+def verify_model(path):
+    path = Path(path).resolve(strict=True)
+    if {p.name for p in path.iterdir()} != set(FILES)|{'model.safetensors'}:
+        raise ValueError('MODEL_FILE_ROSTER')
+    verify_tokenizer_files(path)
     p = path/'model.safetensors'
     if p.is_symlink() or not p.is_file():
         raise ValueError('MODEL_FILE_INVALID')

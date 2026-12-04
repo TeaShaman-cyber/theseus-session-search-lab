@@ -2,12 +2,14 @@
 from contextlib import contextmanager
 import time
 import struct
+from itertools import islice
 
 from opentelemetry import trace
 from opentelemetry.context import Context
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
-from .local_semantic import RECIPE, vector_blob
+from .local_semantic import RECIPE, vector_blob, require
+from .user2_windows import WINDOW_RECIPE, body_intervals, plan_stream_document
 
 MAX_BATCH = 8
 MAX_BYTES = 1048576
@@ -40,6 +42,38 @@ def checked_batch(payload):
     if sum(len(t.encode('utf-8')) for t in texts) > MAX_BYTES:
         raise ValueError('BATCH_BYTES')
     return kind, texts
+
+
+def checked_embedding_request(payload):
+    if isinstance(payload, dict) and payload.get('recipe') == WINDOW_RECIPE:
+        kind, texts = checked_batch({**payload, 'recipe': RECIPE})
+        require(kind == 'document' and len(texts) == 1, 'WINDOW_REQUEST_SIZE')
+        return kind, texts
+    return checked_batch(payload)
+
+
+def checked_window_response(result):
+    require(isinstance(result, dict) and set(result) == {'recipe', 'token_count', 'windows'}, 'ENCODER_RESPONSE')
+    require(result['recipe'] == WINDOW_RECIPE, 'RECIPE_MISMATCH')
+    intervals = body_intervals(result['token_count'])
+    rows = result['windows']
+    require(isinstance(rows, list) and len(rows) == len(intervals), 'WINDOW_ROSTER')
+    canonical = []
+    for row, (start, end) in zip(rows, intervals, strict=True):
+        require(isinstance(row, dict) and set(row) == {'start', 'end', 'vector'} and
+                type(row['start']) is int and type(row['end']) is int and
+                (row['start'], row['end']) == (start, end), 'WINDOW_ROSTER')
+        canonical.append({'start': start, 'end': end, 'vector': list(struct.unpack('<384f', vector_blob(row['vector'])))})
+    return {'recipe': WINDOW_RECIPE, 'token_count': result['token_count'], 'windows': canonical}
+
+
+def _encode_window_document(encoder, text):
+    plan = plan_stream_document(encoder.tokenizer, text)
+    recipe, rows = encoder.encode_window_stream(text)
+    require(recipe == WINDOW_RECIPE, 'RECIPE_MISMATCH')
+    # Consume at most the independently planned roster plus one sentinel.
+    return checked_window_response({'recipe': recipe, 'token_count': plan[-1].end,
+                                    'windows': list(islice(rows, len(plan) + 1))})
 
 
 class EmbeddingService:
@@ -83,8 +117,10 @@ class EmbeddingService:
     def execute(self, payload, *, traceparent=None):
         with self.observe('encode', traceparent) as outcome:
             outcome['error'] = 'validation'
-            kind, texts = checked_batch(payload)
+            kind, texts = checked_embedding_request(payload)
             outcome.update(kind=kind, count=len(texts), error='internal')
+            if payload['recipe'] == WINDOW_RECIPE:
+                return _encode_window_document(self.encoder, texts[0])
             vectors = self.encoder.encode(texts, query=kind == 'query')
             if len(vectors) != len(texts):
                 raise ValueError('VECTOR_ROSTER')

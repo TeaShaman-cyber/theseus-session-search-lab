@@ -31,6 +31,19 @@ def _index_from_env():
 
 
 def _encoder_from_env():
+    backend = os.environ.get("SESSION_SEARCH_EMBEDDING_MODE", "local")
+    require(backend in ("http", "local"), "ENCODER_BACKEND_INVALID")
+    if backend == "http":
+        from .remote_user2 import RemoteUser2Encoder, load_tokenizer
+        from .semantic_transport import EmbeddingHTTPClient
+
+        return RemoteUser2Encoder(
+            EmbeddingHTTPClient(
+                _env("SESSION_SEARCH_EMBEDDING_URL"),
+                _env("SESSION_SEARCH_EMBEDDING_TOKEN"),
+            ),
+            load_tokenizer(Path(_env("SESSION_SEARCH_TOKENIZER_DIR")).expanduser()),
+        )
     from .local_user2 import User2Encoder
 
     return User2Encoder(
