@@ -101,12 +101,9 @@ test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', 
   });
   const recipe = 'deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1';
   const windowRecipe = recipe.replace(/:v1$/, ':full-windows:overlap32:v1');
-  const uuid = createHash('sha1').update(Buffer.from('6ba7b8119dad11d180b400c04fd430c8','hex'))
-    .update(windowRecipe + '\0' + hash).digest().subarray(0,16);
-  uuid[6] = (uuid[6] & 15) | 80; uuid[8] = (uuid[8] & 63) | 128;
-  const h = uuid.toString('hex');
-  const id = [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-');
-  const vector = [1,...Array(383).fill(0)];
+  // Independent Python uuid.uuid5 fixture for the synthetic text and recipe.
+  const id = '43c350dd-cccd-59fe-bc0b-aa4f59555f32';
+  const vector = [1,...new Array(383).fill(0)];
   const matrix = Buffer.alloc(1536); matrix.writeFloatLE(1);
   const payload = {recipe:windowRecipe,text_sha:hash,token_count:2,
     matrix_sha:createHash('sha256').update(matrix).digest('hex'),generations:[generation]};

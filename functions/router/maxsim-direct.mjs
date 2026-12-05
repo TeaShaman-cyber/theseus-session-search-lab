@@ -175,6 +175,56 @@ function endpoint(value, path) {
   return url.href;
 }
 
+async function readSelectedMatrices(request, selected, vector, generation, candidates) {
+      // Fetch selected matrices in rank order, capped by the Python window budget.
+      let batch = [];
+      let weight = 0;
+      async function flush() {
+        const rows = await request('/points?consistency=all', { ids: batch, with_vector: true, with_payload: true });
+        check(Array.isArray(rows) && rows.length === batch.length, 'READBACK');
+        const byId = new Map(rows.map(row => [row?.id, row]));
+        check(byId.size === batch.length && batch.every(id => byId.has(id)), 'READBACK');
+        for (const id of batch) {
+          const {row, identity} = selected.get(id);
+          candidates.push(verifyHit(byId.get(id), row, identity, vector, generation));
+        }
+        batch = [];
+        weight = 0;
+      }
+      for (const [id, value] of selected) {
+        const count = value.identity.windows;
+        if (batch.length > 0 && weight + count > MAX_WINDOWS) await flush();
+        batch.push(id);
+        weight += count;
+      }
+      if (batch.length > 0) await flush();
+}
+
+async function rankCandidates(read, request, { embed, embeddingToken, generation, distinct, query, limit }) {
+    const filter = { must: [{ key: 'generations', match: { value: generation } }] };
+    const candidates = [];
+    if (distinct === 0) return candidates;
+      const response = await read(embed, { authorization: 'Bearer ' + embeddingToken }, { recipe: RECIPE, kind: 'query', texts: [query] });
+      check(keysAre(response, ['recipe', 'vectors']) && response.recipe === RECIPE
+        && Array.isArray(response.vectors) && response.vectors.length === 1, 'ENCODER');
+      const vector = fp32(response.vectors[0]);
+      const ranked = await request('/points/query?consistency=all', {
+        query: [vector], filter, limit, params: { exact: true, quantization: { ignore: true } },
+        with_payload: true, with_vector: false,
+      });
+      check(Array.isArray(ranked?.points) && ranked.points.length === Math.min(limit, distinct), 'RANK');
+      const selected = new Map();
+      let previous = Infinity;
+      for (const row of ranked.points) {
+        const e = checkedPoint(row, generation);
+        check(!selected.has(e.id) && Number.isFinite(row.score) && row.score <= previous && row.vector == null, 'RANK');
+        selected.set(e.id, {row, identity: e});
+        previous = row.score;
+      }
+      await readSelectedMatrices(request, selected, vector, generation, candidates);
+    return candidates;
+}
+
 export function makeDirectSearch({ embeddingEndpoint, embeddingToken, collectionUrl, readKey,
   ready, catalog, shardAuthToken, fetchImpl = fetch }) {
   const embed = endpoint(embeddingEndpoint, /^\/v1\/embeddings$/);
@@ -208,49 +258,9 @@ export function makeDirectSearch({ embeddingEndpoint, embeddingToken, collection
       check(reply?.status === 'ok' && Object.hasOwn(reply, 'result'), 'QDRANT');
       return reply.result;
     }
-    const filter = { must: [{ key: 'generations', match: { value: generation } }] };
-    const candidates = [];
-    if (distinct > 0) {
-      const response = await read(embed, { authorization: 'Bearer ' + embeddingToken }, { recipe: RECIPE, kind: 'query', texts: [query] });
-      check(keysAre(response, ['recipe', 'vectors']) && response.recipe === RECIPE
-        && Array.isArray(response.vectors) && response.vectors.length === 1, 'ENCODER');
-      const vector = fp32(response.vectors[0]);
-      const ranked = await request('/points/query?consistency=all', {
-        query: [vector], filter, limit, params: { exact: true, quantization: { ignore: true } },
-        with_payload: true, with_vector: false,
-      });
-      check(Array.isArray(ranked?.points) && ranked.points.length === Math.min(limit, distinct), 'RANK');
-      const selected = new Map();
-      let previous = Infinity;
-      for (const row of ranked.points) {
-        const e = checkedPoint(row, generation);
-        check(!selected.has(e.id) && Number.isFinite(row.score) && row.score <= previous && row.vector == null, 'RANK');
-        selected.set(e.id, {row, identity: e});
-        previous = row.score;
-      }
-      // Fetch selected matrices in rank order, capped by the Python window budget.
-      let batch = [];
-      let weight = 0;
-      async function flush() {
-        const rows = await request('/points?consistency=all', { ids: batch, with_vector: true, with_payload: true });
-        check(Array.isArray(rows) && rows.length === batch.length, 'READBACK');
-        const byId = new Map(rows.map(row => [row?.id, row]));
-        check(byId.size === batch.length && batch.every(id => byId.has(id)), 'READBACK');
-        for (const id of batch) {
-          const {row, identity} = selected.get(id);
-          candidates.push(verifyHit(byId.get(id), row, identity, vector, generation));
-        }
-        batch = [];
-        weight = 0;
-      }
-      for (const [id, value] of selected) {
-        const count = value.identity.windows;
-        if (batch.length > 0 && weight + count > MAX_WINDOWS) await flush();
-        batch.push(id);
-        weight += count;
-      }
-      if (batch.length > 0) await flush();
-    }
+    const candidates = await rankCandidates(read, request, {
+      embed, embeddingToken, generation, distinct, query, limit,
+    });
     const groups = [];
     let occurrenceCount = 0;
     if (candidates.length) {
