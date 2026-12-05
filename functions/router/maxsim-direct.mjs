@@ -29,7 +29,8 @@ function stableJson(value, depth = 0) {
       || Number.isSafeInteger(value)) return JSON.stringify(value);
   if (Array.isArray(value)) return '[' + value.map(v => stableJson(v, depth + 1)).join(',') + ']';
   check(object(value), 'BINDING_JSON');
-  const keys = Object.keys(value).sort();
+  // Python canonical JSON uses code-point ordering, never locale collation.
+  const keys = Object.keys(value).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   check(keys.every(key => /^[\x20-\x7e]*$/.test(key)), 'BINDING_JSON');
   return '{' + keys.map(key => JSON.stringify(key) + ':' + stableJson(value[key], depth + 1)).join(',') + '}';
 }
@@ -41,6 +42,8 @@ export function bindingDigest(value) {
 }
 
 function pointId(key) {
+  // RFC UUIDv5 compatibility with the Python index writer only. SHA-1
+  // is not used for trust: the binding, text and matrix digests are SHA-256.
   const bytes = createHash('sha1').update(Buffer.from('6ba7b8119dad11d180b400c04fd430c8', 'hex'))
     .update(WINDOW_RECIPE + '\0' + key).digest().subarray(0, 16);
   bytes[6] = (bytes[6] & 15) | 80;
@@ -50,7 +53,7 @@ function pointId(key) {
 }
 
 function windows(length) {
-  check(Number.isSafeInteger(length) && length >= 0, 'WINDOWS');
+  check(Number.isSafeInteger(length) && length > 0, 'WINDOWS');
   const count = 1 + Math.ceil(Math.max(0, length - 505) / 473);
   check(count <= MAX_WINDOWS, 'WINDOWS');
   return count;
