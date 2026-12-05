@@ -6,7 +6,7 @@ No corpus, index, deployment, plugin, or production state is mutated.
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from contextlib import closing
 import argparse
 import hashlib
@@ -297,14 +297,14 @@ def run(corpus: Path, panel_path: Path, manifest_path: Path, tokenizer: Path,
             raise ValueError("TARGET_NOT_IN_ROSTER")
         arms = {}
         for name, operator in (("bm25_or", "OR"), ("bm25_and", "AND")):
-            order, elapsed = _timed(lambda op=operator: bm25_order(roster, query, op))
+            order, elapsed = _timed(lambda op=operator, q=query: bm25_order(roster, q, op))
             arms[name] = _arm(order, target, sizes, elapsed)
         for name, recall in (("lexical_strict", False), ("lexical_recall", True)):
-            order, elapsed = _timed(lambda r=recall: _lexical_order(corpus, query, recall=r))
+            order, elapsed = _timed(lambda r=recall, q=query: _lexical_order(corpus, q, recall=r))
             arms[name] = _arm(order, target, sizes, elapsed)
-        vector, encode_ms = _timed(lambda: encoder.encode([query], query=True)[0])
+        vector, encode_ms = _timed(lambda q=query: encoder.encode([q], query=True)[0])
         semantic, search_ms = _timed(
-            lambda: index.search(vector, expected, manifest["generation"], limit=DEPTH)
+            lambda v=vector: index.search(v, expected, manifest["generation"], limit=DEPTH)
         )
         order = [row["text_sha"] for row in semantic["candidates"]]
         arms["semantic_maxsim"] = _arm(
