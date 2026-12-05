@@ -37,3 +37,26 @@ test('bound runtime rejects missing catalog and invalid roster pin', () => {
     async () => [], catalog), /SEMANTIC_CANDIDATE_CONFIG/);
   assert.equal(typeof semanticRuntimeFromEnv(bound, async () => [], catalog).semanticSearch, 'function');
 });
+
+test('direct runtime needs both independently scoped services and pins, no legacy endpoint', () => {
+  const sha='a'.repeat(64);
+  const direct={
+    SESSION_SEARCH_SEMANTIC_ENABLED:'true', SESSION_SEARCH_SEMANTIC_BACKEND:'direct',
+    SESSION_SEARCH_SEMANTIC_EMBEDDING_ENDPOINT:'https://embed.test/v1/embeddings',
+    SESSION_SEARCH_SEMANTIC_EMBEDDING_TOKEN:'t'.repeat(32),
+    SESSION_SEARCH_SEMANTIC_QDRANT_COLLECTION_URL:'https://qdrant.test/collections/demo',
+    SESSION_SEARCH_SEMANTIC_QDRANT_READ_KEY:'synthetic-reader',
+    SESSION_SEARCH_SEMANTIC_BINDING_SHA256:sha,
+    SESSION_SEARCH_SEMANTIC_ROSTER_SHA256:sha,
+  };
+  const catalog=[{shard_id:'s',state:'READY',generation_id:sha,provider:'chatgpt'}];
+  const result=semanticRuntimeFromEnv(direct,async()=>[],catalog);
+  assert.equal(typeof result.semanticSearch,'function');
+  assert.equal(typeof result.semanticJournal.admit,'function');
+  for(const name of Object.keys(direct).filter(k=>k!=='SESSION_SEARCH_SEMANTIC_ENABLED'&&k!=='SESSION_SEARCH_SEMANTIC_BACKEND')){
+    const incomplete={...direct};
+    delete incomplete[name];
+    assert.throws(()=>semanticRuntimeFromEnv(incomplete,async()=>[],catalog));
+  }
+  assert.throws(()=>semanticRuntimeFromEnv({...direct,SESSION_SEARCH_SEMANTIC_ENDPOINT:env.SESSION_SEARCH_SEMANTIC_ENDPOINT},async()=>[],catalog),/SEMANTIC_RUNTIME_CONFIG/);
+});
