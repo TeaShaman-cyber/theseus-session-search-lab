@@ -49,7 +49,7 @@ class NeonTextSource:
                 and result.get("truncated") is (len(groups) < len(keys)), "SOURCE_TRUNCATED")
         found = {}
         total = 0
-        for key, group in zip(keys, groups):
+        for key, group in zip(keys[:len(groups)], groups, strict=True):
             require(isinstance(group, dict) and group.get("text_sha") == key
                     and isinstance(group.get("text"), str), "SOURCE_GROUP")
             text = group["text"]

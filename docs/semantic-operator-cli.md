@@ -780,6 +780,15 @@ Its source credential must be enrolled in the worker's existing private
 secret facility; the Qdrant writer key cannot authorize Neon. Do not recover
 write-only environment values from running functions, add secrets to command
 arguments, or expose them through a public endpoint. The old shared reader
-credential remains unchanged. Keep one writer for the same collection
+credential remains unchanged. For an independently enrolled worker, the
+optional shard environment variable `SESSION_SEARCH_INDEX_LOOKUP_TOKEN`
+authorizes only the existing POST /text-lookup route, not /search or
+/session-read. It must differ from the shared shard token and have 32–512
+non-whitespace printable ASCII characters. Use a randomly generated secret.
+Enroll it only in the intended source shards and the private Azure Job
+secret facility; do not publish or log it. Leaving the variable unset
+retains the existing authorization behavior. The worker credential grants
+read access to originals by expected hash; enabling it is an explicit
+credential enrollment, not an automatic consequence of deploying this code. Keep one writer for the same collection
 generation and preserve the accepted source/checkpoint validation before
 moving the active writer. No READY assertion is made by this source adapter.
