@@ -521,21 +521,39 @@ The existing USER2 WSGI worker can serve the same authenticated
 `/v1/semantic-search` route alongside embeddings, without another model
 instance, process, database or source corpus. Supply the exact encoded
 manifest, READY receipt and BOUND source roster as one private JSON document.
-Prefer `SESSION_SEARCH_MAXSIM_BINDING_FILE` pointing to an operator-provided,
+For a file-backed deployment, use `SESSION_SEARCH_MAXSIM_BINDING_FILE` pointing to an operator-provided,
 read-only regular file, bounded to 1 MiB. This is a startup snapshot, not
 a hot-reload mechanism. A provider mount may be a symlink to a regular file;
 non-regular, missing, malformed, oversized and conflicting configurations
 fail closed. The legacy `SESSION_SEARCH_MAXSIM_BINDING_JSON` inline mode
 is retained, bounded to 120 KiB (below the Linux 128 KiB single environment
-string limit on 4 KiB pages). Configure exactly one source or neither
-to disable semantic serving. Provider-specific transport limits still
+string limit on 4 KiB pages). Configure at most one source or none
+to disable semantic serving.
+
+The Qdrant-backed option uses `SESSION_SEARCH_MAXSIM_BINDING_SHA256`,
+the SHA-256 of canonical UTF-8 JSON (sorted keys, compact separators,
+no ASCII escaping, no NaN). The operator publishes the already qualified
+private manifest/READY/roster object under collection metadata key
+`theseus_binding_<sha256>` on the existing dedicated collection. The
+worker reads that exact key at startup using its existing read-only
+collection transport, verifies the complete canonical digest, and runs
+the same manifest/READY/roster validation as file mode. It never follows
+a mutable latest pointer. The canonical object is bounded to 1 MiB;
+the existing transport's entire JSON response limit remains 4,000,000
+bytes. Keep only the bounded rollback/active generation set after
+independent promotion acceptance; do not prune a binding still in use.
+Publishing metadata is an operator write, not a worker permission.
+No automatic generation promotion or hot reload is implied.
+Synthetic metadata round trips of 62 KiB through 1 MiB succeeded on
+the existing Qdrant collection on 2026-12-05; actual private binding
+and worker acceptance remain separate checks. Provider-specific transport limits still
 require separate qualification; a parser limit is not a storage guarantee.
 Do not place binding data in a public image or repository. Keep changing
 generation files separate from stable access credentials.
 Deploy and roll back the image and its binding-source configuration as one
 revision pair. Do not send traffic to a pre-file-support image with only a
 file binding: its generic embedding health probe does not establish semantic
-route availability. Do not set both sources as a compatibility bridge.
+route availability. Do not set multiple sources as a compatibility bridge.
 Before promoting a file-backed revision, check its actual authenticated
 semantic route, then enable the router; before rolling back, disable the
 router's semantic mode and restore a qualified image/configuration pair.
