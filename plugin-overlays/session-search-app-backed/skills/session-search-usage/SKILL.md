@@ -45,10 +45,15 @@ The normal result shape is grouped by exact text. One body occupies one result s
 When the current tool contract exposes `search_mode`, use its explicit retrieval policy rather than trying to simulate recall by rewriting the query:
 - `strict` is the default and preserves the bounded lexical AND-style behavior;
 - `recall` broadens lexical candidate retrieval and remains candidate evidence rather than semantic authority;
-- `auto` is bounded policy: run strict first and escalate only after a clean strict `NO_SIGNAL`; it must not hide or retry a `PARTIAL` result;
+- `auto` is bounded lexical policy: run strict first and escalate only after a clean strict `NO_SIGNAL`; it must not hide or retry a `PARTIAL` result;
+- `semantic` is an opt-in first agent-facing pilot and must be used only when fresh host discovery actually exposes it. The current pilot accepts query text up to 512 JS code units and limit 1–20, and does **not** accept provider, scopes, session, or time filters. Do not silently discard requested filters to force semantic mode; use a compatible lexical mode or report the mismatch;
 - a clean strict+recall miss remains `NO_SIGNAL` / `UNKNOWN_WITHIN_CURRENT_SURFACE`, not proof that history is absent.
 
 For `auto`, inspect the returned `retrieval` receipt. At minimum preserve `requested_mode`, `effective_mode`, `strict_group_count`, `candidate_count`, `candidate_group_count`, and `returned_group_count`. A claim that auto recall helped is justified only when the receipt shows `requested_mode=auto`, `strict_group_count=0`, and `effective_mode=recall`.
+
+For the semantic pilot, preserve the semantic receipt rather than projecting lexical shard semantics onto it. Current accepted fields include `request_ref`, `feedback_required`, `coverage=PARTIAL_PROJECTION`, `indexed_distinct`, `source_shards`, `currentness`, `verification_level`, `evidence_status`, `candidate_count`, and `output_truncated`. `PARTIAL_PROJECTION` describes the qualified semantic index only; it is not proof that all accepted historical messages or all live lexical shards are represented. Do not expect `queried_shards` / `unavailable_shards` on the direct semantic receipt; use `source_shards` and the explicit projection coverage instead.
+
+After every successful semantic request that returns a `request_ref` — including `FOUND`, `NO_SIGNAL`, `PARTIAL`, or an unhelpful result — submit one truthful `session_feedback` assessment. Do not repeat the search merely to obtain a rating and do not invent a comparison. For this pilot use `operator={name: semantic_pilot_assessment, version: v1}`, `outcome=unknown`, no `result_request_ref`, a categorical `failure_class` from `none`, `low_relevance`, `incomplete_coverage`, `no_signal`, `latency`, `other`, or `unknown`, and notes exactly `usefulness: useful`, `usefulness: unhelpful`, or `usefulness: unknown`. Read the returned `feedback_ref` back through `session_feedback_get`. If feedback writing or readback fails, preserve the search result as a valid read-only retrieval but report `SEMANTIC_FEEDBACK_INCOMPLETE`; feedback failure is not search failure.
 
 Start with the smallest useful query:
 - `query` is required;
@@ -83,10 +88,12 @@ If session_coverage is absent from fresh Arcade/host discovery, do not invent or
 
 Do not silently translate `PARTIAL` into `NO_SIGNAL`.
 
-Interpret terminal states as:
+For lexical modes, interpret terminal states as:
 - `FOUND`: all selected READY shards responded and at least one exact-text result group exists;
 - `NO_SIGNAL`: all selected READY shards responded and no result group exists;
 - `PARTIAL`: at least one relevant shard failed, was non-READY, or returned a stale generation.
+
+For `semantic`, preserve the returned terminal status together with its projection receipt. A semantic `FOUND` proves only that the qualified semantic projection produced candidates; it does not imply lexical-catalog completeness.
 
 When `PARTIAL`, report the healthy evidence and the unavailable shard(s). Do not claim that missing shards contained no relevant history.
 
@@ -207,11 +214,12 @@ After updating the existing App-backed plugin:
 4. use Arcade_UseTool to run a bounded session_coverage probe appropriate to the provider's independently verified source evidence: provider-reporting watermark or bounded provider export snapshot; require status=OBSERVED, a valid window_fit, the matching verified currentness state, bounded source metadata, and no transcript content in the receipt;
 5. run a paired later/open session_coverage probe and require the matching stale state: STALE_AFTER_PROVIDER_REPORTED_WATERMARK or STALE_AFTER_BOUNDED_PROVIDER_EXPORT_SNAPSHOT; do not reinterpret either evidence family as SOURCE_COMPLETE;
 6. use Arcade_UseTool to run a bounded safe session_search strict control probe;
-7. confirm the current search schema exposes search_mode = strict|recall|auto with default strict;
-8. run a bounded search_mode=auto probe that is known to strict-miss and require a retrieval receipt showing bounded strict-to-recall escalation;
-9. require a contract-valid terminal search status and explicit queried_shards / unavailable_shards;
-10. require unavailable_shards=[] before calling the serving path healthy;
-11. if the search result is PARTIAL, classify the host path as executable but serving as DEGRADED and do not escalate it through auto;
-12. compare observed provenance with the current live shard catalog/deployment evidence instead of historical #64 shard names.
+7. when the semantic pilot is production-enabled, confirm fresh discovery exposes `search_mode = strict|recall|auto|semantic` with lexical default `strict`; if discovery lacks `semantic`, classify `SEMANTIC_APP_REPROBE_REQUIRED` and do not infer availability from Git or router state;
+8. run a bounded `search_mode=auto` probe that is known to strict-miss and require a retrieval receipt showing bounded strict-to-recall escalation;
+9. require lexical probes to return a contract-valid terminal status with explicit queried_shards / unavailable_shards and require unavailable_shards=[] before calling the lexical serving path healthy;
+10. run one bounded `search_mode=semantic` pilot request without unsupported provider/scope/session/time filters; require a real `request_ref`, `feedback_required=true`, explicit `coverage=PARTIAL_PROJECTION`, finite `indexed_distinct`, non-empty `source_shards`, and a contract-valid terminal status;
+11. submit the mandatory `semantic_pilot_assessment/v1` feedback for that exact request_ref and read the returned feedback_ref back through `session_feedback_get`; require exact baseline request-ref correlation and preserve honest usefulness/failure classification;
+12. if semantic feedback fails, report `SEMANTIC_FEEDBACK_INCOMPLETE` without rewriting the successful search as failed; if lexical search is PARTIAL, classify the host path as executable but serving as DEGRADED and do not escalate it through auto;
+13. compare observed lexical provenance and semantic source_shards with the current deployment/projection evidence instead of historical #64 shard names.
 
 Do not infer host success from Arcade control-plane state alone. Do not infer corpus absence merely because a provider/shard family is not present in the current live catalog.
