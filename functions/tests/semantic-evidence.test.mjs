@@ -213,3 +213,14 @@ test('router revokes a pending first page at terminal dispatch without starting 
   assert.equal(result.result.isError, false);
   assert.equal(calls.length, 1);
 });
+
+test('failed source read closes the request reader without retrying another candidate', async () => {
+  for (const invalid of [{ ...complete, status: 'BLOCKED' },
+    { ...complete, messages: [{ ...complete.messages[0], ordinal: ordinal + 1 }] }]) {
+    let calls = 0;
+    const read = makeSemanticEvidenceReader(async () => { calls++; return invalid; });
+    await assert.rejects(read(locator), /SEMANTIC_SOURCE_(UNAVAILABLE|IDENTITY)/);
+    await assert.rejects(read(locator), /SEMANTIC_SOURCE_CLOSED/);
+    assert.equal(calls, 1);
+  }
+});

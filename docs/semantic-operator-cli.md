@@ -567,8 +567,9 @@ never substitutes a current or different message for the indexed occurrence.
 Each admitted semantic request receives a fresh reader with a shared page-count
 and UTF-8 text-byte budget across all source reads, including skipped text.
 Only one read can be in flight per request; concurrent calls fail closed.
-The byte budget is checked on received text (not a wire-byte limit); an
-oversize page is rejected and exhausts the remaining budget. The default
+The byte budget is checked on identity-valid page text, not wire bytes.
+Any read failure closes the reader for the remainder of the request,
+including timeout, identity mismatch and budget exhaustion. The default
 limits are provisional. A settled or aborted callback cannot start another page;
 in-flight browse still has its existing per-attempt deadline (not proof of
 server-side cancellation). No new SQL role, direct table access, copied

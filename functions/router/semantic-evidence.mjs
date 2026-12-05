@@ -69,6 +69,7 @@ export function makeSemanticEvidenceReader(browse, limits) {
   let pages = 0;
   let bytes = 0;
   let busy = false;
+  let closed = false;
 
   async function read(locator, { signal, requestContext }) {
     checkLocator(locator);
@@ -117,10 +118,14 @@ export function makeSemanticEvidenceReader(browse, limits) {
 
   return async (locator, options = {}) => {
     requireSource(!options.signal?.aborted, 'ABORTED');
+    requireSource(!closed, 'CLOSED');
     requireSource(!busy, 'BUSY');
     busy = true;
     try {
       return await read(locator, options);
+    } catch (error) {
+      closed = true;
+      throw error;
     } finally {
       busy = false;
     }
