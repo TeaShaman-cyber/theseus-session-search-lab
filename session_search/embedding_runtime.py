@@ -4,6 +4,7 @@ import atexit
 import os
 from pathlib import Path
 import re
+import stat
 
 from .embedding_http import EmbeddingApplication, _response
 from .embedding_service import EmbeddingService
@@ -16,15 +17,44 @@ from .strict_json import loads_strict
 from .local_user2 import User2Encoder
 
 
-def _semantic_application(env, service, telemetry):
+# Inline configuration must fit Linux's single execve environment-string bound
+# (128 KiB on 4 KiB pages, including the variable name and terminator).
+MAX_INLINE_BINDING_BYTES = 120 * 1024
+MAX_FILE_BINDING_BYTES = 1024 * 1024
+
+
+def _load_semantic_binding(env):
     raw = env.get("SESSION_SEARCH_MAXSIM_BINDING_JSON")
-    if raw is None:
+    path = env.get("SESSION_SEARCH_MAXSIM_BINDING_FILE")
+    require(raw is None or path is None, "MAXSIM_BINDING_CONFIG")
+    if raw is None and path is None:
         return None
-    require(isinstance(raw, str) and len(raw.encode("utf-8")) <= 1048576,
-            "MAXSIM_BINDING_CONFIG")
-    binding = loads_strict(raw)
+    try:
+        if path is not None:
+            require(isinstance(path, str) and bool(path), "MAXSIM_BINDING_CONFIG")
+            # Permit provider-mounted symlinks to regular files, never a FIFO.
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            with os.fdopen(fd, "rb") as stream:
+                require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode),
+                        "MAXSIM_BINDING_CONFIG")
+                data = stream.read(MAX_FILE_BINDING_BYTES + 1)
+            require(len(data) <= MAX_FILE_BINDING_BYTES, "MAXSIM_BINDING_CONFIG")
+            raw = data.decode("utf-8")
+        else:
+            require(isinstance(raw, str) and len(raw.encode("utf-8")) <= MAX_INLINE_BINDING_BYTES,
+                    "MAXSIM_BINDING_CONFIG")
+        binding = loads_strict(raw)
+    except (OSError, ValueError, RecursionError):
+        raise ValueError("MAXSIM_BINDING_CONFIG") from None
     require(isinstance(binding, dict) and set(binding) == {"manifest", "ready", "roster"},
             "MAXSIM_BINDING_CONFIG")
+    return binding
+
+
+def _semantic_application(env, service, telemetry):
+    binding = _load_semantic_binding(env)
+    if binding is None:
+        return None
     token = env.get("SESSION_SEARCH_MAXSIM_TOKEN")
     key = env.get("SESSION_SEARCH_MAXSIM_READ_KEY")
     require(isinstance(key, str) and bool(key), "MAXSIM_READ_KEY_REQUIRED")
