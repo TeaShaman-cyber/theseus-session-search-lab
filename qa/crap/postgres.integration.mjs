@@ -82,8 +82,7 @@ test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', 
   const located = await lookup.json();
   assert.equal(located.generation_binding,'router_pinned_v1');
   assert.equal(located.counts[hash],2);
-  assert.equal(located.locators.length,1);
-  assert.equal(located.locators[0].message_id,'m1');
+  assert.deepEqual(located.groups,[]);
   assert.equal(located.truncated,true);
   const first = await browse({ generation_id: generation, session_id: 'synthetic-session', limit: 1, max_chars: 6 });
   assert.equal(first.status, 200);
@@ -123,7 +122,7 @@ test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', 
     },
   });
   const result = await semantic({query:'synthetic',limit:1},{
-    requestRef:'a'.repeat(32),signal:AbortSignal.timeout(10000),readEvidence:makeSemanticEvidenceReader(evidenceBrowser),
+    requestRef:'a'.repeat(32),signal:AbortSignal.timeout(10000),readEvidence:async()=>assert.fail('direct search must not invoke browse'),
   });
   assert.equal(result.status,'FOUND');
   assert.equal(result.coverage,'PARTIAL_PROJECTION');
@@ -138,6 +137,7 @@ test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', 
   assert.equal(evidence.text, 'copper compass');
   assert.equal(evidence.occurrence.generation_id, generation);
   assert.equal(evidence.occurrence.message_id, locator.message_id);
+  assert.deepEqual(result.groups[0].occurrences[0], evidence.occurrence);
   await assert.rejects(readEvidence({ ...locator, text_sha: 'b'.repeat(64) }), /SEMANTIC_SOURCE_DIGEST/);
   await assert.rejects(readEvidence(locator), /SEMANTIC_SOURCE_CLOSED/);
   await assert.rejects(makeSemanticEvidenceReader(evidenceBrowser)({ ...locator, generation_id: 'c'.repeat(64) }), /SEMANTIC_SOURCE_UNAVAILABLE/);

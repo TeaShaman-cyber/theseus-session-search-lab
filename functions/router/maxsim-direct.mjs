@@ -1,7 +1,7 @@
 // Serving-only adapter: the Python operator owns generation qualification.
 // No new model runtime or index writer. All network calls share the router deadline.
 import { createHash } from 'node:crypto';
-import { boundedResponse, materializeGroup } from './semantic-transport.mjs';
+import { boundedResponse } from './semantic-transport.mjs';
 
 const RECIPE = 'deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1';
 const WINDOW_RECIPE = RECIPE.replace(/:v1$/, ':full-windows:overlap32:v1');
@@ -71,51 +71,67 @@ function checkedPoint(row, generation) {
     windows: windows(p.token_count) };
 }
 
+const OCCURRENCE_KEYS = ['shard_id', 'generation_id', 'session_id', 'message_id', 'ordinal',
+  'provider', 'session_title', 'session_coverage', 'role', 'search_class', 'create_time'];
+const boundedString = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
+
+function verifyOccurrence(value, shard, seen) {
+  check(keysAre(value, OCCURRENCE_KEYS) && value.shard_id === shard.shard_id
+    && value.generation_id === shard.generation_id && value.provider === shard.provider
+    && boundedString(value.session_id, 512) && boundedString(value.message_id, 512)
+    && Number.isInteger(value.ordinal) && value.ordinal >= 0 && value.ordinal <= 2147483647
+    && boundedString(value.provider, 128) && boundedString(value.session_coverage, 128)
+    && (value.session_title === null || typeof value.session_title === 'string')
+    && boundedString(value.role, 128) && ['dialogue', 'evidence'].includes(value.search_class)
+    && (value.create_time === null || Number.isFinite(value.create_time)), 'SOURCE');
+  const identity = JSON.stringify([value.shard_id, value.session_id, value.message_id]);
+  check(!seen.has(identity), 'SOURCE');
+  seen.add(identity);
+}
+
+function mergeSourceReply(results, hashes, shard, body, seen) {
+  check(body?.status === 'OK' && body.generation_binding === 'router_pinned_v1'
+    && body.shard_id === shard.shard_id && body.provider === shard.provider
+    && body.generation_id === shard.generation_id && keysAre(body.counts, hashes)
+    && Array.isArray(body.groups) && body.groups.length <= hashes.length, 'SOURCE');
+  const nonempty = [];
+  for (const key of hashes) {
+    const count = body.counts[key];
+    check(Number.isSafeInteger(count) && count >= 0, 'SOURCE');
+    results.get(key).count += count;
+    check(Number.isSafeInteger(results.get(key).count), 'SOURCE');
+    if (count > 0) nonempty.push(key);
+  }
+  check(body.groups.length <= nonempty.length
+    && body.truncated === (body.groups.length < nonempty.length)
+    && Buffer.byteLength(JSON.stringify(body.groups), 'utf8') <= 262144, 'SOURCE');
+  let returned = 0;
+  for (const [i, group] of body.groups.entries()) {
+    const key = nonempty[i];
+    check(keysAre(group, ['text_sha', 'text', 'occurrences']) && group.text_sha === key
+      && typeof group.text === 'string' && createHash('sha256').update(group.text, 'utf8').digest('hex') === key
+      && Array.isArray(group.occurrences) && group.occurrences.length === body.counts[key], 'SOURCE');
+    returned += group.occurrences.length;
+    check(returned <= 256, 'SOURCE');
+    const result = results.get(key);
+    check(result.text === null || result.text === group.text, 'SOURCE');
+    result.text = group.text;
+    for (const value of group.occurrences) {
+      verifyOccurrence(value, shard, seen);
+      result.occurrences.push(value);
+    }
+  }
+}
+
 async function resolveSources(read, shards, hashes, token) {
-  const results = new Map(hashes.map(key => [key, { count: 0, locators: [] }]));
+  const results = new Map(hashes.map(key => [key, { count: 0, text: null, occurrences: [] }]));
   const replies = await Promise.all(shards.map(async shard => ({
     shard,
     body: await read(shard.lookupUrl, { authorization: 'Bearer ' + token },
       { generation_id: shard.generation_id, text_hashes: hashes, limit: 256 }),
   })));
   const seen = new Set();
-  for (const {shard, body} of replies) {
-    check(body?.status === 'OK' && body.generation_binding === 'router_pinned_v1'
-      && body.shard_id === shard.shard_id && body.provider === shard.provider
-      && body.generation_id === shard.generation_id && keysAre(body.counts, hashes)
-      && Array.isArray(body.locators) && body.locators.length <= 256, 'SOURCE');
-    let total = 0;
-    const returned = new Map();
-    for (const key of hashes) {
-      const count = body.counts[key];
-      check(Number.isSafeInteger(count) && count >= 0, 'SOURCE');
-      results.get(key).count += count;
-      check(Number.isSafeInteger(results.get(key).count), 'SOURCE');
-      total += count;
-    }
-    check(Number.isSafeInteger(total) && body.locators.length === Math.min(total, 256)
-      && body.truncated === (total > 256), 'SOURCE');
-    for (const locator of body.locators) {
-      check(keysAre(locator, ['text_sha', 'shard_id', 'generation_id', 'session_id', 'message_id', 'ordinal'])
-        && results.has(locator.text_sha) && locator.shard_id === shard.shard_id
-        && locator.generation_id === shard.generation_id
-        && typeof locator.session_id === 'string' && locator.session_id.length > 0 && locator.session_id.length <= 512
-        && typeof locator.message_id === 'string' && locator.message_id.length > 0 && locator.message_id.length <= 512
-        && Number.isInteger(locator.ordinal) && locator.ordinal >= 0 && locator.ordinal <= 2147483647, 'SOURCE');
-      const identity = JSON.stringify([locator.shard_id, locator.session_id, locator.message_id]);
-      check(!seen.has(identity), 'SOURCE');
-      seen.add(identity);
-      returned.set(locator.text_sha, (returned.get(locator.text_sha) ?? 0) + 1);
-      results.get(locator.text_sha).locators.push(locator);
-    }
-    // A limited response may omit a suffix, never a higher-ranked match.
-    let remaining = 256;
-    for (const key of hashes) {
-      const count = Math.min(remaining, body.counts[key]);
-      check((returned.get(key) ?? 0) === count, 'SOURCE');
-      remaining -= count;
-    }
-  }
+  for (const {shard, body} of replies) mergeSourceReply(results, hashes, shard, body, seen);
   for (const result of results.values()) check(result.count > 0, 'SOURCE_MISSING');
   return results;
 }
@@ -176,54 +192,55 @@ function endpoint(value, path) {
 }
 
 async function readSelectedMatrices(request, selected, vector, generation, candidates) {
-      // Fetch selected matrices in rank order, capped by the Python window budget.
-      let batch = [];
-      let weight = 0;
-      async function flush() {
-        const rows = await request('/points?consistency=all', { ids: batch, with_vector: true, with_payload: true });
-        check(Array.isArray(rows) && rows.length === batch.length, 'READBACK');
-        const byId = new Map(rows.map(row => [row?.id, row]));
-        check(byId.size === batch.length && batch.every(id => byId.has(id)), 'READBACK');
-        for (const id of batch) {
-          const {row, identity} = selected.get(id);
-          candidates.push(verifyHit(byId.get(id), row, identity, vector, generation));
-        }
-        batch = [];
-        weight = 0;
-      }
-      for (const [id, value] of selected) {
-        const count = value.identity.windows;
-        if (batch.length > 0 && weight + count > MAX_WINDOWS) await flush();
-        batch.push(id);
-        weight += count;
-      }
-      if (batch.length > 0) await flush();
+  // Fetch selected matrices in rank order, capped by the Python window budget.
+  let batch = [];
+  let weight = 0;
+  async function flush() {
+    const rows = await request('/points?consistency=all', { ids: batch, with_vector: true, with_payload: true });
+    check(Array.isArray(rows) && rows.length === batch.length, 'READBACK');
+    const byId = new Map(rows.map(row => [row?.id, row]));
+    check(byId.size === batch.length && batch.every(id => byId.has(id)), 'READBACK');
+    for (const id of batch) {
+      const {row, identity} = selected.get(id);
+      candidates.push(verifyHit(byId.get(id), row, identity, vector, generation));
+    }
+    batch = [];
+    weight = 0;
+  }
+  for (const [id, value] of selected) {
+    const count = value.identity.windows;
+    if (batch.length > 0 && weight + count > MAX_WINDOWS) await flush();
+    batch.push(id);
+    weight += count;
+  }
+  if (batch.length > 0) await flush();
 }
 
 async function rankCandidates(read, request, { embed, embeddingToken, generation, distinct, query, limit }) {
-    const filter = { must: [{ key: 'generations', match: { value: generation } }] };
-    const candidates = [];
-    if (distinct === 0) return candidates;
-      const response = await read(embed, { authorization: 'Bearer ' + embeddingToken }, { recipe: RECIPE, kind: 'query', texts: [query] });
-      check(keysAre(response, ['recipe', 'vectors']) && response.recipe === RECIPE
-        && Array.isArray(response.vectors) && response.vectors.length === 1, 'ENCODER');
-      const vector = fp32(response.vectors[0]);
-      const ranked = await request('/points/query?consistency=all', {
-        query: [vector], filter, limit, params: { exact: true, quantization: { ignore: true } },
-        with_payload: true, with_vector: false,
-      });
-      check(Array.isArray(ranked?.points) && ranked.points.length === Math.min(limit, distinct), 'RANK');
-      const selected = new Map();
-      let previous = Infinity;
-      for (const row of ranked.points) {
-        const e = checkedPoint(row, generation);
-        check(!selected.has(e.id) && Number.isFinite(row.score) && row.score <= previous && row.vector == null, 'RANK');
-        selected.set(e.id, {row, identity: e});
-        previous = row.score;
-      }
-      await readSelectedMatrices(request, selected, vector, generation, candidates);
-    return candidates;
+  const filter = { must: [{ key: 'generations', match: { value: generation } }] };
+  const candidates = [];
+  if (distinct === 0) return candidates;
+  const response = await read(embed, { authorization: 'Bearer ' + embeddingToken }, { recipe: RECIPE, kind: 'query', texts: [query] });
+  check(keysAre(response, ['recipe', 'vectors']) && response.recipe === RECIPE
+    && Array.isArray(response.vectors) && response.vectors.length === 1, 'ENCODER');
+  const vector = fp32(response.vectors[0]);
+  const ranked = await request('/points/query?consistency=all', {
+    query: [vector], filter, limit, params: { exact: true, quantization: { ignore: true } },
+    with_payload: true, with_vector: false,
+  });
+  check(Array.isArray(ranked?.points) && ranked.points.length === Math.min(limit, distinct), 'RANK');
+  const selected = new Map();
+  let previous = Infinity;
+  for (const row of ranked.points) {
+    const e = checkedPoint(row, generation);
+    check(!selected.has(e.id) && Number.isFinite(row.score) && row.score <= previous && row.vector == null, 'RANK');
+    selected.set(e.id, {row, identity: e});
+    previous = row.score;
+  }
+  await readSelectedMatrices(request, selected, vector, generation, candidates);
+  return candidates;
 }
+
 
 export function makeDirectSearch({ embeddingEndpoint, embeddingToken, collectionUrl, readKey,
   ready, catalog, shardAuthToken, fetchImpl = fetch }) {
@@ -235,11 +252,10 @@ export function makeDirectSearch({ embeddingEndpoint, embeddingToken, collection
   const shards = qualifiedShards(ready, catalog);
   const {generation, distinct, coverage} = ready;
 
-  return async ({ query, limit }, { requestRef, signal, readEvidence }) => {
+  return async ({ query, limit }, { requestRef, signal }) => {
     check(typeof query === 'string' && query.trim() && query.length <= 8192
       && Number.isSafeInteger(limit) && limit >= 1 && limit <= 50
-      && typeof requestRef === 'string' && /^[0-9a-f]{32}$/.test(requestRef) && signal
-      && typeof readEvidence === 'function', 'REQUEST');
+      && typeof requestRef === 'string' && /^[0-9a-f]{32}$/.test(requestRef) && signal, 'REQUEST');
     async function read(url, headers, body) {
       check(!signal.aborted, 'ABORTED');
       try {
@@ -268,8 +284,9 @@ export function makeDirectSearch({ embeddingEndpoint, embeddingToken, collection
       for (const candidate of candidates) {
         const source = sources.get(candidate.text_sha);
         occurrenceCount += source.count;
-        if (occurrenceCount > 256 || source.locators.length !== source.count) break;
-        const group = await materializeGroup({...candidate, locators: source.locators}, readEvidence);
+        if (occurrenceCount > 256 || source.occurrences.length !== source.count) break;
+        const group = { text: source.text, representative: { ...source.occurrences[0], score: candidate.score },
+          occurrences: source.occurrences, occurrence_count: source.count, winning_window: candidate.winning_window };
         if (Buffer.byteLength(JSON.stringify([...groups, group]), 'utf8') > 262144) break;
         groups.push(group);
       }

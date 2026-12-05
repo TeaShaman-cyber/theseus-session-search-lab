@@ -22,8 +22,13 @@ const ready = {status:'READY',generation,distinct:1,coverage:'PARTIAL_PROJECTION
 const catalog = [{shard_id:'s',generation_id:locator.generation_id,provider:'chatgpt',state:'READY',url:'https://shard.test/search'}];
 const endpoint = 'https://embed.test/v1/embeddings';
 const collection = 'https://qdrant.test/collections/demo';
+const occurrence = {shard_id:locator.shard_id,generation_id:locator.generation_id,
+  session_id:locator.session_id,message_id:locator.message_id,ordinal:locator.ordinal,
+  provider:'chatgpt',session_title:null,session_coverage:'COMPLETE_EXPOSED_CONVERSATION',
+  role:'user',search_class:'dialogue',create_time:null};
+const group = {text_sha:key,text:'synthetic',occurrences:[occurrence]};
 const lookup = {status:'OK',generation_binding:'router_pinned_v1',generation_id:locator.generation_id,
-  shard_id:'s',provider:'chatgpt',counts:{[key]:1},locators:[locator],truncated:false};
+  shard_id:'s',provider:'chatgpt',counts:{[key]:1},groups:[group],truncated:false};
 function fixture(change = {}, qualified = ready, sources = catalog) {
   const calls = [];
   const replies = {
@@ -42,12 +47,9 @@ function fixture(change = {}, qualified = ready, sources = catalog) {
     }});
   return {search,calls};
 }
-const context={requestRef:ref,signal,readEvidence:async value=>{
-  assert.deepEqual(value,locator);
-  return {text:'synthetic',occurrence:{message_id:'m'}};
-}};
+const context={requestRef:ref,signal,readEvidence:async()=>assert.fail('no per-occurrence browse')};
 
-test('direct search uses top-K and source lookup only, with existing evidence reader', async () => {
+test('direct search uses top-K and source lookup only, with batched original evidence', async () => {
   const {search,calls}=fixture();
   const result=await search({query:'synthetic',limit:1},context);
   assert.equal(result.request_ref,ref);
@@ -68,8 +70,13 @@ test('direct search uses top-K and source lookup only, with existing evidence re
 
 test('missing source, wrong score, corrupt matrix and stale point fail closed', async () => {
   for(const change of [
-    {'https://shard.test/text-lookup':{...lookup,counts:{[key]:0},locators:[]}},
+    {'https://shard.test/text-lookup':{...lookup,counts:{[key]:0},groups:[]}},
     {'https://shard.test/text-lookup':{...lookup,generation_id:'f'.repeat(64)}},
+    {'https://shard.test/text-lookup':{...lookup,groups:[{...group,text:'different'}]}},
+    {'https://shard.test/text-lookup':{...lookup,groups:[{...group,occurrences:[{...occurrence,search_class:'trace'}]}]}},
+    {'https://shard.test/text-lookup':{...lookup,groups:[],truncated:false}},
+    {'https://shard.test/text-lookup':{...lookup,counts:{[key]:2},groups:[{...group,occurrences:[occurrence,occurrence]}]}},
+    {'https://shard.test/text-lookup':{...lookup,truncated:true}},
     {[collection+'/points/query?consistency=all']:{status:'ok',result:{points:[{id,payload,score:.5}]}}},
     {[collection+'/points?consistency=all']:{status:'ok',result:[{id,payload,vector:[[0,1,...Array(382).fill(0)]]}]}},
     {[collection+'/points/query?consistency=all']:{status:'ok',result:{points:[{id,payload:{...payload,generations:['wrong']},score:1}]}}},
@@ -79,7 +86,7 @@ test('missing source, wrong score, corrupt matrix and stale point fail closed', 
 
 test('source lookup truncation is explicit and no incomplete group is returned', async () => {
   const {search}=fixture({'https://shard.test/text-lookup':{...lookup,
-    counts:{[key]:257},locators:Array.from({length:256},(_,i)=>({...locator,message_id:'m'+i})),truncated:true}});
+    counts:{[key]:257},groups:[],truncated:true}});
   const result=await search({query:'synthetic',limit:1},{...context,readEvidence:async()=>assert.fail('incomplete group')});
   assert.equal(result.status,'TRUNCATED');
   assert.equal(result.output_truncated,true);
@@ -107,4 +114,27 @@ test('wrong READY source pin and unsupported complete coverage fail before servi
   assert.throws(()=>fixture({}, {...ready,shards:[{...ready.shards[0],generation_id:'d'.repeat(64)}]}),/MAXSIM_DIRECT_/);
   assert.throws(()=>fixture({}, {...ready,coverage:'COMPLETE_PROJECTION'},[...catalog,
     {...catalog[0],shard_id:'another'}]),/MAXSIM_DIRECT_/);
+});
+
+test('byte-budget truncation with a positive count remains explicit', async()=>{
+  const {search}=fixture({'https://shard.test/text-lookup':{...lookup,groups:[],truncated:true}});
+  const result=await search({query:'synthetic',limit:1},context);
+  assert.equal(result.status,'TRUNCATED');
+  assert.equal(result.output_truncated,true);
+});
+
+test('duplicate text across pinned shards returns one body and every occurrence', async()=>{
+  const second = { ...catalog[0], shard_id:'other', generation_id:'d'.repeat(64), url:'https://other.test/search' };
+  const duplicate = {...occurrence, shard_id:second.shard_id,generation_id:second.generation_id};
+  const qualified = {...ready,shards:[...ready.shards,{shard_id:second.shard_id,generation_id:second.generation_id}]};
+  const response = {...lookup,shard_id:second.shard_id,generation_id:second.generation_id,
+    groups:[{...group,occurrences:[duplicate]}]};
+  const {search,calls}=fixture({'https://other.test/text-lookup':response},qualified,[...catalog,second]);
+  const result=await search({query:'synthetic',limit:1},context);
+  assert.equal(result.groups[0].text,'synthetic');
+  assert.equal(result.groups[0].occurrence_count,2);
+  assert.deepEqual(result.groups[0].occurrences,[occurrence,duplicate]);
+  assert.equal(calls.filter(c=>c.url.endsWith('/text-lookup')).length,2);
+  const partial=fixture({'https://other.test/text-lookup':{...response,groups:[],truncated:true}},qualified,[...catalog,second]);
+  assert.equal((await partial.search({query:'synthetic',limit:1},context)).status,'TRUNCATED');
 });

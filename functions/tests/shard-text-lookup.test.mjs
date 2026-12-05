@@ -26,7 +26,7 @@ test('existing shard authorization and generation witness cover lookup', async (
   let observed = generation;
   const shard = makeShardHandler(async () => {
     calls++;
-    return {status:'OK',generation_id:observed,counts:{[hash]:1},locators:[]};
+    return {status:'OK',generation_id:observed,counts:{[hash]:1},groups:[],truncated:true};
   }, {authToken:token});
   const request = (body, auth = true) => new Request('https://shard.test/text-lookup', {
     method:'POST', headers:{'content-type':'application/json', ...(auth?{authorization:'Bearer '+token}:{})},
