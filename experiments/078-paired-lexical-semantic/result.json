@@ -1,0 +1,305 @@
+{
+  "ecological_host_path": {
+    "by_stratum": {
+      "long": {
+        "auto": {
+          "cases": 3,
+          "mrr10": 0.0,
+          "returned_source_bytes_total": 1345,
+          "top1": 0,
+          "top10": 0,
+          "top3": 0,
+          "top5": 0,
+          "wall_ms_median": 3725
+        },
+        "semantic": {
+          "cases": 3,
+          "mrr10": 0.25925925925925924,
+          "returned_source_bytes_total": 95561,
+          "top1": 0,
+          "top10": 3,
+          "top3": 1,
+          "top5": 1,
+          "wall_ms_median": 4680
+        },
+        "strict": {
+          "cases": 3,
+          "mrr10": 0.0,
+          "returned_source_bytes_total": 1345,
+          "top1": 0,
+          "top10": 0,
+          "top3": 0,
+          "top5": 0,
+          "wall_ms_median": 3865
+        }
+      },
+      "short": {
+        "auto": {
+          "cases": 3,
+          "mrr10": 0.0,
+          "returned_source_bytes_total": 633,
+          "top1": 0,
+          "top10": 0,
+          "top3": 0,
+          "top5": 0,
+          "wall_ms_median": 3795
+        },
+        "semantic": {
+          "cases": 3,
+          "mrr10": 0.3253968253968254,
+          "returned_source_bytes_total": 40916,
+          "top1": 0,
+          "top10": 3,
+          "top3": 2,
+          "top5": 2,
+          "wall_ms_median": 4561
+        },
+        "strict": {
+          "cases": 3,
+          "mrr10": 0.0,
+          "returned_source_bytes_total": 633,
+          "top1": 0,
+          "top10": 0,
+          "top3": 0,
+          "top5": 0,
+          "wall_ms_median": 4708
+        }
+      }
+    },
+    "cases": 6,
+    "feedback": {
+      "readback_verified": 6,
+      "submitted": 6,
+      "usefulness_unknown": 6
+    },
+    "lexical_unavailable_shards_nonempty": 0,
+    "metrics": {
+      "auto": {
+        "candidate_counts": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "cases": 6,
+        "effective_mode_counts": {
+          "strict": 6
+        },
+        "mrr10": 0.0,
+        "returned_source_bytes_total": 1978,
+        "status_counts": {
+          "FOUND": 6
+        },
+        "strict_group_counts": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "top1": 0,
+        "top10": 0,
+        "top3": 0,
+        "top5": 0,
+        "wall_ms_median": 3772.0
+      },
+      "semantic": {
+        "candidate_counts": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "cases": 6,
+        "mrr10": 0.2923280423280423,
+        "nonzero_target_window_start": 1,
+        "returned_source_bytes_total": 136477,
+        "status_counts": {
+          "FOUND": 6
+        },
+        "top1": 0,
+        "top10": 6,
+        "top3": 3,
+        "top5": 3,
+        "wall_ms_median": 4678.0
+      },
+      "strict": {
+        "candidate_counts": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "cases": 6,
+        "effective_mode_counts": {
+          "strict": 6
+        },
+        "mrr10": 0.0,
+        "returned_source_bytes_total": 1978,
+        "status_counts": {
+          "FOUND": 6
+        },
+        "strict_group_counts": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "top1": 0,
+        "top10": 0,
+        "top3": 0,
+        "top5": 0,
+        "wall_ms_median": 4198.0
+      }
+    },
+    "parity": {
+      "auto_target_rank_matches_matched_recall": 2,
+      "semantic_target_rank_matches_direct": 6,
+      "strict_target_rank_matches_matched_local": 6
+    },
+    "private_case_material_exported": false,
+    "production_mutation": false,
+    "schema": "theseus.session-search-experiment-078-host-result.v1",
+    "scope": "same frozen six source-linked queries through current App-backed live serving; lexical sees federated catalog while semantic is PARTIAL_PROJECTION",
+    "semantic_receipt": {
+      "coverage": "PARTIAL_PROJECTION",
+      "indexed_distinct": 108,
+      "output_truncated": false,
+      "source_shard_count": 2
+    },
+    "status": "MEASURED_ECOLOGICAL_HOST_PATH",
+    "strata": {
+      "long": 3,
+      "short": 3
+    }
+  },
+  "experiment_semantic_requests": {
+    "assessment_added": 10,
+    "new_missing": 0,
+    "scored": 6,
+    "unscored_orchestration_attempt": 4
+  },
+  "matched_roster": {
+    "cases": 6,
+    "depth": 10,
+    "language": {
+      "RU": 6
+    },
+    "metrics": {
+      "bm25_and": {
+        "cases": 6,
+        "latency_ms_median": 8.9192535,
+        "mrr_at_10": 0.0,
+        "returned_source_bytes_total": 1978,
+        "top10_hits": 0,
+        "top1_hits": 0,
+        "top3_hits": 0,
+        "top5_hits": 0
+      },
+      "bm25_or": {
+        "cases": 6,
+        "latency_ms_median": 9.4183635,
+        "mrr_at_10": 0.21527777777777776,
+        "returned_source_bytes_total": 92927,
+        "top10_hits": 4,
+        "top1_hits": 0,
+        "top3_hits": 3,
+        "top5_hits": 3
+      },
+      "lexical_recall": {
+        "cases": 6,
+        "latency_ms_median": 3.8503394999999996,
+        "mrr_at_10": 0.11851851851851852,
+        "returned_source_bytes_total": 130378,
+        "top10_hits": 4,
+        "top1_hits": 0,
+        "top3_hits": 0,
+        "top5_hits": 3
+      },
+      "lexical_strict": {
+        "cases": 6,
+        "latency_ms_median": 1.307625,
+        "mrr_at_10": 0.0,
+        "returned_source_bytes_total": 1978,
+        "top10_hits": 0,
+        "top1_hits": 0,
+        "top3_hits": 0,
+        "top5_hits": 0
+      },
+      "semantic_maxsim": {
+        "cases": 6,
+        "latency_ms_median": 196.244803,
+        "mrr_at_10": 0.2923280423280423,
+        "returned_source_bytes_total": 136477,
+        "top10_hits": 6,
+        "top1_hits": 0,
+        "top3_hits": 3,
+        "top5_hits": 3
+      }
+    },
+    "paired": {
+      "semantic_vs_bm25_and": {
+        "semantic_gain": 6
+      },
+      "semantic_vs_bm25_or": {
+        "semantic_gain": 5,
+        "semantic_loss": 1
+      },
+      "semantic_vs_lexical_recall": {
+        "semantic_gain": 5,
+        "semantic_loss": 1
+      },
+      "semantic_vs_lexical_strict": {
+        "semantic_gain": 6
+      }
+    },
+    "private_case_material_exported": false,
+    "production_mutation": false,
+    "roster_distinct": 108,
+    "schema": "theseus.session-search-experiment-078-result.v1",
+    "scope": "frozen 108-document private roster; source-linked next-reply proxy; not relevance adjudication",
+    "semantic_generation": "8fff9f2e3ccff2dd1a49ce0841a80dce99cfb4c169738734021122ca18ef00c9",
+    "status": "MEASURED_MATCHED_ROSTER",
+    "target_stratum": {
+      "long": 3,
+      "short": 3
+    }
+  },
+  "panel": {
+    "cases": 6,
+    "language": {
+      "EN": 0,
+      "RU": 6
+    },
+    "roster_distinct": 108,
+    "target_stratum": {
+      "long": 3,
+      "short": 3
+    }
+  },
+  "pilot_accounting_after_experiment": {
+    "assessed": 14,
+    "eligible": 16,
+    "failed": 2,
+    "missing": 2,
+    "pending": 0,
+    "total": 18
+  },
+  "privacy": {
+    "private_query_target_material_exported": false,
+    "request_or_feedback_refs_exported": false
+  },
+  "production_mutation": false,
+  "schema": "theseus.session-search-experiment-078-public-result.v1",
+  "scope": "frozen source-linked observed-reply proxy; aggregate only; not relevance adjudication",
+  "status": "MEASURED"
+}
