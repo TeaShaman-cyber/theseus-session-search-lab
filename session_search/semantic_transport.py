@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import re
 import struct
 import time
@@ -172,6 +173,21 @@ def _wire_json(value, code, limit):
     return raw
 
 
+def _check_binding_patch(path, body):
+    """Collection PATCH is limited to one immutable content-addressed binding."""
+    if path != "" or not isinstance(body, dict) or set(body) != {"metadata"}:
+        raise ValueError("QDRANT_METADATA_PATCH")
+    metadata = body["metadata"]
+    if not isinstance(metadata, dict) or len(metadata) != 1:
+        raise ValueError("QDRANT_METADATA_PATCH")
+    key, value = next(iter(metadata.items()))
+    if not isinstance(value, dict) or set(value) != {"manifest", "ready", "roster"}:
+        raise ValueError("QDRANT_METADATA_PATCH")
+    raw = _wire_json(value, "QDRANT_METADATA_PATCH", 1048576)
+    if key != "theseus_binding_" + hashlib.sha256(raw).hexdigest():
+        raise ValueError("QDRANT_METADATA_PATCH")
+
+
 class QdrantHTTPTransport:
     """One pre-existing collection; no collection lifecycle or redirect authority."""
 
@@ -193,13 +209,15 @@ class QdrantHTTPTransport:
         self._timeout = timeout
 
     def __call__(self, method, path, body):
-        if method not in ("GET", "POST", "PUT", "DELETE"):
+        if method not in ("GET", "POST", "PUT", "DELETE", "PATCH"):
             raise ValueError("QDRANT_METHOD")
         path = _relative_qdrant_path(path)
         if method in ("GET", "DELETE") and body is not None:
             raise ValueError("QDRANT_BODY")
         if method in ("POST", "PUT") and not isinstance(body, dict):
             raise ValueError("QDRANT_BODY")
+        if method == "PATCH":
+            _check_binding_patch(path, body)
         raw = None if body is None else _wire_json(body, "QDRANT_BODY", MAX_QDRANT_BODY)
         headers = {}
         if raw is not None:

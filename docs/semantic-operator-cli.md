@@ -135,6 +135,35 @@ private receipt directory is the trust boundary. Historical READY metadata is
 checked before reuse and matrix bytes checked against its expected identity.
 A previously interrupted first build may still need re-encoding.
 
+Publish a previously independently qualified private binding to the existing
+collection after refresh:
+
+    python -m session_search.maxsim_cli publish-binding --binding-file /private/qualified-binding.json
+
+The input contains exactly the current encoded manifest, matching READY record
+and bound Neon source roster (from the existing source-roster builder and
+independently verified READY catalog/bundles). It must be an owner-only regular
+file. This command checks their identity against the locked current accepted
+source, validates locator shape and exact generation membership, then publishes
+one content-addressed metadata entry. A conflicting entry is refused, an
+identical replay performs no write, and a new entry requires exact metadata
+readback and unchanged non-metadata collection configuration. The transport
+permits only one content-addressed binding PATCH, not arbitrary collection
+configuration changes or deletion.
+
+The binding limit is 1 MiB. A conservative prospective canonical collection
+response budget of 2,800,000 bytes reserves space under the existing wire
+response ceiling; actual encoded response size remains bounded by transport.
+Capacity failure does not prune active or rollback generations. Use the same
+receipt directory as refresh to serialize all operator writes. An ambiguous
+remote write requires settlement and readback before retry.
+
+The private operator receipt includes binding_sha256 and roster_sha256 for
+subsequent reviewed serving activation. Do not copy private pins or locators
+into public logs. This command does not create source rosters, advance a
+router pin, change credentials, activate MCP or schedule refresh. It removes
+the ad hoc metadata upload step from the incremental workflow.
+
 Status is aggregate-only, verifies current source and metadata membership,
 requires no model, and does not reread every matrix. Search takes the query
 from bounded stdin, emits private source evidence, and requires authorized
