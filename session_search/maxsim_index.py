@@ -118,6 +118,20 @@ class MaxSimIndex(QdrantClient):
             )
             return status
 
+    def verify_staged(self, expected, generation):
+        """Read completed checkpoint matrices in bounded batches; report absent keys."""
+        generation = checked_generation(generation)
+        self._check_collection()
+        missing = []
+        for keys in _batches(expected, expected):
+            rows = self._read(keys)
+            for key in keys:
+                if key not in rows:
+                    missing.append(key)
+                else:
+                    verify_matrix(rows[key], expected[key], generation)
+        return missing
+
     def _membership_rows(self, generation):
         offset = None
         offsets = set()

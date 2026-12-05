@@ -721,3 +721,42 @@ ChatGPT source bundles resolved all 131,411 eligible occurrences with exact
 Python/SQL hash-count parity; the combined index used 6,971,392 bytes and
 three 20-hash lookups took 0.715–1.142 ms database execution time. These are
 local measurements, not live Neon latency or full Qdrant capacity evidence.
+
+
+### Bounded MaxSim refresh and restart
+
+Use the existing private accepted corpus, the existing collection and one
+shared receipt directory. For a provider whose READY source shards were
+independently matched to that corpus, run:
+
+    python -m session_search.maxsim_cli refresh --provider chatgpt --max-batches 1
+
+Provider selection uses the existing artifact-route lineage. It filters
+eligible projected sessions without creating a second database. The accepted
+set remains the full verified ledger identity, while the occurrence/content
+digests describe the selected rows. Unscoped refresh retains its original
+meaning. Provider scope applies to refresh/status; the existing local search
+command remains unscoped. The serving router receives a separately qualified
+scope and exact READY source pins.
+
+Each completed 64-document batch has a private immutable identity checkpoint
+in the existing receipt directory. Checkpoints contain no source texts or
+vectors. BUILDING is not READY. A bounded invocation stages at most the
+specified number of new batches; omitting the bound processes the remaining
+batches. Interrupted batches may require recomputation. Completed batches
+are loaded on restart, and their matrices are checked again in bounded
+readbacks before final publication. Missing matrices are reconstructed from
+the same source and expected identity; mismatched bytes fail closed.
+Finalization still verifies exact collection membership and unchanged source
+and publishes the complete manifest and READY receipt. A completed generation
+replay retains the existing full verification/recovery behavior, independent
+of the new-batch budget. Do not remove checkpoints or change batch boundaries
+while a generation is BUILDING.
+
+    python -m session_search.maxsim_cli status --provider chatgpt
+
+This is a resumable operator mechanism, not a scheduler, automatic serving
+promotion or proof of coverage/currentness. A new accepted source generation
+may reuse the explicitly selected previous READY manifest. Do not publish a
+router descriptor for BUILDING or for source generations not matched to the
+actual serving catalog.

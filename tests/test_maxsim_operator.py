@@ -182,6 +182,75 @@ class OperatorTest(unittest.TestCase):
         self.assertEqual(self.refresh()["status"], "READY")
         self.assertEqual(len(self.transport.points), 2)
 
+    def test_bounded_refresh_resumes_without_reencoding_committed_batch(self):
+        with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
+            first = self.refresh(max_batches=1)
+            self.assertEqual(first["status"], "BUILDING")
+            self.assertEqual(first["staged"], 1)
+            self.assertEqual(len(self.encoder.encoded), 1)
+            self.assertFalse(list(self.receipts.glob("maxsim-ready-*.json")))
+            self.encoder = Encoder()
+            second = self.refresh(max_batches=1)
+        self.assertEqual(second["status"], "READY")
+        self.assertEqual(len(self.encoder.encoded), 1)
+        self.assertEqual(len(self.search(limit=2)["groups"]), 2)
+
+    def test_resume_repairs_missing_checkpointed_matrix(self):
+        with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
+            self.assertEqual(self.refresh(max_batches=1)["status"], "BUILDING")
+            self.transport.points.clear()
+            self.encoder = Encoder()
+            result = self.refresh(max_batches=1)
+        self.assertEqual(result["status"], "READY")
+        self.assertEqual(len(self.encoder.encoded), 2)
+        self.assertEqual(len(self.transport.points), 2)
+
+    def test_interruption_after_committed_batch_reuses_it(self):
+        stage = self.index.stage
+        calls = 0
+
+        def fail_second(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError("INTERRUPTED")
+            return stage(*args, **kwargs)
+
+        with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
+            with patch.object(self.index, "stage", side_effect=fail_second):
+                with self.assertRaisesRegex(RuntimeError, "INTERRUPTED"):
+                    self.refresh()
+            self.assertFalse(list(self.receipts.glob("maxsim-ready-*.json")))
+            self.assertEqual(len(list(self.receipts.glob("maxsim-stage-*.json"))), 1)
+            self.encoder = Encoder()
+            self.assertEqual(self.refresh()["status"], "READY")
+        self.assertEqual(len(self.encoder.encoded), 1)
+
+    def test_corrupt_checkpoint_fails_before_additional_writes(self):
+        import json
+        with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
+            self.refresh(max_batches=1)
+            path = next(self.receipts.glob("maxsim-stage-*.json"))
+            doc = json.loads(path.read_text())
+            doc["rows"][0]["matrix_sha"] = "0" * 64
+            path.write_text(json.dumps(doc))
+            before = len(self.transport.calls)
+            with self.assertRaisesRegex(ValueError, "CHECKPOINT_MISMATCH"):
+                self.refresh(max_batches=1)
+            self.assertEqual(len(self.transport.calls), before)
+            self.assertFalse(list(self.receipts.glob("maxsim-ready-*.json")))
+
+    def test_provider_refresh_excludes_other_provider(self):
+        from session_search.deepseek_export import materialize_export
+        from test_corpus_store import CorpusStatusTest
+        source = CorpusStatusTest()._write_deepseek_source(self.root)
+        ingest_artifact(materialize_export(source, self.root / "deep-out")[0], self.corpus)
+        result = self.refresh(provider="chatgpt")
+        self.assertEqual(result["distinct"], 2)
+        self.assertEqual(set(self.encoder.encoded), {"100", "200"})
+        self.assertEqual(result["provider"], "chatgpt")
+        self.assertEqual(capture_generation(self.corpus).occurrences, 4)
+
     def test_source_change_during_stage_prevents_ready(self):
         stage = self.index.stage
         changed = False

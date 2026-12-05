@@ -51,18 +51,19 @@ def _encoder_from_env():
     )
 
 
-def status(corpus, receipt_dir, index):
+def status(corpus, receipt_dir, index, *, provider=None):
     directory = _existing_private_dir(receipt_dir, corpus)
     require(directory is not None, "READY_RECEIPT_MISSING")
     with _refresh_lock(directory):
-        plan, witness = capture_bound_generation(corpus)
+        plan, witness = capture_bound_generation(corpus, provider=provider)
         expected, generation = _ready_expected(directory, plan)
         require(
             index.members(expected, generation) == len(expected), "MEMBERSHIP_MISMATCH"
         )
-        with locked_recheck_generation(corpus, plan, witness):
+        with locked_recheck_generation(corpus, plan, witness, provider=provider):
             return {
                 "status": "READY",
+                **({"provider": provider} if provider is not None else {}),
                 "distinct": len(expected),
                 "occurrences": plan.occurrences,
                 "verification_level": "metadata_roster",
@@ -74,8 +75,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Private opt-in MaxSim operator.")
     parser.add_argument("--corpus")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("refresh")
-    sub.add_parser("status")
+    refresh_parser = sub.add_parser("refresh")
+    refresh_parser.add_argument("--provider", choices=("chatgpt", "deepseek", "gemini", "xai"))
+    refresh_parser.add_argument("--max-batches", type=int)
+    status_parser = sub.add_parser("status")
+    status_parser.add_argument("--provider", choices=("chatgpt", "deepseek", "gemini", "xai"))
     query_parser = sub.add_parser("search")
     query_parser.add_argument("--limit", type=int, default=8)
     query_parser.add_argument("--max-occurrences", type=int, default=256)
@@ -98,13 +102,14 @@ def main(argv=None):
                 max_bytes=args.max_bytes,
             )
         elif args.command == "status":
-            result = status(corpus, receipt_dir, _index_from_env())
+            result = status(corpus, receipt_dir, _index_from_env(), provider=args.provider)
         else:
             result = refresh(
                 corpus,
                 receipt_dir,
                 _index_from_env(),
                 _encoder_from_env(),
+                provider=args.provider, max_batches=args.max_batches,
                 previous_generation=os.environ.get(
                     "SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION"
                 )
