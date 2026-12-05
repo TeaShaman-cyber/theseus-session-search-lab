@@ -138,9 +138,12 @@ Use the `request_ref` to correlate feedback with the originating search span
 (`session_search.request_ref`) in Tempo; a trace match is retention-scoped and
 must be independently observed when needed.
 
-When only the search tool is selected after a gateway change,
-classify APP_TOOL_REPROBE_REQUIRED and use a fresh existing
-ChatGPT App session; do not invent a replacement App or gateway.
+When only the search tool is selected after a gateway change, classify
+`APP_TOOL_REPROBE_REQUIRED`. First explicitly invoke/select the existing Session
+Search App in the current ChatGPT conversation, then re-read the installed skill
+and fresh Arcade discovery. If the expected release/schema is still stale after
+that explicit App invocation, use a fresh existing ChatGPT App session. Do not
+invent a replacement App or gateway.
 
 ## Live shard catalog
 
@@ -208,8 +211,8 @@ A failure at one layer is evidence about that layer only. Preserve `UNKNOWN`, `D
 
 After updating the existing App-backed plugin:
 
-1. start a fresh ChatGPT conversation on the intended host surface;
-2. select the existing Session Search App-backed plugin; do not create a replacement identity;
+1. on the intended host surface, explicitly invoke/select the existing Session Search App and re-read the installed `session-search-usage` skill; if the expected release is still stale after that explicit App invocation, start a fresh ChatGPT conversation and repeat the readback;
+2. preserve the existing Session Search App-backed plugin identity; do not create a replacement identity;
 3. use Arcade_SelectTools to confirm all five expected Session Search tools are discoverable: session_search, session_browse, session_feedback, session_feedback_get, and session_coverage;
 4. use Arcade_UseTool to run a bounded session_coverage probe appropriate to the provider's independently verified source evidence: provider-reporting watermark or bounded provider export snapshot; require status=OBSERVED, a valid window_fit, the matching verified currentness state, bounded source metadata, and no transcript content in the receipt;
 5. run a paired later/open session_coverage probe and require the matching stale state: STALE_AFTER_PROVIDER_REPORTED_WATERMARK or STALE_AFTER_BOUNDED_PROVIDER_EXPORT_SNAPSHOT; do not reinterpret either evidence family as SOURCE_COMPLETE;

@@ -79,6 +79,7 @@ for marker in (
     "PARTIAL_PROJECTION",
     "semantic_pilot_assessment/v1",
     "feedback_required",
+    "explicitly invoke/select the existing Session Search App",
 ):
     if marker not in skill:
         raise SystemExit(f"SESSION_SEARCH_APP_OVERLAY_FAIL SKILL marker: {marker}")
@@ -108,6 +109,7 @@ for marker in (
     "semantic",
     "PARTIAL_PROJECTION",
     "semantic_pilot_assessment/v1",
+    "explicit App invocation",
 ):
     if marker not in gateway:
         raise SystemExit(f"SESSION_SEARCH_APP_OVERLAY_FAIL gateway marker: {marker}")
