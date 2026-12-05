@@ -496,6 +496,25 @@ A blocked group reference is labelled `CAPTURED_PROJECTION`, not a guarantee
 that the current projection has the same ordinal. No new shared access,
 automatic retention, hard RSS guarantee or production serving activation.
 
+## Private MaxSim-to-Neon source roster (#500)
+
+`session_search.maxsim_source_roster.build_source_roster` binds an existing
+MaxSim READY manifest/receipt to an independently observed READY Neon catalog
+for the same source corpus. Under the existing operator and corpus locks it
+reuses the materializer snapshot and message-ID normalization, recomputes each
+Neon generation and verifies the accepted-set identity. It includes every
+nonblank dialogue/evidence occurrence, not trace/hidden rows; missing shards
+cannot be masked by duplicate content hashes. Exact key and occurrence counts
+must agree with the verified MaxSim plan.
+
+The deterministic private result is labelled BOUND, not READY: a generation
+binding, a roster digest and locators grouped by UTF-8 text SHA-256, with no
+source message bodies, URLs or credentials. Locators and hashes are still
+private metadata. This in-memory builder performs no publication, persistence,
+Qdrant access, deployment or live catalog observation. The caller must supply
+the trusted current catalog, verify live membership independently and retain
+generation-pinned source readback. The builder does not activate semantic MCP.
+
 ## READY and failure semantics
 
 The private receipt is deterministic generation identity evidence. It contains
