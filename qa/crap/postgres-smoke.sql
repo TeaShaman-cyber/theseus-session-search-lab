@@ -146,14 +146,17 @@ BEGIN
     IF result->>'generation_id' IS DISTINCT FROM repeat('a',64)
        OR (result->'counts'->>key)::integer IS DISTINCT FROM 2
        OR (result->'counts'->>repeat('f',64))::integer IS DISTINCT FROM 0
-       OR jsonb_array_length(result->'locators') IS DISTINCT FROM 1
-       OR result->'locators'->0->>'message_id' IS DISTINCT FROM 'm1'
-       OR result->'locators'->0->>'text_sha' IS DISTINCT FROM key
+       OR jsonb_array_length(result->'groups') IS DISTINCT FROM 0
        OR (result->>'truncated')::boolean IS DISTINCT FROM true THEN
         RAISE EXCEPTION 'bounded hash lookup contract failed';
     END IF;
     result := session_search.lookup_generation_texts_v1(repeat('a',64),ARRAY[key],2);
-    IF jsonb_array_length(result->'locators') IS DISTINCT FROM 2
+    IF jsonb_array_length(result->'groups') IS DISTINCT FROM 1
+       OR result->'groups'->0->>'text' IS DISTINCT FROM 'copper compass'
+       OR result->'groups'->0->>'text_sha' IS DISTINCT FROM key
+       OR jsonb_array_length(result->'groups'->0->'occurrences') IS DISTINCT FROM 2
+       OR result->'groups'->0->'occurrences'->0->>'message_id' IS DISTINCT FROM 'm1'
+       OR result->'groups'->0->'occurrences'->1->>'message_id' IS DISTINCT FROM 'm2'
        OR (result->>'truncated')::boolean IS DISTINCT FROM false THEN
         RAISE EXCEPTION 'complete hash lookup contract failed';
     END IF;
@@ -167,6 +170,36 @@ BEGIN
         RAISE EXCEPTION 'duplicate hash accepted';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
+END $$;
+RESET ROLE;
+
+-- Whole-group byte bounds use UTF-8 bytes, not character counts.
+INSERT INTO session_search.generations(generation_id,shard_id,provider,source_manifest_sha256)
+VALUES(repeat('e',64),'byte-probe','synthetic',repeat('b',64));
+INSERT INTO session_search.sessions(generation_id,session_id,title,coverage_state)
+VALUES(repeat('e',64),'byte-session',NULL,'COMPLETE_EXPOSED_CONVERSATION');
+INSERT INTO session_search.messages(generation_id,session_id,ordinal,message_id,role,search_class,text)
+VALUES(repeat('e',64),'byte-session',0,'large','user','dialogue',repeat('😀',66000)),
+      (repeat('e',64),'byte-session',1,'small','user','dialogue','small');
+DO $$ BEGIN
+    PERFORM session_search.mark_generation_ready(repeat('e',64),repeat('b',64),1,2);
+END $$;
+SET ROLE session_search_reader;
+DO $$
+DECLARE result jsonb;
+        large_key text := encode(sha256(convert_to(repeat('😀',66000),'UTF8')),'hex');
+        small_key text := encode(sha256(convert_to('small','UTF8')),'hex');
+BEGIN
+    result:=session_search.lookup_generation_texts_v1(repeat('e',64),ARRAY[large_key,small_key],256);
+    IF result->'groups' IS DISTINCT FROM '[]'::jsonb
+       OR result->>'truncated' IS DISTINCT FROM 'true'
+       OR result->'counts'->>small_key IS DISTINCT FROM '1'
+    THEN RAISE EXCEPTION 'byte prefix violated'; END IF;
+    result:=session_search.lookup_generation_texts_v1(repeat('e',64),ARRAY[small_key,large_key],256);
+    IF jsonb_array_length(result->'groups') IS DISTINCT FROM 1
+       OR result->'groups'->0->>'text' IS DISTINCT FROM 'small'
+       OR result->>'truncated' IS DISTINCT FROM 'true'
+    THEN RAISE EXCEPTION 'byte prefix violated'; END IF;
 END $$;
 RESET ROLE;
 -- Keep unprofiled routines separate: their measured coverage is unknown.

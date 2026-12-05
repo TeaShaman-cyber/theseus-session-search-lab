@@ -687,10 +687,19 @@ before rollout. Do not apply DDL to active shards without the normal
 reviewed migration path. Deploy compatible shard functions before enabling
 the direct router.
 
+Migration 016 updates that same internal reader to return one original text
+per hash together with complete occurrence metadata. It adds no index,
+table, role or endpoint. Deploy the matching router and shard SQL contract
+together; a locator-only response from the previous candidate fails closed.
+
 At search time: encode query, Qdrant exact top-K filtered by pinned generation,
-verify selected matrices and compute winning windows, resolve only those
-text hashes inside the pinned READY shards, then use the existing bounded
-source reader to verify original text and provenance. Missing/stale source
+verify selected matrices and compute winning windows, then resolve only those
+text hashes inside the pinned READY shards. One request per shard returns
+counts and complete groups in rank order, with at most 256 occurrences and
+a conservative 262144-byte serialized SQL group budget. The router verifies
+each original SHA-256, pinned source identity, counts and metadata, and
+enforces its existing final response budget. It does not browse each
+occurrence separately. Missing/stale source
 or malformed response fails closed. Total occurrence counts and limits are
 explicit; a truncated response cannot silently masquerade as a complete
 group. Matching duplicate text in the pinned source shards may legitimately
