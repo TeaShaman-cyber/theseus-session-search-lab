@@ -21,6 +21,7 @@ from .embedding_service import MAX_BYTES
 from .local_semantic import RECIPE, require, source_identity
 from .qdrant_index import MAX_BATCH
 from .semantic_batch import stage_batch
+from .shard_allocation import ADAPTER_PROVIDERS, load_session_rows
 
 
 SCHEMA = 'theseus.session-search-semantic-generation.v1'
@@ -136,7 +137,7 @@ def _initialized_paths(corpus_root):
     return paths
 
 
-def _capture_generation_locked(paths):
+def _capture_generation_locked(paths, *, provider=None):
     verification = verify_projection_consistency(paths.root)
     if verification.get('status') != 'PROJECTION_CONSISTENT':
         raise ValueError('PROJECTION_NOT_CONSISTENT')
@@ -151,6 +152,11 @@ def _capture_generation_locked(paths):
             'WHERE ' + ELIGIBLE +
             ' ORDER BY m.session_id,m.ordinal,m.local_identity'
         )
+        if provider is not None:
+            require(provider in ADAPTER_PROVIDERS.values(), 'PROVIDER_SCOPE_INVALID')
+            sessions = {r['session_id'] for r in load_session_rows(db) if r['provider'] == provider}
+            require(bool(sessions), 'PROVIDER_SCOPE_EMPTY')
+            rows = (row for row in rows if row['session_id'] in sessions)
         return _build_plan(accepted_set_sha256, rows)
 
 
@@ -186,25 +192,25 @@ def _optional_byte_witness(paths):
         return None
 
 
-def capture_bound_generation(corpus_root):
+def capture_bound_generation(corpus_root, *, provider=None):
     """Fully verify once and bind an optional witness under the same lock."""
     paths = _initialized_paths(corpus_root)
     with CorpusMutationLock(paths, "semantic-generation-bound-capture"):
         before = _optional_byte_witness(paths)
-        plan = _capture_generation_locked(paths)
+        plan = _capture_generation_locked(paths, provider=provider)
         after = _optional_byte_witness(paths) if before is not None else None
         return plan, before if before == after else None
 
 
 @contextmanager
-def locked_recheck_generation(corpus_root, plan, witness):
+def locked_recheck_generation(corpus_root, plan, witness, *, provider=None):
     """Hold the original cooperative writer boundary through evidence readback."""
     paths = _initialized_paths(corpus_root)
     with CorpusMutationLock(paths, "semantic-search-readback"):
         if witness is not None and _optional_byte_witness(paths) == witness:
             yield plan
         else:
-            current = _capture_generation_locked(paths)
+            current = _capture_generation_locked(paths, provider=provider)
             require(current == plan, "SOURCE_CHANGED")
             yield current
 

@@ -19,7 +19,7 @@ from .maxsim_manifest import (
 )
 from .qdrant_index import checked_key
 from .maxsim_matrix import DocumentSpec, MatrixIdentity, build_point
-from .semantic_generation import capture_bound_generation, locked_recheck_generation
+from .semantic_generation import _digest, capture_bound_generation, locked_recheck_generation
 from .semantic_operator import (
     MAX_SEARCH_GROUP_BYTES,
     _bounded_source_groups,
@@ -32,6 +32,8 @@ from .semantic_operator import (
 from .user2_windows import WINDOW_RECIPE
 
 MAX_QUERY_CHARS = 8192
+STAGE_BATCH_SIZE = 64
+CHECKPOINT_SCHEMA = "theseus.session-search-maxsim-stage.v1"
 READY_SCHEMA = "theseus.session-search-maxsim-ready.v1"
 
 
@@ -63,11 +65,10 @@ def _load_expected(directory, plan):
     return validate_manifest(plan, _read(path))
 
 
-def _stage(plan, index, encoder, known):
-    generation = generation_id(plan)
+def _stage(generation, pairs, index, encoder, known):
     expected: dict[str, MatrixIdentity] = {}
     encoded = reused = 0
-    for key, text in zip(plan.keys, plan.texts, strict=True):
+    for key, text in pairs:
         prior = known.get(key)
         if prior is not None:
             try:
@@ -91,19 +92,86 @@ def _stage(plan, index, encoder, known):
     return expected, encoded, reused
 
 
+def _checkpoint_record(generation, start, identities):
+    body = {
+        "schema": CHECKPOINT_SCHEMA,
+        "generation": generation,
+        "start": start,
+        "rows": [
+            {"text_sha": key, "token_count": identity.spec.token_count,
+             "matrix_sha": identity.matrix_sha}
+            for key, identity in identities.items()
+        ],
+    }
+    return {**body, "sha256": _digest(body)}
+
+
+def _load_checkpoint(path, generation, start, keys):
+    record = _read(path)
+    require(isinstance(record, dict) and isinstance(record.get("rows"), list),
+            "CHECKPOINT_SCHEMA")
+    rows = record["rows"]
+    require(len(rows) == len(keys), "CHECKPOINT_ROSTER")
+    identities = {}
+    for key, row in zip(keys, rows, strict=True):
+        require(isinstance(row, dict) and set(row) == {"text_sha", "token_count", "matrix_sha"}
+                and row["text_sha"] == key, "CHECKPOINT_ROSTER")
+        identities[key] = MatrixIdentity(DocumentSpec(key, row["token_count"]), row["matrix_sha"])
+    require(record == _checkpoint_record(generation, start, identities), "CHECKPOINT_MISMATCH")
+    return identities
+
+
+def _stage_resumable(directory, plan, index, encoder, known, max_batches):
+    generation = generation_id(plan)
+    expected = {}
+    resumed = {}
+    encoded = reused = batches = 0
+    for start in range(0, len(plan.keys), STAGE_BATCH_SIZE):
+        end = start + STAGE_BATCH_SIZE
+        keys = plan.keys[start:end]
+        path = directory / f"maxsim-stage-{generation}-{start}.json"
+        if _exists(path):
+            batch = _load_checkpoint(path, generation, start, keys)
+            require(all(key not in known or known[key] == identity
+                        for key, identity in batch.items()), "MATRIX_DIGEST")
+            resumed.update(batch)
+        else:
+            if max_batches is not None and batches >= max_batches:
+                break
+            batch, new, old = _stage(
+                generation, zip(keys, plan.texts[start:end], strict=True), index, encoder, known
+            )
+            _publish_immutable_record(directory, path, _checkpoint_record(generation, start, batch),
+                                      _read, max_bytes=MAX_BYTES)
+            encoded += new
+            reused += old
+            batches += 1
+        expected.update(batch)
+    if len(expected) == len(plan.keys) and resumed:
+        missing = set(index.verify_staged(resumed, generation))
+        require(missing.issubset(resumed), "CHECKPOINT_ROSTER")
+        pairs = ((key, text) for key, text in zip(plan.keys, plan.texts, strict=True) if key in missing)
+        _, new, old = _stage(generation, pairs, index, encoder, resumed)
+        encoded += new
+        reused += old + len(resumed) - len(missing)
+    return expected, encoded, reused
+
+
 def refresh(
-    corpus, receipt_dir, index, encoder, *, previous_plan=None, previous_generation=None
+    corpus, receipt_dir, index, encoder, *, previous_plan=None, previous_generation=None,
+    provider=None, max_batches=None
 ):
     """Verify all matrices and publish only a complete unchanged source generation.
 
     The optional previous generation selects a complete saved private READY
-    manifest, not provider payload. A previous captured plan may also be supplied. A crash before manifest publication may
-    require re-encoding; existing points still undergo immutable-byte checks.
+    manifest, not provider payload. A previous captured plan may also be supplied. Completed batches have immutable private checkpoints. A crash may require
+    re-encoding only the unfinished batch; no partial generation is READY.
     The same receipt directory must serialize all writers to this collection.
     """
+    require(max_batches is None or type(max_batches) is int and max_batches > 0, "STAGE_BATCH_LIMIT")
     directory = _private_dir(receipt_dir, corpus)
     with _refresh_lock(directory):
-        plan, witness = capture_bound_generation(corpus)
+        plan, witness = capture_bound_generation(corpus, provider=provider)
         require(len(plan.keys) <= MAX_DOCUMENTS, "MANIFEST_DOCUMENT_BUDGET")
         known = _load_expected(directory, plan)
         require(previous_plan is None or previous_generation is None, "PRIOR_SELECTOR")
@@ -126,7 +194,19 @@ def refresh(
             for key, identity in previous.items():
                 require(key not in known or known[key] == identity, "MATRIX_DIGEST")
                 known[key] = identity
-        expected, encoded, reused = _stage(plan, index, encoder, known)
+        if _exists(_path(directory, plan)):
+            expected, encoded, reused = _stage(
+                generation_id(plan), zip(plan.keys, plan.texts, strict=True), index, encoder, known
+            )
+        else:
+            expected, encoded, reused = _stage_resumable(
+                directory, plan, index, encoder, known, max_batches
+            )
+        scope = {"provider": provider} if provider is not None else {}
+        if len(expected) < len(plan.keys):
+            with locked_recheck_generation(corpus, plan, witness, provider=provider):
+                return {"status": "BUILDING", "staged": len(expected), "distinct": len(plan.keys),
+                        "encoded": encoded, "reused": reused, **scope}
         doc = create_manifest(plan, expected)
         record = _ready_record(doc)
         path = _ready_path(directory, plan)
@@ -136,7 +216,7 @@ def refresh(
             index.members(expected, doc["generation"]) == len(expected),
             "MEMBERSHIP_MISMATCH",
         )
-        with locked_recheck_generation(corpus, plan, witness):
+        with locked_recheck_generation(corpus, plan, witness, provider=provider):
             _publish_immutable_record(
                 directory, _path(directory, plan), doc, _read, max_bytes=MAX_BYTES
             )
@@ -150,6 +230,7 @@ def refresh(
         "distinct": len(expected),
         "occurrences": plan.occurrences,
         "receipt_created": created,
+        **scope,
         "currentness": plan.receipt()["currentness"],
     }
 

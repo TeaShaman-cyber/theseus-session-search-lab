@@ -75,6 +75,21 @@ class CLITest(unittest.TestCase):
         result = json.loads(out)
         self.assertEqual((result["encoded"], result["reused"]), (1, 2))
 
+    def test_scoped_bounded_refresh_then_status(self):
+        with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
+            code, out, err = self.invoke(["refresh", "--provider", "chatgpt", "--max-batches", "1"])
+            self.assertEqual((code, err), (0, ""))
+            self.assertEqual(json.loads(out)["status"], "BUILDING")
+            self.assertEqual(self.invoke(["status", "--provider", "chatgpt"])[0], 1)
+            code, out, err = self.invoke(["refresh", "--provider", "chatgpt", "--max-batches", "1"])
+            self.assertEqual((code, err), (0, ""))
+            self.assertEqual(json.loads(out)["status"], "READY")
+        self.model.reset_mock()
+        code, out, err = self.invoke(["status", "--provider", "chatgpt"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["provider"], "chatgpt")
+        self.model.assert_not_called()
+
     def test_bad_query_not_encoded(self):
         for query in ("", " " * 3, "x" * 8193):
             code, out, err = self.invoke(["search"], query)
