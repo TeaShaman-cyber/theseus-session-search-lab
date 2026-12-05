@@ -111,6 +111,25 @@ class SourceRosterTest(unittest.TestCase):
         self.assertEqual({row["shard_id"] for row in result["by_text_sha"][key]},
                          {"chatgpt-0001", "deepseek-0001"})
 
+    def test_cohort_binds_to_full_neon_generation_without_indexing_other_messages(self):
+        full = self.root / "full"
+        for name in ("one", "two"):
+            ingest_artifact(self.root / (name + ".zip"), full)
+        ingest_artifact(_write_capture(self.root / "extra.zip", "extra", [
+            _message("m1", "other text", 4.0),
+        ]), full)
+        manifest = build_source_manifest(full, provider="chatgpt", shard_id="chatgpt-0001")
+        shard = {**self.shard, "generation_id": manifest["generation_id"]}
+        from session_search.shard_bundle import build_bundle
+        bundle = self.root / "source.zip"
+        build_bundle(full, provider="chatgpt", shard_id="chatgpt-0001", output_path=bundle)
+        result = build_source_roster(self.corpus, self.receipts, [shard],
+                                     neon_bundles={"chatgpt-0001": bundle})
+        self.assertEqual(result["occurrence_count"], 3)
+        self.assertEqual(len(result["by_text_sha"]), 2)
+        self.assertEqual(result["neon_shards"][0]["generation_id"], manifest["generation_id"])
+        self.assertNotIn(hashlib.sha256(b"other text").hexdigest(), result["by_text_sha"])
+
     def test_requires_existing_matching_maxsim_ready(self):
         next(self.receipts.glob("maxsim-ready-*.json")).unlink()
         with self.assertRaises((ValueError, FileNotFoundError)):

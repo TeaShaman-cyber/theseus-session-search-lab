@@ -60,5 +60,5 @@ export default makeRouterHandler({
   feedbackWriter,
   feedbackReader,
   resultShape,
-  ...semanticRuntimeFromEnv(process.env, feedbackQuery),
+  ...semanticRuntimeFromEnv(process.env, feedbackQuery, catalog),
 });

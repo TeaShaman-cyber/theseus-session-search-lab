@@ -326,7 +326,7 @@ def _validate_source_identity(
         raise ValueError("BUNDLE_GENERATION_ID_MISMATCH")
 
 
-def verify_bundle(path: Path) -> dict[str, Any]:
+def _verified_bundle_rows(path: Path):
     path = Path(path)
     if not path.is_file():
         raise ValueError("BUNDLE_FILE_MISSING")
@@ -364,8 +364,13 @@ def verify_bundle(path: Path) -> dict[str, Any]:
             raise ValueError("BUNDLE_SESSION_COUNT_MISMATCH")
         if manifest.get("message_count") != message_rows:
             raise ValueError("BUNDLE_MESSAGE_COUNT_MISMATCH")
-        _validate_source_identity(
-            manifest, _typed_sessions(session_raw), _typed_messages(message_raw)
-        )
+        sessions = _typed_sessions(session_raw)
+        messages = _typed_messages(message_raw)
+        _validate_source_identity(manifest, sessions, messages)
 
-    return _public_summary(path, manifest)
+    return manifest, sessions, messages
+
+
+def verify_bundle(path: Path) -> dict[str, Any]:
+    manifest, _, _ = _verified_bundle_rows(path)
+    return _public_summary(Path(path), manifest)

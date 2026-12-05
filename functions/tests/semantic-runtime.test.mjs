@@ -27,3 +27,13 @@ test('enabled runtime refuses incomplete or invalid config before serving', () =
     assert.throws(() => semanticRuntimeFromEnv({...env,...change}, async () => []));
   }
 });
+
+test('bound runtime rejects missing catalog and invalid roster pin', () => {
+  const sha = 'a'.repeat(64);
+  const bound = { ...env, SESSION_SEARCH_SEMANTIC_ROSTER_SHA256: sha };
+  assert.throws(() => semanticRuntimeFromEnv(bound, async () => []), /SEMANTIC_CANDIDATE_CONFIG/);
+  const catalog = [{ shard_id: 's', state: 'READY', generation_id: sha, provider: 'chatgpt' }];
+  assert.throws(() => semanticRuntimeFromEnv({ ...bound, SESSION_SEARCH_SEMANTIC_ROSTER_SHA256: '' },
+    async () => [], catalog), /SEMANTIC_CANDIDATE_CONFIG/);
+  assert.equal(typeof semanticRuntimeFromEnv(bound, async () => [], catalog).semanticSearch, 'function');
+});

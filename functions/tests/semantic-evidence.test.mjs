@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { makeSemanticEvidenceReader } from '../router/semantic-evidence.mjs';
 import { makeRouterHandler } from '../router/handler.mjs';
+import { makeBoundSemanticSearch } from '../router/semantic-transport.mjs';
 import { makeShardHandler } from '../shard/handler.mjs';
 
 const text = 'чай🍵 source';
@@ -223,4 +224,36 @@ test('failed source read closes the request reader without retrying another cand
     await assert.rejects(read(locator), /SEMANTIC_SOURCE_CLOSED/);
     assert.equal(calls, 1);
   }
+});
+
+test('bound MaxSim transport uses actual pinned shard evidence and never backend text', async () => {
+  const { calls, fetchImpl } = fixture();
+  const catalog = [{ ...identity, provider: 'chatgpt', state: 'READY', url: 'https://shard.test/search' }];
+  const rosterSha = 'c'.repeat(64);
+  const semanticSearch = makeBoundSemanticSearch({
+    endpoint: 'https://azure.test/v1/semantic-search', token: 'synthetic-token-not-for-production',
+    rosterSha, catalog,
+    fetchImpl: async (_, init) => Response.json({
+      request_ref: JSON.parse(init.body).request_ref,
+      roster_sha256: rosterSha, maxsim_generation: 'b'.repeat(64),
+      neon_shards: [{ ...identity, provider: 'chatgpt', source_manifest_sha256: 'd'.repeat(64) }],
+      distinct: 1, candidates: [{ text_sha, score: 0.9, winning_window: { start: 0, end: 4 },
+        text: 'not source evidence', locators: [locator] }],
+    }),
+  });
+  const handler = makeRouterHandler({
+    catalog, authToken: 'router', shardAuthToken: 'shard', fetchImpl,
+    semanticEvidenceLimits: { pageChars: 4 },
+    feedbackWriter: async () => ({}), semanticJournal: { admit: async () => {}, finish: async () => {} },
+    semanticSearch,
+  });
+  const result = await (await handler.fetch(new Request('https://router.test/mcp', {
+    method: 'POST', headers: { authorization: 'Bearer router' },
+    body: JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'session_search',
+      arguments: { query: 'example', search_mode: 'semantic' } } }),
+  }))).json();
+  assert.equal(result.result.isError, false);
+  assert.equal(result.result.structuredContent.groups[0].text, text);
+  assert.equal(result.result.structuredContent.groups[0].representative.generation_id, identity.generation_id);
+  assert.equal(calls.length, 3);
 });

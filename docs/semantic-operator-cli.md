@@ -515,6 +515,38 @@ Qdrant access, deployment or live catalog observation. The caller must supply
 the trusted current catalog, verify live membership independently and retain
 generation-pinned source readback. The builder does not activate semantic MCP.
 
+## Existing Azure and Neon connection (#500)
+
+The existing USER2 WSGI worker can serve the same authenticated
+`/v1/semantic-search` route alongside embeddings, without another model
+instance, process, database or source corpus. An explicit private
+`SESSION_SEARCH_MAXSIM_BINDING_JSON` contains the exact encoded manifest,
+READY receipt and BOUND source roster. For a selected cohort, the roster can
+be derived from the existing verified Neon source bundles for independently
+observed READY generations, matching every eligible cohort row exactly.
+Source bundle and cohort accepted-set identities need not be equal.
+
+The opt-in candidate route uses the dedicated `SESSION_SEARCH_MAXSIM_TOKEN`,
+`SESSION_SEARCH_MAXSIM_COLLECTION_URL` and a read-only
+`SESSION_SEARCH_MAXSIM_READ_KEY`. It reuses the loaded encoder and MaxSim
+membership/matrix verification. It sends only ranked hashes, windows,
+scores and source locators, not source message bodies. The existing router
+selects this transport when `SESSION_SEARCH_SEMANTIC_ROSTER_SHA256` is pinned,
+checks the bound generations against its catalog and reads source messages
+through the existing evidence reader. Missing or stale evidence fails closed.
+The lexical default and existing journal/feedback remain unchanged.
+The current output limits are 256 occurrences and 256 KiB serialized groups;
+source-read limits are separate. A truncated prefix is explicit.
+
+These are reviewed source/runtime interfaces, not proof of deployment or
+private-data transfer authorization. The private binding must be enrolled
+through the existing deployment credential/configuration surface, never
+committed to Git or included in the public image. The cloud index must be
+qualified independently for that exact MaxSim manifest before activation.
+The prior unbound local operator transport remains available when the pin
+is absent; production candidate rollout must explicitly set the pin.
+The pilot covers only its selected projection, not all federated history.
+
 ## READY and failure semantics
 
 The private receipt is deterministic generation identity evidence. It contains
