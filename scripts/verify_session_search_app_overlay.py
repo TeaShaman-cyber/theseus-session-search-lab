@@ -75,6 +75,10 @@ for marker in (
     "strict_group_count",
     "occurrences[]",
     "stable qualified tool identity",
+    "semantic",
+    "PARTIAL_PROJECTION",
+    "semantic_pilot_assessment/v1",
+    "feedback_required",
 ):
     if marker not in skill:
         raise SystemExit(f"SESSION_SEARCH_APP_OVERLAY_FAIL SKILL marker: {marker}")
@@ -101,6 +105,9 @@ for marker in (
     "PATCH /v1/workers/{id}",
     "POST /v1/workers/{id}/tools/refresh",
     "stable qualified tool identity",
+    "semantic",
+    "PARTIAL_PROJECTION",
+    "semantic_pilot_assessment/v1",
 ):
     if marker not in gateway:
         raise SystemExit(f"SESSION_SEARCH_APP_OVERLAY_FAIL gateway marker: {marker}")
@@ -143,6 +150,13 @@ if "name: 'session_feedback_get'" not in feedback_core or "notes: feedback.notes
 
 if "still selects only session_search when asked for feedback" in skill:
     raise SystemExit("SESSION_SEARCH_APP_OVERLAY_FAIL stale current feedback discovery assertion")
+
+for stale in (
+    "search_mode = strict|recall|auto with default strict",
+    "fresh discovery must expose `search_mode` with `strict`, `recall`, and `auto` (default `strict`)",
+):
+    if stale in skill or stale in gateway:
+        raise SystemExit(f"SESSION_SEARCH_APP_OVERLAY_FAIL stale pre-semantic search contract: {stale}")
 
 for label, document in (
     ("overlay README", readme),
