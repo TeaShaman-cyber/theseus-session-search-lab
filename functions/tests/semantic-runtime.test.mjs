@@ -46,10 +46,10 @@ test('direct runtime needs both independently scoped services and pins, no legac
     SESSION_SEARCH_SEMANTIC_EMBEDDING_TOKEN:'t'.repeat(32),
     SESSION_SEARCH_SEMANTIC_QDRANT_COLLECTION_URL:'https://qdrant.test/collections/demo',
     SESSION_SEARCH_SEMANTIC_QDRANT_READ_KEY:'synthetic-reader',
-    SESSION_SEARCH_SEMANTIC_BINDING_SHA256:sha,
-    SESSION_SEARCH_SEMANTIC_ROSTER_SHA256:sha,
+    SESSION_SEARCH_SHARD_AUTH_TOKEN:'synthetic-shard-token',
+    SESSION_SEARCH_SEMANTIC_READY:JSON.stringify({status:'READY',generation:sha,distinct:1,coverage:'PARTIAL_PROJECTION',shards:[{shard_id:'s',generation_id:sha}]}),
   };
-  const catalog=[{shard_id:'s',state:'READY',generation_id:sha,provider:'chatgpt'}];
+  const catalog=[{shard_id:'s',state:'READY',generation_id:sha,provider:'chatgpt',url:'https://shard.test/search'}];
   const result=semanticRuntimeFromEnv(direct,async()=>[],catalog);
   assert.equal(typeof result.semanticSearch,'function');
   assert.equal(typeof result.semanticJournal.admit,'function');

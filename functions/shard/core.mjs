@@ -124,3 +124,24 @@ export function buildSessionBrowseCall(input = {}) {
     values: [input.generation_id, input.session_id, ordinal, messageId, offset, limit, maxChars],
   };
 }
+
+// Resolve only the requested content hashes in one immutable READY generation.
+export function buildTextLookupCall(input = {}) {
+  const sha = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+  if (!input || typeof input !== 'object' || Array.isArray(input)
+      || Object.keys(input).some(k => !['generation_id','text_hashes','limit'].includes(k))) {
+    throw new Error('TEXT_LOOKUP_INVALID');
+  }
+  if (!sha(input.generation_id)) throw new Error('GENERATION_OUT_OF_BOUNDS');
+  const hashes = input.text_hashes;
+  if (!Array.isArray(hashes) || hashes.length < 1 || hashes.length > 50
+      || !hashes.every(sha) || new Set(hashes).size !== hashes.length) {
+    throw new Error('TEXT_LOOKUP_INVALID');
+  }
+  const limit = input.limit ?? 256;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 256) throw new Error('LIMIT_OUT_OF_BOUNDS');
+  return {
+    text: 'SELECT session_search.lookup_generation_texts_v1($1,$2::text[],$3) AS result',
+    values: [input.generation_id, hashes, limit],
+  };
+}

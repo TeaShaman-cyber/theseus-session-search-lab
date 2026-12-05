@@ -1,8 +1,8 @@
 // Explicit opt-in; existing lexical runtime remains unchanged when disabled.
 import { validateSemanticLimits } from './core.mjs';
-import { makeSemanticSearch, makeBoundSemanticSearch, makeBoundCandidateSearch } from './semantic-transport.mjs';
+import { makeSemanticSearch, makeBoundSemanticSearch } from './semantic-transport.mjs';
 import { makeSemanticJournal } from './semantic-journal.mjs';
-import { makeDirectCandidates } from './maxsim-direct.mjs';
+import { makeDirectSearch } from './maxsim-direct.mjs';
 
 function integer(env, key, fallback) {
   const value = env[key];
@@ -35,18 +35,23 @@ export function semanticRuntimeFromEnv(env, feedbackQuery, catalog) {
   const backend = env.SESSION_SEARCH_SEMANTIC_BACKEND ?? 'http';
   let semanticSearch;
   if (backend === 'direct') {
-    if (transport.endpoint !== undefined || transport.token !== undefined) {
+    if (transport.endpoint !== undefined || transport.token !== undefined
+      || rosterSha !== undefined || env.SESSION_SEARCH_SEMANTIC_BINDING_SHA256 !== undefined) {
       throw new Error('SEMANTIC_RUNTIME_CONFIG');
     }
-    const search = makeDirectCandidates({
+    let ready;
+    try {
+      ready = JSON.parse(env.SESSION_SEARCH_SEMANTIC_READY);
+    } catch {
+      throw new Error('SEMANTIC_RUNTIME_CONFIG');
+    }
+    semanticSearch = makeDirectSearch({
       embeddingEndpoint: env.SESSION_SEARCH_SEMANTIC_EMBEDDING_ENDPOINT,
       embeddingToken: env.SESSION_SEARCH_SEMANTIC_EMBEDDING_TOKEN,
       collectionUrl: env.SESSION_SEARCH_SEMANTIC_QDRANT_COLLECTION_URL,
       readKey: env.SESSION_SEARCH_SEMANTIC_QDRANT_READ_KEY,
-      bindingSha: env.SESSION_SEARCH_SEMANTIC_BINDING_SHA256,
-      rosterSha,
+      ready, catalog, shardAuthToken: env.SESSION_SEARCH_SHARD_AUTH_TOKEN,
     });
-    semanticSearch = makeBoundCandidateSearch({ search, rosterSha, catalog });
   } else if (backend === 'http') {
     semanticSearch = rosterSha === undefined ? makeSemanticSearch(transport)
       : makeBoundSemanticSearch({ ...transport, rosterSha, catalog });

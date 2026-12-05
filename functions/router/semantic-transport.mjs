@@ -114,7 +114,7 @@ function checkCandidates(candidates, bound) {
   }
 }
 
-async function materializeGroup(candidate, readEvidence) {
+export async function materializeGroup(candidate, readEvidence) {
   const occurrences = [];
   let text = null;
   for (const locator of candidate.locators) {

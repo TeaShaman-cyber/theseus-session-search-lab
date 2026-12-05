@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { makeDirectCandidates, bindingDigest } from '../router/maxsim-direct.mjs';
+import { makeDirectSearch } from '../router/maxsim-direct.mjs';
 
 const recipe = 'deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1';
 const windowRecipe = recipe.replace(/:v1$/, ':full-windows:overlap32:v1');
@@ -14,118 +14,97 @@ const generation = 'b'.repeat(64);
 const bytes = Buffer.alloc(1536);
 bytes.writeFloatLE(1);
 const matrixSha = sha(bytes);
-const uuid = createHash('sha1').update(Buffer.from('6ba7b8119dad11d180b400c04fd430c8','hex'))
-  .update(windowRecipe + '\0' + key).digest().subarray(0,16);
-uuid[6] = (uuid[6] & 15) | 80; uuid[8] = (uuid[8] & 63) | 128;
-const hex = uuid.toString('hex');
-const id = [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+const id = 'f97bc528-3210-5449-a56f-e2538f587ef9';
 const payload = { recipe: windowRecipe, text_sha:key, token_count:4, matrix_sha:matrixSha, generations:[generation] };
 const locator = { text_sha:key, shard_id:'s', generation_id:'c'.repeat(64), session_id:'x', message_id:'m', ordinal:0 };
-const roster = { status:'BOUND', maxsim_generation:generation, occurrence_count:1, roster_sha256:'d'.repeat(64),
-  accepted_set_sha256:'e'.repeat(64), by_text_sha:{[key]:[locator]},
-  neon_shards:[{shard_id:'s',provider:'chatgpt',generation_id:locator.generation_id,source_manifest_sha256:'f'.repeat(64)}] };
-const manifest = { generation, recipe:windowRecipe, manifest_sha:'1'.repeat(64),
-  source:{distinct:1,occurrences:1,accepted_set_sha256:roster.accepted_set_sha256},
-  rows:[{text_sha:key,token_count:4,matrix_sha:matrixSha}] };
-const binding = {manifest,ready:{status:'READY',generation,manifest_sha:manifest.manifest_sha},roster};
+const ready = {status:'READY',generation,distinct:1,coverage:'PARTIAL_PROJECTION',
+  shards:[{shard_id:'s',generation_id:locator.generation_id}]};
+const catalog = [{shard_id:'s',generation_id:locator.generation_id,provider:'chatgpt',state:'READY',url:'https://shard.test/search'}];
 const endpoint = 'https://embed.test/v1/embeddings';
 const collection = 'https://qdrant.test/collections/demo';
-function fixture(change = {}, qualified = binding) {
-  const pin = bindingDigest(qualified);
-  const responses = [
-    {config:{metadata:{['theseus_binding_'+pin]:qualified},params:{replication_factor:1,write_consistency_factor:1,
-      vectors:{size:384,distance:'Dot',multivector_config:{comparator:'max_sim'}}}},payload_schema:{generations:{data_type:'keyword'}}},
-    {points:[{id,payload}],next_page_offset:null},
-    {points:[{id,payload,score:1}]},
-    [{id,payload,vector:[vector]}],
-  ];
+const lookup = {status:'OK',generation_binding:'router_pinned_v1',generation_id:locator.generation_id,
+  shard_id:'s',provider:'chatgpt',counts:{[key]:1},locators:[locator],truncated:false};
+function fixture(change = {}, qualified = ready, sources = catalog) {
   const calls = [];
-  const search = makeDirectCandidates({embeddingEndpoint:endpoint,embeddingToken:'t'.repeat(32),collectionUrl:collection,
-    readKey:'synthetic-reader',bindingSha:pin,rosterSha:roster.roster_sha256,
+  const replies = {
+    [endpoint]: {recipe,vectors:[vector]},
+    [collection+'/points/query?consistency=all']: {status:'ok',result:{points:[{id,payload,score:1}]}},
+    [collection+'/points?consistency=all']: {status:'ok',result:[{id,payload,vector:[vector]}]},
+    'https://shard.test/text-lookup': lookup,
+    ...change,
+  };
+  const search = makeDirectSearch({embeddingEndpoint:endpoint,embeddingToken:'t'.repeat(32),collectionUrl:collection,
+    readKey:'synthetic-reader',ready:qualified,catalog:sources,shardAuthToken:'synthetic-shard-token',
     fetchImpl:async (url,init) => {
       calls.push({url:String(url),init});
-      if(String(url)===endpoint) return Response.json({recipe,vectors:[vector]});
-      const index=calls.filter(c=>c.url!==endpoint).length-1;
-      return Response.json({status:'ok',result:change[index] ?? responses[index]});
+      assert.ok(Object.hasOwn(replies,String(url)),'unexpected endpoint (no metadata or scroll)');
+      return Response.json(replies[String(url)]);
     }});
   return {search,calls};
 }
-test('direct candidate path reuses encoder and verifies a complete selected matrix', async () => {
+const context={requestRef:ref,signal,readEvidence:async value=>{
+  assert.deepEqual(value,locator);
+  return {text:'synthetic',occurrence:{message_id:'m'}};
+}};
+
+test('direct search uses top-K and source lookup only, with existing evidence reader', async () => {
   const {search,calls}=fixture();
-  const result=await search({query:'synthetic',limit:1},{requestRef:ref,signal});
+  const result=await search({query:'synthetic',limit:1},context);
   assert.equal(result.request_ref,ref);
-  assert.deepEqual(result.candidates,[{text_sha:key,score:1,winning_window:{start:0,end:4},locators:[locator]}]);
-  assert.equal(calls.length,5);
-  assert.ok(calls.every(c=>c.init.signal===signal && c.init.redirect==='error'));
-});
-test('refuses missing membership, altered binding, wrong score and corrupt selected matrix', async () => {
-  for(const change of [
-    {0:{config:{metadata:{}}}},
-    {1:{points:[],next_page_offset:null}},
-    {2:{points:[{id,payload,score:.5}]}},
-    {3:[{id,payload,vector:[[0,1,...Array(382).fill(0)]]}]},
-  ]) {
-    await assert.rejects(fixture(change).search({query:'synthetic',limit:1},{requestRef:ref,signal}),/MAXSIM_DIRECT_/);
-  }
-});
-
-test('direct result uses the existing bound source reader, not another evidence path', async () => {
-  const {makeBoundCandidateSearch}=await import('../router/semantic-transport.mjs');
-  const {search}=fixture();
-  const catalog=[{shard_id:'s',provider:'chatgpt',generation_id:locator.generation_id,state:'READY'}];
-  const bound=makeBoundCandidateSearch({search,rosterSha:roster.roster_sha256,catalog});
-  const result=await bound({query:'synthetic',limit:1},{requestRef:ref,signal,readEvidence:async value=>{
-    assert.deepEqual(value,locator);
-    return {text:'synthetic',occurrence:{message_id:'m'}};
-  }});
   assert.equal(result.status,'FOUND');
-  assert.equal(result.feedback_required,true);
+  assert.equal(result.coverage,'PARTIAL_PROJECTION');
+  assert.equal(result.indexed_distinct,1);
   assert.equal(result.groups[0].text,'synthetic');
+  assert.deepEqual(result.groups[0].winning_window,{start:0,end:4});
   assert.equal(result.groups[0].representative.score,1);
+  assert.equal(calls.length,4);
+  assert.ok(calls.every(c=>c.init.redirect==='error'));
+  assert.deepEqual(JSON.parse(calls.find(c=>c.url.includes('/points/query')).init.body).filter,
+    {must:[{key:'generations',match:{value:generation}}]});
+  const read=calls.find(c=>c.url.endsWith('/text-lookup'));
+  assert.deepEqual(JSON.parse(read.init.body),{generation_id:locator.generation_id,text_hashes:[key],limit:256});
+  assert.equal(read.init.headers.authorization,'Bearer synthetic-shard-token');
 });
 
-test('refuses duplicate membership, mismatched selected payload and malformed config', async()=>{
+test('missing source, wrong score, corrupt matrix and stale point fail closed', async () => {
   for(const change of [
-    {1:{points:[{id,payload},{id,payload}],next_page_offset:null}},
-    {1:{points:[{id,payload:{...payload,generations:['wrong']}}],next_page_offset:null}},
-    {3:[{id,payload:{...payload,generations:[generation,'other']},vector:[vector]}]},
-  ]) await assert.rejects(fixture(change).search({query:'synthetic',limit:1},{requestRef:ref,signal}),/MAXSIM_DIRECT_/);
-  assert.throws(()=>makeDirectCandidates({embeddingEndpoint:'https://user:pass@embed.test/v1/embeddings'}),/MAXSIM_DIRECT_CONFIG/);
+    {'https://shard.test/text-lookup':{...lookup,counts:{[key]:0},locators:[]}},
+    {'https://shard.test/text-lookup':{...lookup,generation_id:'f'.repeat(64)}},
+    {[collection+'/points/query?consistency=all']:{status:'ok',result:{points:[{id,payload,score:.5}]}}},
+    {[collection+'/points?consistency=all']:{status:'ok',result:[{id,payload,vector:[[0,1,...Array(382).fill(0)]]}]}},
+    {[collection+'/points/query?consistency=all']:{status:'ok',result:{points:[{id,payload:{...payload,generations:['wrong']},score:1}]}}},
+    {[collection+'/points/query?consistency=all']:{status:'ok',result:{points:[]}}},
+  ]) await assert.rejects(fixture(change).search({query:'synthetic',limit:1},context),/MAXSIM_DIRECT_/);
 });
 
-test('zero token rows are rejected before membership or inference', async () => {
-  const invalid=structuredClone(binding);
-  invalid.manifest.rows[0].token_count=0;
-  const {search,calls}=fixture({},invalid);
-  await assert.rejects(search({query:'synthetic',limit:1},{requestRef:ref,signal}),/MAXSIM_DIRECT_WINDOWS/);
-  assert.equal(calls.length,1);
+test('source lookup truncation is explicit and no incomplete group is returned', async () => {
+  const {search}=fixture({'https://shard.test/text-lookup':{...lookup,
+    counts:{[key]:257},locators:Array.from({length:256},(_,i)=>({...locator,message_id:'m'+i})),truncated:true}});
+  const result=await search({query:'synthetic',limit:1},{...context,readEvidence:async()=>assert.fail('incomplete group')});
+  assert.equal(result.status,'TRUNCATED');
+  assert.equal(result.output_truncated,true);
+  assert.deepEqual(result.groups,[]);
 });
 
-test('membership continuation permits an empty terminal page and rejects bad continuation', async () => {
-  const first={points:[{id,payload}],next_page_offset:id};
-  const good=fixture({1:first,2:{points:[],next_page_offset:null},3:{points:[{id,payload,score:1}]},4:[{id,payload,vector:[vector]}]});
-  assert.equal((await good.search({query:'synthetic',limit:1},{requestRef:ref,signal})).candidates.length,1);
-  assert.equal(JSON.parse(good.calls[2].init.body).offset,id);
-  for (const second of [{points:[{id,payload}],next_page_offset:null},{points:[],next_page_offset:id}]) {
-    const bad=fixture({1:first,2:second});
-    await assert.rejects(bad.search({query:'synthetic',limit:1},{requestRef:ref,signal}),/MAXSIM_DIRECT_MEMBERSHIP/);
-  }
-  const missing=fixture({1:{points:[],next_page_offset:id}});
-  await assert.rejects(missing.search({query:'synthetic',limit:1},{requestRef:ref,signal}),/MAXSIM_DIRECT_MEMBERSHIP/);
+test('new generation membership can be appended without changing pinned vector identity', async()=>{
+  const {search}=fixture({[collection+'/points?consistency=all']:{status:'ok',result:[
+    {id,payload:{...payload,generations:[generation,'next']},vector:[vector]}]}});
+  assert.equal((await search({query:'synthetic',limit:1},context)).status,'FOUND');
 });
 
-// Fixed reference values generated by Python hashlib/uuid/struct and canonical JSON.
-test('Python reference pin, UUID and second winning window agree', async () => {
-  const multi=structuredClone(binding);
-  multi.manifest.rows[0].token_count=506;
-  multi.manifest.rows[0].matrix_sha='e62326f1e7331bb2662c649f36b9ddf4411e20eb0e5a9c629166813164af9917';
-  assert.equal(bindingDigest(multi),'33589f80792f23b497a66f6e6a95e51268c28f18f96c1536e95b41baa9d14a0f');
-  assert.equal(id,'f97bc528-3210-5449-a56f-e2538f587ef9');
+test('second window agrees with fixed independent Python FP32 digest', async () => {
   const p={...payload,token_count:506,matrix_sha:'e62326f1e7331bb2662c649f36b9ddf4411e20eb0e5a9c629166813164af9917'};
-  const row={id:'f97bc528-3210-5449-a56f-e2538f587ef9',payload:p};
-  const {search}=fixture({1:{points:[row],next_page_offset:null},2:{points:[{...row,score:1}]},
-    3:[{...row,vector:[[0,1,...Array(382).fill(0)],vector]}]},multi);
-  const result=await search({query:'synthetic',limit:1},{requestRef:ref,signal});
-  assert.deepEqual(result.candidates[0].winning_window,{start:473,end:506});
-  assert.equal(result.candidates[0].score,1);
+  const row={id,payload:p};
+  const {search}=fixture({
+    [collection+'/points/query?consistency=all']:{status:'ok',result:{points:[{...row,score:1}]}},
+    [collection+'/points?consistency=all']:{status:'ok',result:[{...row,vector:[[0,1,...Array(382).fill(0)],vector]}]},
+  });
+  const result=await search({query:'synthetic',limit:1},context);
+  assert.deepEqual(result.groups[0].winning_window,{start:473,end:506});
+});
+
+test('wrong READY source pin and unsupported complete coverage fail before serving',()=>{
+  assert.throws(()=>fixture({}, {...ready,shards:[{...ready.shards[0],generation_id:'d'.repeat(64)}]}),/MAXSIM_DIRECT_/);
+  assert.throws(()=>fixture({}, {...ready,coverage:'COMPLETE_PROJECTION'},[...catalog,
+    {...catalog[0],shard_id:'another'}]),/MAXSIM_DIRECT_/);
 });
