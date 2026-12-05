@@ -570,3 +570,28 @@ This module owns no Qdrant collection lifecycle, Azure deployment, public
 ingress, Grafana credential, Neon schema, capture transport or serving
 promotion. A merge of this CLI does not authorize a full private-corpus cloud
 backfill or production semantic activation.
+
+## Generation-bound cloud evidence seam (#500)
+
+The existing JS router provides an internal `readEvidence(locator)` callback
+alongside the semantic request reference and deadline signal. Its locator is
+from a trusted index/source binding, not agent input: shard, generation,
+session, ordinal, message identity and UTF-8 SHA-256. It reuses the existing
+single-attempt pinned `session_browse` route. The reader preserves actual
+source metadata and coverage, follows bounded opaque cursors, verifies the
+complete message and hash, and refuses unavailable, stale or mismatched
+source. Same-ordinal earlier messages may be skipped in pinned order. It
+never substitutes a current or different message for the indexed occurrence.
+
+Each admitted semantic request receives a fresh reader with a shared page-count
+and UTF-8 text-byte budget across all source reads, including skipped text.
+Only one read can be in flight per request; concurrent calls fail closed.
+The byte budget is checked on identity-valid page text, not wire bytes.
+Any read failure closes the reader for the remainder of the request,
+including timeout, identity mismatch and budget exhaustion. The default
+limits are provisional. A settled or aborted callback cannot start another page;
+in-flight browse still has its existing per-attempt deadline (not proof of
+server-side cancellation). No new SQL role, direct table access, copied
+corpus, or public MCP tool is required. Existing lexical and feedback routes
+are unchanged. This source-reader seam does not yet establish a trusted
+cloud candidate/source roster or activate semantic mode in production.
