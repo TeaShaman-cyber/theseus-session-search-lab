@@ -760,3 +760,24 @@ promotion or proof of coverage/currentness. A new accepted source generation
 may reuse the explicitly selected previous READY manifest. Do not publish a
 router descriptor for BUILDING or for source generations not matched to the
 actual serving catalog.
+
+### Direct worker source reader
+
+Use the existing restricted Neon `session_search_serving` database role
+and its existing `lookup_generation_texts_v1` SQL function. The native
+connection URI is obtained through the authorized Neon connection API.
+`NeonTextSource` reads the explicitly assigned 1–50 hashes from one pinned
+READY shard via the Neon SQL/HTTPS protocol. It uses a parameterized,
+read-only transaction, verifies generation/provider/shard identity, counts
+and original SHA-256, and continues a truncated suffix. It refuses missing
+or unfit groups and malformed responses. No new SQL function, role, bearer,
+shard handler or source store is needed.
+
+The controller owns source assignment and final READY publication. Enroll
+existing serving-role connection strings in the intended private worker
+using the provider's supported secret management; never put the strings
+in command arguments, logs, source control or model-visible output. The
+Qdrant writer is separate. This adapter does not grant authorization or
+publish READY. Keep one writer for the same generation. Authenticated
+Azure source access and full worker integration require separate runtime
+acceptance before moving an active writer.
