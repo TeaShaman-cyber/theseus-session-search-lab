@@ -2,7 +2,10 @@
 
 import io
 import json
+import os
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from session_search.embedding_runtime import create_app
@@ -89,3 +92,58 @@ class RuntimeTest(unittest.TestCase):
                 create_app(ENV)
             model.assert_called_once()
             factory.return_value.shutdown.assert_called_once()
+
+
+class BindingConfigTest(unittest.TestCase):
+    def load(self, **env):
+        from session_search.embedding_runtime import _load_semantic_binding
+        return _load_semantic_binding(env)
+
+    def test_disabled_and_legacy_inline_binding(self):
+        self.assertIsNone(self.load())
+        raw = '{"manifest":{},"ready":{},"roster":{}}'
+        self.assertEqual(self.load(SESSION_SEARCH_MAXSIM_BINDING_JSON=raw), json.loads(raw))
+
+    def test_large_file_binding_beyond_linux_environment_limit(self):
+        raw = '{"manifest":{},"ready":{},"roster":{}}' + " " * 200000
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "binding.json"
+            path.write_text(raw, encoding="utf-8")
+            self.assertEqual(
+                self.load(SESSION_SEARCH_MAXSIM_BINDING_FILE=str(path)),
+                json.loads(raw),
+            )
+            with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
+                self.load(SESSION_SEARCH_MAXSIM_BINDING_JSON=raw)
+
+    def test_binding_file_rejects_bad_inputs(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "binding.json"
+            for raw in (b"", b"\xff", b"{}", b'{"manifest":{},"manifest":{},"ready":{},"roster":{}}',
+                        b" " * (1048576 + 1)):
+                with self.subTest(size=len(raw)):
+                    path.write_bytes(raw)
+                    with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
+                        self.load(SESSION_SEARCH_MAXSIM_BINDING_FILE=str(path))
+            for invalid in ("", directory, str(path) + ".missing"):
+                with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
+                    self.load(SESSION_SEARCH_MAXSIM_BINDING_FILE=invalid)
+
+    def test_conflicting_sources_rejected(self):
+        with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
+            self.load(SESSION_SEARCH_MAXSIM_BINDING_JSON="{}",
+                      SESSION_SEARCH_MAXSIM_BINDING_FILE="/unused")
+
+    def test_file_mount_symlink_and_fifo(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "binding.json"
+            raw = '{"manifest":{},"ready":{},"roster":{}}'
+            path.write_text(raw, encoding="utf-8")
+            link = path.with_suffix(".link")
+            link.symlink_to(path)
+            self.assertEqual(self.load(SESSION_SEARCH_MAXSIM_BINDING_FILE=str(link)),
+                             json.loads(raw))
+            fifo = path.with_suffix(".fifo")
+            os.mkfifo(fifo)
+            with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
+                self.load(SESSION_SEARCH_MAXSIM_BINDING_FILE=str(fifo))

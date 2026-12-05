@@ -2,6 +2,8 @@
 
 import io
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from session_search.maxsim_http import MaxSimApplication, MAX_BODY, make_application
@@ -136,7 +138,21 @@ class CandidateHttpTest(unittest.TestCase):
         self.assertNotIn('"200"', json.dumps(result))
         self.assertEqual(HttpTest.invoke(self, HTTP_AUTHORIZATION="")[0], 401)
 
+    def _binding_json(self):
+        return json.dumps({
+            "manifest": self.manifest, "ready": self.ready, "roster": self.roster,
+        })
+
     def test_existing_embedding_runtime_serves_both_routes_with_one_model(self):
+        self._assert_dual_route({"SESSION_SEARCH_MAXSIM_BINDING_JSON": self._binding_json()})
+
+    def test_mounted_binding_file_serves_both_routes_with_one_model(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "binding.json"
+            path.write_text(self._binding_json() + " " * 200000, encoding="utf-8")
+            self._assert_dual_route({"SESSION_SEARCH_MAXSIM_BINDING_FILE": str(path)})
+
+    def _assert_dual_route(self, binding_env):
         from unittest.mock import patch
         from session_search.embedding_runtime import create_app
         from test_embedding_runtime import invoke, ENV
@@ -148,9 +164,7 @@ class CandidateHttpTest(unittest.TestCase):
             **ENV, "SESSION_SEARCH_MAXSIM_TOKEN": TOKEN + "-search",
             "SESSION_SEARCH_MAXSIM_READ_KEY": "synthetic-read-key",
             "SESSION_SEARCH_MAXSIM_COLLECTION_URL": "https://qdrant.test/collections/synthetic",
-            "SESSION_SEARCH_MAXSIM_BINDING_JSON": json.dumps({
-                "manifest": self.manifest, "ready": self.ready, "roster": self.roster,
-            }),
+            **binding_env,
         }
         with (
             patch("session_search.embedding_runtime.User2Encoder",

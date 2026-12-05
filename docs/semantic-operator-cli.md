@@ -519,9 +519,19 @@ generation-pinned source readback. The builder does not activate semantic MCP.
 
 The existing USER2 WSGI worker can serve the same authenticated
 `/v1/semantic-search` route alongside embeddings, without another model
-instance, process, database or source corpus. An explicit private
-`SESSION_SEARCH_MAXSIM_BINDING_JSON` contains the exact encoded manifest,
-READY receipt and BOUND source roster. For a selected cohort, the roster can
+instance, process, database or source corpus. Supply the exact encoded
+manifest, READY receipt and BOUND source roster as one private JSON document.
+Prefer `SESSION_SEARCH_MAXSIM_BINDING_FILE` pointing to an operator-provided,
+read-only regular file, bounded to 1 MiB. This is a startup snapshot, not
+a hot-reload mechanism. A provider mount may be a symlink to a regular file;
+non-regular, missing, malformed, oversized and conflicting configurations
+fail closed. The legacy `SESSION_SEARCH_MAXSIM_BINDING_JSON` inline mode
+is retained, bounded to 120 KiB (below the Linux 128 KiB single environment
+string limit on 4 KiB pages). Configure exactly one source or neither
+to disable semantic serving. Provider-specific transport limits still
+require separate qualification; a parser limit is not a storage guarantee.
+Do not place binding data in a public image or repository. Keep changing
+generation files separate from stable access credentials. For a selected cohort, the roster can
 be derived from the existing verified Neon source bundles for independently
 observed READY generations, matching every eligible cohort row exactly.
 Source bundle and cohort accepted-set identities need not be equal.
