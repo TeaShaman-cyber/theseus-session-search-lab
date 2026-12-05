@@ -1,6 +1,7 @@
 """Process entrypoint for the Azure USER2 WSGI worker."""
 
 import atexit
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -14,6 +15,7 @@ from .maxsim_http import ROUTE as SEMANTIC_ROUTE, make_candidate_application
 from .maxsim_index import MaxSimIndex
 from .semantic_transport import QdrantHTTPTransport
 from .strict_json import loads_strict
+from .semantic_generation import _stable_bytes
 from .local_user2 import User2Encoder
 
 
@@ -23,10 +25,27 @@ MAX_INLINE_BINDING_BYTES = 120 * 1024
 MAX_FILE_BINDING_BYTES = 1024 * 1024
 
 
-def _load_semantic_binding(env):
+def _load_semantic_binding(env, collection_reader=None):
     raw = env.get("SESSION_SEARCH_MAXSIM_BINDING_JSON")
     path = env.get("SESSION_SEARCH_MAXSIM_BINDING_FILE")
-    require(raw is None or path is None, "MAXSIM_BINDING_CONFIG")
+    pin = env.get("SESSION_SEARCH_MAXSIM_BINDING_SHA256")
+    require(sum(value is not None for value in (raw, path, pin)) <= 1,
+            "MAXSIM_BINDING_CONFIG")
+    if pin is not None:
+        require(isinstance(pin, str) and re.fullmatch(r"[0-9a-f]{64}", pin)
+                and collection_reader is not None, "MAXSIM_BINDING_CONFIG")
+        try:
+            binding = collection_reader("GET", "", None)["config"]["metadata"][
+                "theseus_binding_" + pin
+            ]
+            require(isinstance(binding, dict) and set(binding) == {"manifest", "ready", "roster"},
+                    "MAXSIM_BINDING_CONFIG")
+            data = _stable_bytes(binding)
+            require(len(data) <= MAX_FILE_BINDING_BYTES and hashlib.sha256(data).hexdigest() == pin,
+                    "MAXSIM_BINDING_CONFIG")
+        except (KeyError, TypeError, ValueError, RecursionError, OSError):
+            raise ValueError("MAXSIM_BINDING_CONFIG") from None
+        return binding
     if raw is None and path is None:
         return None
     try:
@@ -52,14 +71,18 @@ def _load_semantic_binding(env):
 
 
 def _semantic_application(env, service, telemetry):
-    binding = _load_semantic_binding(env)
-    if binding is None:
+    if all(env.get(name) is None for name in (
+        "SESSION_SEARCH_MAXSIM_BINDING_JSON", "SESSION_SEARCH_MAXSIM_BINDING_FILE",
+        "SESSION_SEARCH_MAXSIM_BINDING_SHA256",
+    )):
         return None
     token = env.get("SESSION_SEARCH_MAXSIM_TOKEN")
     key = env.get("SESSION_SEARCH_MAXSIM_READ_KEY")
     require(isinstance(key, str) and bool(key), "MAXSIM_READ_KEY_REQUIRED")
+    transport = QdrantHTTPTransport(env.get("SESSION_SEARCH_MAXSIM_COLLECTION_URL"), api_key=key)
+    binding = _load_semantic_binding(env, transport)
     index = MaxSimIndex(
-        QdrantHTTPTransport(env.get("SESSION_SEARCH_MAXSIM_COLLECTION_URL"), api_key=key),
+        transport,
         telemetry.tracer, telemetry.meter,
     )
 

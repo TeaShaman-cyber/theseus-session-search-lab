@@ -152,6 +152,18 @@ class CandidateHttpTest(unittest.TestCase):
             path.write_text(self._binding_json() + " " * 200000, encoding="utf-8")
             self._assert_dual_route({"SESSION_SEARCH_MAXSIM_BINDING_FILE": str(path)})
 
+    def test_collection_binding_serves_both_routes_with_one_model(self):
+        from unittest.mock import patch
+        from session_search.semantic_generation import _digest
+        binding = json.loads(self._binding_json())
+        pin = _digest(binding)
+        with patch("session_search.embedding_runtime.QdrantHTTPTransport") as transport:
+            transport.return_value.return_value = {"config": {"metadata": {
+                "theseus_binding_" + pin: binding,
+            }}}
+            self._assert_dual_route({"SESSION_SEARCH_MAXSIM_BINDING_SHA256": pin})
+            transport.return_value.assert_called_once_with("GET", "", None)
+
     def _assert_dual_route(self, binding_env):
         from unittest.mock import patch
         from session_search.embedding_runtime import create_app

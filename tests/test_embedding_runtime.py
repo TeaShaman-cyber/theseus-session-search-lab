@@ -162,3 +162,48 @@ class BindingConfigTest(unittest.TestCase):
             os.mkfifo(fifo)
             with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
                 self.load(SESSION_SEARCH_MAXSIM_BINDING_FILE=str(fifo))
+
+
+class CollectionBindingTest(unittest.TestCase):
+    def setUp(self):
+        from session_search.semantic_generation import _digest
+        self.binding = {"manifest": {}, "ready": {}, "roster": {}}
+        self.pin = _digest(self.binding)
+        self.env = {"SESSION_SEARCH_MAXSIM_BINDING_SHA256": self.pin}
+        self.info = {"config": {"metadata": {
+            "theseus_binding_" + self.pin: self.binding,
+        }}}
+
+    def load(self, env=None, info=None):
+        from session_search.embedding_runtime import _load_semantic_binding
+        reader = lambda method, path, body: self.info if info is None else info
+        return _load_semantic_binding(self.env if env is None else env, reader)
+
+    def test_collection_binding_uses_exact_pin(self):
+        self.assertEqual(self.load(), self.binding)
+
+    def test_missing_or_tampered_binding_fails_closed(self):
+        for info in ({}, {"config": {"metadata": {}}}, {"config": {"metadata": {
+            "theseus_binding_" + self.pin: {**self.binding, "ready": {"changed": True}},
+        }}}):
+            with self.subTest(info=info), self.assertRaisesRegex(ValueError, "MAXSIM_BINDING"):
+                self.load(info=info)
+
+    def test_conflicting_sources_and_invalid_pin_do_not_read_collection(self):
+        from session_search.embedding_runtime import _load_semantic_binding
+        for env in (
+            {**self.env, "SESSION_SEARCH_MAXSIM_BINDING_JSON": "{}"},
+            {**self.env, "SESSION_SEARCH_MAXSIM_BINDING_FILE": "/unused"},
+            {"SESSION_SEARCH_MAXSIM_BINDING_SHA256": ""},
+            {"SESSION_SEARCH_MAXSIM_BINDING_SHA256": "bad"},
+        ):
+            with self.subTest(env=env), self.assertRaisesRegex(ValueError, "MAXSIM_BINDING"):
+                _load_semantic_binding(env, lambda *args: self.fail("unexpected network read"))
+
+    def test_collection_size_limit(self):
+        from session_search.semantic_generation import _digest
+        binding = {**self.binding, "roster": {"padding": "x" * 1048576}}
+        pin = _digest(binding)
+        with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING"):
+            self.load({"SESSION_SEARCH_MAXSIM_BINDING_SHA256": pin},
+                      {"config": {"metadata": {"theseus_binding_" + pin: binding}}})
