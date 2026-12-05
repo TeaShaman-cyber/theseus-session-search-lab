@@ -181,7 +181,9 @@ VALUES(repeat('e',64),'byte-session',NULL,'COMPLETE_EXPOSED_CONVERSATION');
 INSERT INTO session_search.messages(generation_id,session_id,ordinal,message_id,role,search_class,text)
 VALUES(repeat('e',64),'byte-session',0,'large','user','dialogue',repeat('😀',66000)),
       (repeat('e',64),'byte-session',1,'small','user','dialogue','small');
-SELECT session_search.mark_generation_ready(repeat('e',64),repeat('b',64),1,2);
+DO $$ BEGIN
+    PERFORM session_search.mark_generation_ready(repeat('e',64),repeat('b',64),1,2);
+END $$;
 SET ROLE session_search_reader;
 DO $$
 DECLARE result jsonb;
