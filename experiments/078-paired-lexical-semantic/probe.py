@@ -121,24 +121,31 @@ def _private_file(path: Path) -> None:
         raise ValueError("PRIVATE_FILE_MODE")
 
 
+def require_exact_roster(expected_keys, observed_keys):
+    if set(observed_keys) != set(expected_keys):
+        raise ValueError("ROSTER_SOURCE_MISMATCH")
+
+
 def load_roster(corpus: Path, manifest: dict) -> dict[str, str]:
     from session_search.maxsim_manifest import validate_saved_manifest
     expected = validate_saved_manifest(manifest, manifest.get("generation"))
     db_path = corpus / "corpus.sqlite3"
     _private_file(db_path)
     found: dict[str, str] = {}
+    searchable: set[str] = set()
     with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         for (text,) in db.execute(
             "SELECT text FROM messages WHERE search_class IN ('dialogue','evidence') AND length(text)>0"
         ):
             key = _sha(text)
+            searchable.add(key)
             if key in expected:
                 prior = found.get(key)
                 if prior is not None and prior != text:
                     raise ValueError("SHA_COLLISION")
                 found[key] = text
-    if set(found) != set(expected):
-        raise ValueError("ROSTER_SOURCE_MISMATCH")
+    require_exact_roster(expected, searchable)
+    require_exact_roster(expected, found)
     return found
 
 

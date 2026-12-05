@@ -34,6 +34,8 @@ All arms rank the same frozen 108-document source roster.
 - `lexical_recall`: current `search_corpus(..., recall=True)` behavior on the same frozen corpus.
 - `semantic_maxsim`: accepted USER2 512/32 representation and exact generation-filtered MaxSim Qdrant search, with winning matrix/window verification.
 
+The harness fails closed unless the complete searchable lexical text set equals the frozen semantic manifest exactly; having the 108 expected texts plus any extra searchable text is rejected before ranking.
+
 Depth is 10. Metrics are target containment at Top1/3/5/10, MRR@10, returned source-text bytes and per-arm wall time. The latency figures are local/direct operator measurements, not App or end-user latency.
 
 | matched arm | Top1 | Top3 | Top5 | Top10 | MRR@10 | median latency |

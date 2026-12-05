@@ -35,6 +35,12 @@ class Experiment078Test(unittest.TestCase):
         self.assertEqual(order_or[0], both)
         self.assertEqual(order_and, [both])
 
+    def test_exact_roster_rejects_any_extra_searchable_text(self):
+        expected = {"a" * 64, "b" * 64}
+        self.probe["require_exact_roster"](expected, expected)
+        with self.assertRaisesRegex(ValueError, "ROSTER_SOURCE_MISMATCH"):
+            self.probe["require_exact_roster"](expected, expected | {"c" * 64})
+
     def test_panel_validation_rejects_score_dependent_or_duplicate_selection(self):
         base = {
             "schema": "theseus.session-search-experiment-078-panel.v1",
