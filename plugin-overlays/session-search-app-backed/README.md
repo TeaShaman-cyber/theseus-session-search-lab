@@ -175,7 +175,9 @@ Standalone remote-MCP packages are diagnostic/desktop-only for this project. Pro
 
 Host acceptance is runtime/catalog-aware, not tied to one historical shard pair.
 
-A fresh ChatGPT runtime must:
+Host acceptance must use current App/skill state. After a plugin release, first explicitly invoke/select the existing Session Search App and re-read the installed skill plus Arcade discovery in the current conversation. If the expected release/schema remains stale, retry from a fresh existing ChatGPT App conversation; do not create a replacement identity merely to refresh host state.
+
+The accepted host surface must:
 1. use the existing App-backed Session Search plugin;
 2. discover the Session Search domain tool through the Arcade host surface;
 3. execute a bounded read-only query;
