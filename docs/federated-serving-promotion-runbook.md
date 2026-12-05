@@ -331,9 +331,49 @@ refresh:
     Content-Type: application/json
     {}
 
-Use the existing authenticated Arcade operator surface. Do not delete/re-add the
-server, create a replacement production worker, or create a second production
-tool identity to defeat cache state.
+On the governed exe.dev VM, use the already installed
+`~/.local/bin/arcade-proxy-python` and the canonical
+`theseus.arcade_proxy.client()` helper (pinned arcadepy 1.8.0 at the
+2026-12-05 checkpoint). The `arcade-api` integration holds the project
+credential provider-side. Do not retrieve, duplicate, or persist it in
+the guest. See [Cloud Shell provider adapter](https://github.com/TeaShaman-cyber/theseus-cloud-shell/blob/main/providers/exe-dev/README.md)
+and [Research #112](https://github.com/TeaShaman-cyber/theseus-research/issues/112)
+for the original accepted route.
+
+First verify the existing worker with the SDK's
+`client().workers.get("theseus-session-search")`. Inspect only the worker
+identity, enabled state and expected URI, not secret-bearing headers.
+The gateway read is organization/project scoped:
+`GET /v1/orgs/{org_id}/projects/{project_id}/gateways/{gateway_id}`.
+Discover the actual organization/project using the existing authenticated
+management surface. The SDK's generic `get` with
+`cast_to=httpx.Response` permits bounded JSON metadata inspection; do not
+dump the entire worker or gateway configuration.
+
+On 2026-12-05, raw Python urllib against the integration returned HTTP
+403 with Cloudflare error 1010, repeating the documented historical
+client incompatibility in Research #112. The existing pinned SDK read
+the same worker and scoped gateway successfully; no credential change
+was needed. Treat unrelated authorization refusals independently;
+do not assume every 403 is this client incompatibility. The raw
+urllib failure does not establish that the authorized SDK route is down.
+
+For an accepted backend deployment, use the documented worker refresh
+through the authenticated SDK (generic `post`, with the exact existing
+worker path above). Re-read the same gateway allowlist and perform fresh
+App discovery and execution. The December 5 checkpoint verified SDK
+worker/gateway reads, not a new successful refresh: the preceding
+production deploy was refused by the host and independent readback
+showed no change. Do not refresh an unmodified old runtime as evidence
+of activating new semantics, or retry a refused production operation by
+changing transport.
+
+The native Arcade CLI previously required its own login configuration;
+the ChatGPT Arcade management MCP does not expose in-place worker
+refresh. Those are different surfaces, not substitutes for the existing
+governed SDK. Do not delete/re-add the server, create a replacement
+production worker, or create a second production tool identity to
+defeat cache state.
 
 If a candidate URI was temporarily used on an authorized operator path, restore
 the original production URI before terminal acceptance and read it back.
