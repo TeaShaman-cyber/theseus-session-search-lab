@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
 import { makeRouterHandler } from '../../functions/router/handler.mjs';
 import { makeShardHandler } from '../../functions/shard/handler.mjs';
+import { makeSessionBrowser } from '../../functions/router/session-browse.mjs';
+import { makeSemanticEvidenceReader } from '../../functions/router/semantic-evidence.mjs';
+import { createNoopTelemetry } from '../../functions/telemetry.mjs';
 import { makeSemanticJournal } from '../../functions/router/semantic-journal.mjs';
 import { makeFeedbackWriter, makeFeedbackReader } from '../../functions/router/feedback.mjs';
 
@@ -77,6 +81,22 @@ test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', 
   const second = await browse({ generation_id: generation, session_id: 'synthetic-session', ...position, limit: 1, max_chars: 20 });
   assert.equal(second.status, 200);
   assert.equal(second.result.messages[0].text, ' compass');
+  const evidenceBrowser = makeSessionBrowser({
+    catalog: [{ shard_id: 'synthetic-shard', provider: 'synthetic', state: 'READY', generation_id: generation, url: 'https://shard.test/search' }],
+    fetchImpl: (url, init) => shard.fetch(new Request(url, init)), shardAuthToken: shardToken,
+    shardTimeoutMs: 5000, telemetry: createNoopTelemetry(),
+  });
+  const readEvidence = makeSemanticEvidenceReader(evidenceBrowser, { pageChars: 6 });
+  const locator = { shard_id: 'synthetic-shard', generation_id: generation, session_id: 'synthetic-session',
+    message_id: first.result.messages[0].message_id, ordinal: first.result.messages[0].ordinal,
+    text_sha: createHash('sha256').update('copper compass').digest('hex') };
+  const evidence = await readEvidence(locator);
+  assert.equal(evidence.text, 'copper compass');
+  assert.equal(evidence.occurrence.generation_id, generation);
+  assert.equal(evidence.occurrence.message_id, locator.message_id);
+  await assert.rejects(readEvidence({ ...locator, text_sha: 'b'.repeat(64) }), /SEMANTIC_SOURCE_DIGEST/);
+  await assert.rejects(readEvidence(locator), /SEMANTIC_SOURCE_CLOSED/);
+  await assert.rejects(makeSemanticEvidenceReader(evidenceBrowser)({ ...locator, generation_id: 'c'.repeat(64) }), /SEMANTIC_SOURCE_UNAVAILABLE/);
   const missing = await browse({ generation_id: 'c'.repeat(64), session_id: 'synthetic-session' });
   assert.equal(missing.status, 503);
   assert.equal(missing.result.error, 'QUERY_FAILED');
