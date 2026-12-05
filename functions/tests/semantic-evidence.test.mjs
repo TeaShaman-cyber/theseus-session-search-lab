@@ -42,7 +42,7 @@ test('semantic callback reads complete pinned source through existing shard and 
   const handler = makeRouterHandler({
     catalog: [{ ...identity, provider: 'chatgpt', state: 'READY', url: 'https://shard.test/search' }],
     authToken: 'router', shardAuthToken: 'shard', fetchImpl,
-    semanticEvidenceLimits: { pageChars: 4, maxBytes: 100, maxPages: 8 },
+    semanticEvidenceLimits: { pageChars: 4, maxBytes: 100, maxPages: 3 },
     feedbackWriter: async () => ({}), semanticJournal: { admit: async () => {}, finish: async () => {} },
     semanticSearch: async (_, { readEvidence, requestRef }) => {
       evidence = await readEvidence(locator);
@@ -52,17 +52,19 @@ test('semantic callback reads complete pinned source through existing shard and 
         candidate_count: 1, output_truncated: false, groups: [evidence] };
     },
   });
-  const result = await (await handler.fetch(new Request('https://router.test/mcp', {
-    method: 'POST', headers: { authorization: 'Bearer router' },
-    body: JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'session_search',
-      arguments: { query: 'example', search_mode: 'semantic' } } }),
-  }))).json();
-  assert.equal(result.result.isError, false);
+  for (let request = 0; request < 2; request++) {
+    const result = await (await handler.fetch(new Request('https://router.test/mcp', {
+      method: 'POST', headers: { authorization: 'Bearer router' },
+      body: JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'session_search',
+        arguments: { query: 'example', search_mode: 'semantic' } } }),
+    }))).json();
+    assert.equal(result.result.isError, false);
+  }
   assert.equal(evidence.text, text);
   assert.deepEqual(evidence.occurrence, { ...identity, ordinal, message_id, provider: 'chatgpt',
     session_title: 'Branch', session_coverage: 'PARTIAL_SESSION_SLICE',
     role: 'user', search_class: 'dialogue', create_time: 12 });
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 6);
 });
 
 const complete = {
@@ -121,10 +123,10 @@ test('semantic evidence reader cannot start after dispatch settles', async () =>
       semanticSearch: async (_, { readEvidence, requestRef }) => {
         retained = readEvidence;
         if (fail) throw new Error('test failure');
-        return { status: 'FOUND', search_mode: 'semantic', request_ref: requestRef, feedback_required: true,
+        return { status: 'NO_SIGNAL', search_mode: 'semantic', request_ref: requestRef, feedback_required: true,
           coverage: 'COMPLETE_PROJECTION', currentness: 'UNKNOWN_WITHOUT_SOURCE_WATERMARK',
           verification_level: 'projection_consistency', evidence_status: 'UNADJUDICATED',
-          candidate_count: 1, output_truncated: false, groups: [] };
+          candidate_count: 0, output_truncated: false, groups: [] };
       },
     });
     await handler.fetch(new Request('https://router.test/mcp', {
@@ -145,4 +147,69 @@ test('rejects changed source metadata on a later page even with matching text di
     text_offset: 4, role: 'assistant' }] };
   const read = makeSemanticEvidenceReader(async input => input.cursor ? last : first);
   await assert.rejects(read(locator), /SEMANTIC_SOURCE_METADATA/);
+});
+
+test('evidence page and byte budgets apply across all reads in a request', async () => {
+  for (const limits of [{ maxPages: 1 }, { maxBytes: Buffer.byteLength(text) }]) {
+    let calls = 0;
+    const read = makeSemanticEvidenceReader(async () => { calls++; return complete; }, limits);
+    assert.equal((await read(locator)).text, text);
+    await assert.rejects(read(locator), /SEMANTIC_SOURCE_BUDGET/);
+    assert.equal(calls, 1);
+  }
+});
+
+test('one reader cannot dispatch concurrent pages and abort revokes in-flight evidence', async () => {
+  const controller = new AbortController();
+  let release;
+  let calls = 0;
+  const pending = new Promise(resolve => { release = resolve; });
+  const read = makeSemanticEvidenceReader(async () => { calls++; return calls === 1 ? pending : complete; });
+  const first = read(locator, { signal: controller.signal });
+  const rejected = assert.rejects(first, /SEMANTIC_SOURCE_ABORTED/);
+  try {
+    await assert.rejects(read(locator), /SEMANTIC_SOURCE_BUSY/);
+    assert.equal(calls, 1);
+  } finally {
+    controller.abort();
+    release(complete);
+    await rejected;
+  }
+});
+
+test('router revokes a pending first page at terminal dispatch without starting another', async () => {
+  const { calls, fetchImpl } = fixture();
+  let release;
+  let entered;
+  const gate = new Promise(resolve => { release = resolve; });
+  const started = new Promise(resolve => { entered = resolve; });
+  let rejected;
+  const handler = makeRouterHandler({
+    catalog: [{ ...identity, provider: 'chatgpt', state: 'READY', url: 'https://shard.test/search' }],
+    authToken: 'router', shardAuthToken: 'shard',
+    fetchImpl: async (url, init) => {
+      entered();
+      await gate;
+      return fetchImpl(url, init);
+    },
+    semanticEvidenceLimits: { pageChars: 4 },
+    feedbackWriter: async () => ({}), semanticJournal: { admit: async () => {}, finish: async () => {} },
+    semanticSearch: async (_, { readEvidence, requestRef }) => {
+      rejected = assert.rejects(readEvidence(locator), /SEMANTIC_SOURCE_ABORTED/);
+      await started;
+      return { status: 'NO_SIGNAL', search_mode: 'semantic', request_ref: requestRef, feedback_required: true,
+        coverage: 'COMPLETE_PROJECTION', currentness: 'UNKNOWN_WITHOUT_SOURCE_WATERMARK',
+        verification_level: 'projection_consistency', evidence_status: 'UNADJUDICATED',
+        candidate_count: 0, output_truncated: false, groups: [] };
+    },
+  });
+  const result = await (await handler.fetch(new Request('https://router.test/mcp', {
+    method: 'POST', headers: { authorization: 'Bearer router' },
+    body: JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'session_search',
+      arguments: { query: 'example', search_mode: 'semantic' } } }),
+  }))).json();
+  release();
+  await rejected;
+  assert.equal(result.result.isError, false);
+  assert.equal(calls.length, 1);
 });

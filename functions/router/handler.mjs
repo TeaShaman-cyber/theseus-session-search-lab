@@ -1,6 +1,6 @@
 import { hasValidBearerToken } from '../auth.mjs';
 import { makeSessionBrowser } from './session-browse.mjs';
-import { makeSemanticEvidenceReader } from './semantic-evidence.mjs';
+import { makeSemanticEvidenceReader, validateSemanticEvidenceLimits } from './semantic-evidence.mjs';
 import { createNoopTelemetry } from '../telemetry.mjs';
 import {
   handleMcpRequest,
@@ -117,6 +117,7 @@ export function makeRouterHandler({
 
   async function dispatchSemantic(input, requestRef, requestContext) {
     const controller = new AbortController();
+    const readSemanticEvidence = makeSemanticEvidenceReader(browseSession, evidenceLimits);
     let timer;
     try {
       const timeout = new Promise((_, reject) => {
@@ -224,7 +225,7 @@ export function makeRouterHandler({
     catalog, fetchImpl, shardAuthToken, shardTimeoutMs, telemetry,
   });
 
-  const readSemanticEvidence = makeSemanticEvidenceReader(browseSession, semanticEvidenceLimits);
+  const evidenceLimits = validateSemanticEvidenceLimits(semanticEvidenceLimits);
 
   async function searchFederated(rawInput, requestContext, requestRef) {
     const input = validateSearchInput(rawInput);

@@ -52,26 +52,38 @@ function checkSegment(message, offset, total) {
   return end;
 }
 
-export function makeSemanticEvidenceReader(browse, {
+export function validateSemanticEvidenceLimits({
   pageChars = 16000, maxBytes = 1048576, maxPages = 128,
 } = {}) {
-  requireSource(typeof browse === 'function' && Number.isInteger(pageChars)
+  requireSource(Number.isInteger(pageChars)
     && pageChars >= 1 && pageChars <= 100000 && Number.isSafeInteger(maxBytes)
     && maxBytes >= 1 && maxBytes <= 1048576 && Number.isInteger(maxPages)
     && maxPages >= 1 && maxPages <= 1024, 'CONFIG');
-  return async (locator, { signal, requestContext } = {}) => {
+  return { pageChars, maxBytes, maxPages };
+}
+
+// One reader belongs to one admitted semantic request, never to the router.
+export function makeSemanticEvidenceReader(browse, limits) {
+  requireSource(typeof browse === 'function', 'CONFIG');
+  const { pageChars, maxBytes, maxPages } = validateSemanticEvidenceLimits(limits);
+  let pages = 0;
+  let bytes = 0;
+  let busy = false;
+
+  async function read(locator, { signal, requestContext }) {
     checkLocator(locator);
     const base = { shard_id: locator.shard_id, generation_id: locator.generation_id,
       session_id: locator.session_id, limit: 1, max_chars: pageChars };
     const seen = new Set();
     const parts = [];
     let cursor = null;
-    let bytes = 0;
     let offset = 0;
     let total = null;
     let source = null;
-    for (let i = 0; i < maxPages; i++) {
+    while (true) {
       requireSource(!signal?.aborted, 'ABORTED');
+      requireSource(pages < maxPages && bytes < maxBytes, 'BUDGET');
+      pages++;
       const page = await browse({ ...base, ...(cursor ? { cursor } : { start_ordinal: locator.ordinal }) }, requestContext);
       requireSource(!signal?.aborted, 'ABORTED');
       const message = checkPage(page, locator);
@@ -101,6 +113,16 @@ export function makeSemanticEvidenceReader(browse, {
       cursor = page.next_cursor;
       seen.add(cursor);
     }
-    throw new Error('SEMANTIC_SOURCE_BUDGET');
+  }
+
+  return async (locator, options = {}) => {
+    requireSource(!options.signal?.aborted, 'ABORTED');
+    requireSource(!busy, 'BUSY');
+    busy = true;
+    try {
+      return await read(locator, options);
+    } finally {
+      busy = false;
+    }
   };
 }

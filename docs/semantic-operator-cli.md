@@ -564,8 +564,12 @@ complete message and hash, and refuses unavailable, stale or mismatched
 source. Same-ordinal earlier messages may be skipped in pinned order. It
 never substitutes a current or different message for the indexed occurrence.
 
-The configurable internal page, byte and page-count budgets are provisional
-resource bounds. An aborted semantic callback cannot start another page;
+Each admitted semantic request receives a fresh reader with a shared page-count
+and UTF-8 text-byte budget across all source reads, including skipped text.
+Only one read can be in flight per request; concurrent calls fail closed.
+The byte budget is checked on received text (not a wire-byte limit); an
+oversize page is rejected and exhausts the remaining budget. The default
+limits are provisional. A settled or aborted callback cannot start another page;
 in-flight browse still has its existing per-attempt deadline (not proof of
 server-side cancellation). No new SQL role, direct table access, copied
 corpus, or public MCP tool is required. Existing lexical and feedback routes
