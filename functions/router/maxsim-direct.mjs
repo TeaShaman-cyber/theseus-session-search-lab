@@ -1,17 +1,14 @@
-// Serving-only adapter: the Python operator owns immutable binding publication.
+// Serving-only adapter: the Python operator owns generation qualification.
 // No new model runtime or index writer. All network calls share the router deadline.
 import { createHash } from 'node:crypto';
-import { boundedResponse } from './semantic-transport.mjs';
+import { boundedResponse, materializeGroup } from './semantic-transport.mjs';
 
 const RECIPE = 'deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1';
 const WINDOW_RECIPE = RECIPE.replace(/:v1$/, ':full-windows:overlap32:v1');
 const SHA = /^[0-9a-f]{64}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const GENERATION = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-const MAX_BINDING = 1048576;
 const MAX_RESPONSE = 4000000;
 const MAX_WINDOWS = 256;
-const PAGE = 128;
 
 function check(ok, code) {
   if (!ok) throw new Error('MAXSIM_DIRECT_' + code);
@@ -21,29 +18,9 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
 const keysAre = (value, names) => object(value) && Object.keys(value).length === names.length
   && names.every(name => Object.hasOwn(value, name));
 
-// The qualified binding contains only JSON strings, safe integers, arrays and objects.
-// All object keys in the schema are ASCII (fixed field names or SHA-256).
-function stableJson(value, depth = 0) {
-  check(depth <= 64, 'BINDING_JSON');
-  if (value === null || typeof value === 'boolean' || typeof value === 'string'
-      || Number.isSafeInteger(value)) return JSON.stringify(value);
-  if (Array.isArray(value)) return '[' + value.map(v => stableJson(v, depth + 1)).join(',') + ']';
-  check(object(value), 'BINDING_JSON');
-  // Python canonical JSON uses code-point ordering, never locale collation.
-  const keys = Object.keys(value).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
-  check(keys.every(key => /^[\x20-\x7e]*$/.test(key)), 'BINDING_JSON');
-  return '{' + keys.map(key => JSON.stringify(key) + ':' + stableJson(value[key], depth + 1)).join(',') + '}';
-}
-
-export function bindingDigest(value) {
-  const raw = stableJson(value);
-  check(Buffer.byteLength(raw, 'utf8') <= MAX_BINDING, 'BINDING_LIMIT');
-  return createHash('sha256').update(raw).digest('hex');
-}
-
 function pointId(key) {
   // RFC UUIDv5 compatibility with the Python index writer only. SHA-1
-  // is not used for trust: the binding, text and matrix digests are SHA-256.
+  // is not used for trust: text and matrix digests are SHA-256.
   const bytes = createHash('sha1').update(Buffer.from('6ba7b8119dad11d180b400c04fd430c8', 'hex'))
     .update(WINDOW_RECIPE + '\0' + key).digest().subarray(0, 16);
   bytes[6] = (bytes[6] & 15) | 80;
@@ -59,80 +36,88 @@ function windows(length) {
   return count;
 }
 
-function readBinding(info, pin, rosterSha) {
-  const binding = info?.config?.metadata?.['theseus_binding_' + pin];
-  check(keysAre(binding, ['manifest', 'ready', 'roster']) && bindingDigest(binding) === pin, 'BINDING');
-  const { manifest, ready, roster } = binding;
-  // The externally pinned digest authenticates the exact previously qualified
-  // manifest/READY/roster object, not a mutable Qdrant-provided hash.
-  check(manifest?.recipe === WINDOW_RECIPE && isSha(manifest.generation)
-    && isSha(manifest.manifest_sha) && ready?.status === 'READY'
-    && ready.generation === manifest.generation && ready.manifest_sha === manifest.manifest_sha
-    && roster?.status === 'BOUND' && roster.maxsim_generation === manifest.generation
-    && roster.roster_sha256 === rosterSha && isSha(rosterSha)
-    && roster.accepted_set_sha256 === manifest.source?.accepted_set_sha256
-    && Array.isArray(manifest.rows) && manifest.source.distinct === manifest.rows.length
-    && object(roster.by_text_sha) && Object.keys(roster.by_text_sha).length === manifest.rows.length
-    && Array.isArray(roster.neon_shards) && roster.neon_shards.length > 0, 'BINDING');
-  const expected = new Map();
-  let occurrences = 0;
-  let previous = '';
-  for (const row of manifest.rows) {
-    check(keysAre(row, ['text_sha', 'token_count', 'matrix_sha'])
-      && isSha(row.text_sha) && isSha(row.matrix_sha) && row.text_sha > previous, 'BINDING');
-    const locators = roster.by_text_sha[row.text_sha];
-    check(Array.isArray(locators) && locators.length > 0, 'BINDING');
-    occurrences += locators.length;
-    expected.set(row.text_sha, { ...row, id: pointId(row.text_sha), windows: windows(row.token_count) });
-    previous = row.text_sha;
-  }
-  check(occurrences === roster.occurrence_count && occurrences === manifest.source.occurrences, 'BINDING');
-  return { manifest, roster, expected };
+function qualifiedShards(ready, catalog) {
+  check(keysAre(ready, ['status', 'generation', 'distinct', 'coverage', 'shards'])
+    && ready.status === 'READY' && isSha(ready.generation)
+    && Number.isSafeInteger(ready.distinct) && ready.distinct >= 0
+    && ['COMPLETE_PROJECTION', 'PARTIAL_PROJECTION'].includes(ready.coverage)
+    && Array.isArray(ready.shards) && ready.shards.length > 0
+    && Array.isArray(catalog), 'CONFIG');
+  const ids = new Set();
+  const shards = ready.shards.map(pin => {
+    check(keysAre(pin, ['shard_id', 'generation_id']) && isSha(pin.generation_id)
+      && !ids.has(pin.shard_id), 'CONFIG');
+    const matches = catalog.filter(row => row.shard_id === pin.shard_id);
+    check(matches.length === 1 && matches[0].state === 'READY'
+      && matches[0].generation_id === pin.generation_id, 'STALE');
+    ids.add(pin.shard_id);
+    const shard = matches[0];
+    const searchUrl = endpoint(shard.url, /\/search$/);
+    return { ...shard, lookupUrl: searchUrl.replace(/\/search$/, '/text-lookup') };
+  });
+  check(ready.coverage !== 'COMPLETE_PROJECTION' || shards.length === catalog.length, 'COVERAGE');
+  return shards;
 }
 
-function checkCollection(info) {
-  const p = info?.config?.params;
-  check(p?.replication_factor === 1 && p.write_consistency_factor === 1
-    && p.vectors?.size === 384 && p.vectors.distance === 'Dot'
-    && [undefined, null, 'float32'].includes(p.vectors.datatype)
-    && p.vectors.multivector_config?.comparator === 'max_sim'
-    && info.payload_schema?.generations?.data_type === 'keyword', 'COLLECTION');
-}
-
-function checkedPoint(row, expected, generation) {
+function checkedPoint(row, generation) {
   const p = row?.payload;
-  const e = expected.get(p?.text_sha);
-  check(e && row.id === e.id && keysAre(p, ['recipe', 'text_sha', 'token_count', 'matrix_sha', 'generations'])
-    && p.recipe === WINDOW_RECIPE && p.token_count === e.token_count && p.matrix_sha === e.matrix_sha
+  check(keysAre(p, ['recipe', 'text_sha', 'token_count', 'matrix_sha', 'generations'])
+    && p.recipe === WINDOW_RECIPE && isSha(p.text_sha) && isSha(p.matrix_sha)
+    && row.id === pointId(p.text_sha)
     && Array.isArray(p.generations) && p.generations.length <= 64
     && p.generations.every(g => typeof g === 'string' && GENERATION.test(g))
     && new Set(p.generations).size === p.generations.length && p.generations.includes(generation), 'POINT');
-  return e;
+  return { id: row.id, text_sha: p.text_sha, token_count: p.token_count, matrix_sha: p.matrix_sha,
+    windows: windows(p.token_count) };
 }
 
-async function verifyMembership(request, expected, generation, filter) {
+async function resolveSources(read, shards, hashes, token) {
+  const results = new Map(hashes.map(key => [key, { count: 0, locators: [] }]));
+  const replies = await Promise.all(shards.map(async shard => ({
+    shard,
+    body: await read(shard.lookupUrl, { authorization: 'Bearer ' + token },
+      { generation_id: shard.generation_id, text_hashes: hashes, limit: 256 }),
+  })));
   const seen = new Set();
-  const offsets = new Set();
-  let offset = null;
-  do {
-    const page = await request('/points/scroll?consistency=all', {
-      filter, limit: PAGE, with_payload: true, with_vector: false, ...(offset === null ? {} : { offset }),
-    });
-    check(keysAre(page, ['points', 'next_page_offset']) && Array.isArray(page.points)
-      && page.points.length <= PAGE, 'MEMBERSHIP');
-    for (const row of page.points) {
-      const e = checkedPoint(row, expected, generation);
-      check(!seen.has(e.text_sha), 'MEMBERSHIP');
-      seen.add(e.text_sha);
+  for (const {shard, body} of replies) {
+    check(body?.status === 'OK' && body.generation_binding === 'router_pinned_v1'
+      && body.shard_id === shard.shard_id && body.provider === shard.provider
+      && body.generation_id === shard.generation_id && keysAre(body.counts, hashes)
+      && Array.isArray(body.locators) && body.locators.length <= 256, 'SOURCE');
+    let total = 0;
+    const returned = new Map();
+    for (const key of hashes) {
+      const count = body.counts[key];
+      check(Number.isSafeInteger(count) && count >= 0, 'SOURCE');
+      results.get(key).count += count;
+      check(Number.isSafeInteger(results.get(key).count), 'SOURCE');
+      total += count;
     }
-    offset = page.next_page_offset;
-    if (offset !== null) {
-      check(typeof offset === 'string' && UUID.test(offset) && !offsets.has(offset)
-        && page.points.length > 0 && seen.size <= expected.size, 'MEMBERSHIP');
-      offsets.add(offset);
+    check(Number.isSafeInteger(total) && body.locators.length === Math.min(total, 256)
+      && body.truncated === (total > 256), 'SOURCE');
+    for (const locator of body.locators) {
+      check(keysAre(locator, ['text_sha', 'shard_id', 'generation_id', 'session_id', 'message_id', 'ordinal'])
+        && results.has(locator.text_sha) && locator.shard_id === shard.shard_id
+        && locator.generation_id === shard.generation_id
+        && typeof locator.session_id === 'string' && locator.session_id.length > 0 && locator.session_id.length <= 512
+        && typeof locator.message_id === 'string' && locator.message_id.length > 0 && locator.message_id.length <= 512
+        && Number.isInteger(locator.ordinal) && locator.ordinal >= 0 && locator.ordinal <= 2147483647, 'SOURCE');
+      const identity = JSON.stringify([locator.shard_id, locator.session_id, locator.message_id]);
+      check(!seen.has(identity), 'SOURCE');
+      seen.add(identity);
+      returned.set(locator.text_sha, (returned.get(locator.text_sha) ?? 0) + 1);
+      results.get(locator.text_sha).locators.push(locator);
     }
-  } while (offset !== null);
-  check(seen.size === expected.size, 'MEMBERSHIP');
+    // A limited response may omit a suffix, never a higher-ranked match.
+    let remaining = 256;
+    for (const key of hashes) {
+      const count = Math.min(remaining, body.counts[key]);
+      check((returned.get(key) ?? 0) === count, 'SOURCE');
+      remaining -= count;
+    }
+  }
+  for (const result of results.values()) check(result.count > 0, 'SOURCE_MISSING');
+  return results;
 }
 
 function fp32(values) {
@@ -157,9 +142,10 @@ function dot(a, b) {
   return sum + correction;
 }
 
-function verifyHit(row, selected, e, query, generation, expected, roster) {
-  checkedPoint(row, expected, generation);
-  check(stableJson(row.payload) === stableJson(selected.payload)
+function verifyHit(row, selected, e, query, generation) {
+  const observed = checkedPoint(row, generation);
+  check(observed.id === e.id && observed.matrix_sha === e.matrix_sha
+    && observed.token_count === e.token_count && observed.text_sha === e.text_sha
     && Array.isArray(row.vector) && row.vector.length === e.windows, 'READBACK');
   const hash = createHash('sha256');
   let score = -Infinity;
@@ -178,8 +164,7 @@ function verifyHit(row, selected, e, query, generation, expected, roster) {
   check(hash.digest('hex') === e.matrix_sha, 'MATRIX_DIGEST');
   check(Math.abs(score - selected.score) <= 1e-5, 'SCORE');
   const start = best * 473;
-  return { text_sha: e.text_sha, score, winning_window: { start, end: Math.min(start + 505, e.token_count) },
-    locators: roster.by_text_sha[e.text_sha] };
+  return { text_sha: e.text_sha, score, winning_window: { start, end: Math.min(start + 505, e.token_count) } };
 }
 
 function endpoint(value, path) {
@@ -190,18 +175,21 @@ function endpoint(value, path) {
   return url.href;
 }
 
-export function makeDirectCandidates({ embeddingEndpoint, embeddingToken, collectionUrl, readKey,
-  bindingSha, rosterSha, fetchImpl = fetch }) {
+export function makeDirectSearch({ embeddingEndpoint, embeddingToken, collectionUrl, readKey,
+  ready, catalog, shardAuthToken, fetchImpl = fetch }) {
   const embed = endpoint(embeddingEndpoint, /^\/v1\/embeddings$/);
   const collection = endpoint(collectionUrl, /^\/collections\/[A-Za-z0-9][A-Za-z0-9._-]{0,254}$/);
   check(typeof embeddingToken === 'string' && /^[!-~]{32,256}$/.test(embeddingToken)
     && typeof readKey === 'string' && /^[!-~]{1,512}$/.test(readKey)
-    && isSha(bindingSha) && isSha(rosterSha), 'CONFIG');
+    && typeof shardAuthToken === 'string' && /^[!-~]{1,512}$/.test(shardAuthToken), 'CONFIG');
+  const shards = qualifiedShards(ready, catalog);
+  const {generation, distinct, coverage} = ready;
 
-  return async ({ query, limit }, { requestRef, signal }) => {
+  return async ({ query, limit }, { requestRef, signal, readEvidence }) => {
     check(typeof query === 'string' && query.trim() && query.length <= 8192
       && Number.isSafeInteger(limit) && limit >= 1 && limit <= 50
-      && typeof requestRef === 'string' && /^[0-9a-f]{32}$/.test(requestRef) && signal, 'REQUEST');
+      && typeof requestRef === 'string' && /^[0-9a-f]{32}$/.test(requestRef) && signal
+      && typeof readEvidence === 'function', 'REQUEST');
     async function read(url, headers, body) {
       check(!signal.aborted, 'ABORTED');
       try {
@@ -220,14 +208,9 @@ export function makeDirectCandidates({ embeddingEndpoint, embeddingToken, collec
       check(reply?.status === 'ok' && Object.hasOwn(reply, 'result'), 'QDRANT');
       return reply.result;
     }
-    const info = await request('');
-    checkCollection(info);
-    const { manifest, roster, expected } = readBinding(info, bindingSha, rosterSha);
-    const generation = manifest.generation;
     const filter = { must: [{ key: 'generations', match: { value: generation } }] };
-    await verifyMembership(request, expected, generation, filter);
     const candidates = [];
-    if (expected.size > 0) {
+    if (distinct > 0) {
       const response = await read(embed, { authorization: 'Bearer ' + embeddingToken }, { recipe: RECIPE, kind: 'query', texts: [query] });
       check(keysAre(response, ['recipe', 'vectors']) && response.recipe === RECIPE
         && Array.isArray(response.vectors) && response.vectors.length === 1, 'ENCODER');
@@ -236,13 +219,13 @@ export function makeDirectCandidates({ embeddingEndpoint, embeddingToken, collec
         query: [vector], filter, limit, params: { exact: true, quantization: { ignore: true } },
         with_payload: true, with_vector: false,
       });
-      check(Array.isArray(ranked?.points) && ranked.points.length === Math.min(limit, expected.size), 'RANK');
+      check(Array.isArray(ranked?.points) && ranked.points.length === Math.min(limit, distinct), 'RANK');
       const selected = new Map();
       let previous = Infinity;
       for (const row of ranked.points) {
-        const e = checkedPoint(row, expected, generation);
+        const e = checkedPoint(row, generation);
         check(!selected.has(e.id) && Number.isFinite(row.score) && row.score <= previous && row.vector == null, 'RANK');
-        selected.set(e.id, row);
+        selected.set(e.id, {row, identity: e});
         previous = row.score;
       }
       // Fetch selected matrices in rank order, capped by the Python window budget.
@@ -254,22 +237,41 @@ export function makeDirectCandidates({ embeddingEndpoint, embeddingToken, collec
         const byId = new Map(rows.map(row => [row?.id, row]));
         check(byId.size === batch.length && batch.every(id => byId.has(id)), 'READBACK');
         for (const id of batch) {
-          const selectedRow = selected.get(id);
-          const e = expected.get(selectedRow.payload.text_sha);
-          candidates.push(verifyHit(byId.get(id), selectedRow, e, vector, generation, expected, roster));
+          const {row, identity} = selected.get(id);
+          candidates.push(verifyHit(byId.get(id), row, identity, vector, generation));
         }
         batch = [];
         weight = 0;
       }
-      for (const [id, row] of selected) {
-        const count = expected.get(row.payload.text_sha).windows;
+      for (const [id, value] of selected) {
+        const count = value.identity.windows;
         if (batch.length > 0 && weight + count > MAX_WINDOWS) await flush();
         batch.push(id);
         weight += count;
       }
       if (batch.length > 0) await flush();
     }
-    return { request_ref: requestRef, roster_sha256: roster.roster_sha256, maxsim_generation: generation,
-      neon_shards: roster.neon_shards, distinct: expected.size, candidates };
+    const groups = [];
+    let occurrenceCount = 0;
+    if (candidates.length) {
+      const sources = await resolveSources(read, shards, candidates.map(c => c.text_sha), shardAuthToken);
+      for (const candidate of candidates) {
+        const source = sources.get(candidate.text_sha);
+        occurrenceCount += source.count;
+        if (occurrenceCount > 256 || source.locators.length !== source.count) break;
+        const group = await materializeGroup({...candidate, locators: source.locators}, readEvidence);
+        if (Buffer.byteLength(JSON.stringify([...groups, group]), 'utf8') > 262144) break;
+        groups.push(group);
+      }
+    }
+    const truncated = groups.length !== candidates.length;
+    return {
+      status: groups.length ? 'FOUND' : (truncated ? 'TRUNCATED' : 'NO_SIGNAL'),
+      request_ref: requestRef, search_mode: 'semantic', feedback_required: true,
+      coverage, indexed_distinct: distinct,
+      source_shards: shards.map(({shard_id,generation_id}) => ({shard_id,generation_id})),
+      currentness: 'UNKNOWN_WITHOUT_SOURCE_WATERMARK', verification_level: 'projection_consistency',
+      evidence_status: 'UNADJUDICATED', candidate_count: candidates.length, output_truncated: truncated, groups,
+    };
   };
 }

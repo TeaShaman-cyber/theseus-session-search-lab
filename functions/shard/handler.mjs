@@ -1,6 +1,6 @@
 import { hasValidBearerToken } from '../auth.mjs';
 import { createNoopTelemetry } from '../telemetry.mjs';
-import { buildGroupedSearchCall, buildSearchCall, buildSessionBrowseCall } from './core.mjs';
+import { buildGroupedSearchCall, buildSearchCall, buildSessionBrowseCall, buildTextLookupCall } from './core.mjs';
 
 function buildDefaultSearchCall(input = {}) {
   // Missing result_shape is the rolling-upgrade compatibility contract for older routers.
@@ -42,11 +42,13 @@ const PUBLIC_VALIDATION_CODES = [
   'MESSAGE_OUT_OF_BOUNDS',
   'OFFSET_OUT_OF_BOUNDS',
   'CHAR_BUDGET_OUT_OF_BOUNDS',
+  'TEXT_LOOKUP_INVALID',
 ];
 
-function prepareCall(input, browse) {
+function prepareCall(input, route) {
   try {
-    return { call: browse ? buildSessionBrowseCall(input) : buildDefaultSearchCall(input) };
+    return { call: route === 'browse' ? buildSessionBrowseCall(input)
+      : route === 'lookup' ? buildTextLookupCall(input) : buildDefaultSearchCall(input) };
   } catch (error) {
     const publicCode = PUBLIC_VALIDATION_CODES.find(code => code === error?.message);
     if (!publicCode) throw error;
@@ -65,6 +67,7 @@ function routeFor(request, url) {
   if (request.method === 'GET' && url.pathname === '/health') return 'health';
   if (request.method === 'POST' && url.pathname === '/search') return 'search';
   if (request.method === 'POST' && url.pathname === '/session-read') return 'browse';
+  if (request.method === 'POST' && url.pathname === '/text-lookup') return 'lookup';
   return 'not_found';
 }
 
@@ -81,7 +84,7 @@ export function makeShardHandler(executeSearch, { telemetry = createNoopTelemetr
           observation.setResult({ resultStatus: 'OK' });
           return json({ status: 'OK', service: 'session-search-shard' });
         }
-        if (request.method !== 'POST' || !['/search', '/session-read'].includes(url.pathname)) {
+        if (request.method !== 'POST' || !['/search', '/session-read', '/text-lookup'].includes(url.pathname)) {
           observation.setErrorClass('not_found');
           return json({ error: 'NOT_FOUND' }, 404);
         }
@@ -92,16 +95,18 @@ export function makeShardHandler(executeSearch, { telemetry = createNoopTelemetr
         try {
           const input = await request.json();
           const browse = url.pathname === '/session-read';
-          const { call, validationError } = prepareCall(input, browse);
+          const lookup = url.pathname === '/text-lookup';
+          const { call, validationError } = prepareCall(input, routeFor(request, url));
           if (validationError) {
             observation.setErrorClass('validation');
             return json({ error: validationError }, 400);
           }
-          const pinned = browse || Object.prototype.hasOwnProperty.call(input, 'generation_id');
+          const pinned = browse || lookup || Object.prototype.hasOwnProperty.call(input, 'generation_id');
           const result = await observation.withDatabaseCall(() => executeSearch(call));
           if (pinned && result?.generation_id !== input.generation_id) {
             throw new Error('PINNED_GENERATION_MISMATCH');
           }
+          if (lookup && result?.status !== 'OK') throw new Error('PINNED_LOOKUP_MISMATCH');
           if (browse && (result?.status !== 'OK' || result.session_id !== input.session_id)) {
             throw new Error('PINNED_SESSION_MISMATCH');
           }

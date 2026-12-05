@@ -138,6 +138,36 @@ BEGIN
     END;
 END
 $$;
+DO $$
+DECLARE result jsonb;
+        key text := encode(sha256(convert_to('copper compass','UTF8')),'hex');
+BEGIN
+    result := session_search.lookup_generation_texts_v1(repeat('a',64),ARRAY[key,repeat('f',64)],1);
+    IF result->>'generation_id' IS DISTINCT FROM repeat('a',64)
+       OR (result->'counts'->>key)::integer IS DISTINCT FROM 2
+       OR (result->'counts'->>repeat('f',64))::integer IS DISTINCT FROM 0
+       OR jsonb_array_length(result->'locators') IS DISTINCT FROM 1
+       OR result->'locators'->0->>'message_id' IS DISTINCT FROM 'm1'
+       OR result->'locators'->0->>'text_sha' IS DISTINCT FROM key
+       OR (result->>'truncated')::boolean IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'bounded hash lookup contract failed';
+    END IF;
+    result := session_search.lookup_generation_texts_v1(repeat('a',64),ARRAY[key],2);
+    IF jsonb_array_length(result->'locators') IS DISTINCT FROM 2
+       OR (result->>'truncated')::boolean IS DISTINCT FROM false THEN
+        RAISE EXCEPTION 'complete hash lookup contract failed';
+    END IF;
+    BEGIN
+        PERFORM session_search.lookup_generation_texts_v1(repeat('f',64),ARRAY[key],2);
+        RAISE EXCEPTION 'missing generation accepted';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    BEGIN
+        PERFORM session_search.lookup_generation_texts_v1(repeat('a',64),ARRAY[key,key],2);
+        RAISE EXCEPTION 'duplicate hash accepted';
+    EXCEPTION WHEN invalid_parameter_value THEN NULL;
+    END;
+END $$;
 RESET ROLE;
 -- Keep unprofiled routines separate: their measured coverage is unknown.
 COPY (

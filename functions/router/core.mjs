@@ -607,7 +607,7 @@ function validateSemanticInput(input, limits) {
 export function validateSemanticResult(value, limit) {
   if (!value || value.search_mode !== 'semantic' || value.feedback_required !== true
       || typeof value.request_ref !== 'string' || !FEEDBACK_REF.test(value.request_ref)
-      || value.coverage !== 'COMPLETE_PROJECTION' || value.currentness !== 'UNKNOWN_WITHOUT_SOURCE_WATERMARK'
+      || !['COMPLETE_PROJECTION', 'PARTIAL_PROJECTION'].includes(value.coverage) || value.currentness !== 'UNKNOWN_WITHOUT_SOURCE_WATERMARK'
       || value.verification_level !== 'projection_consistency' || value.evidence_status !== 'UNADJUDICATED'
       || !Array.isArray(value.groups) || !Number.isInteger(value.candidate_count)
       || value.candidate_count < value.groups.length || value.candidate_count > limit

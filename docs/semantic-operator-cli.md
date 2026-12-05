@@ -646,41 +646,69 @@ corpus, or public MCP tool is required. Existing lexical and feedback routes
 are unchanged. This source-reader seam does not yet establish a trusted
 cloud candidate/source roster or activate semantic mode in production.
 
-## Direct router candidate transport (#500)
+## Direct router transport (#500): source-side hash lookup
 
-The opt-in `SESSION_SEARCH_SEMANTIC_BACKEND=direct` keeps USER2 as a
-standalone embedding service. The existing Neon router calls its
-`/v1/embeddings` route, searches the existing Qdrant collection, verifies
-selected FP32 matrices and materializes source evidence using the unchanged
-bound candidate reader and feedback journal. The Python operator still owns
-index generation and the independently qualified binding. No extra service
-or new model deployment is required by this path.
+The direct backend keeps Azure USER2 as an embedding-only service. Qdrant
+is a derived vector index; the existing READY Neon source projections own
+original text and provenance. The accepted corpus/ledger remains the
+underlying source authority. Do not copy every occurrence locator into
+Qdrant metadata or scroll the complete generation on each query.
 
-Configure the existing semantic enable flag and roster pin, plus:
-`SESSION_SEARCH_SEMANTIC_EMBEDDING_ENDPOINT`,
-`SESSION_SEARCH_SEMANTIC_EMBEDDING_TOKEN`,
-`SESSION_SEARCH_SEMANTIC_QDRANT_COLLECTION_URL`,
-`SESSION_SEARCH_SEMANTIC_QDRANT_READ_KEY` and
-`SESSION_SEARCH_SEMANTIC_BINDING_SHA256`. The latter pins the full canonical
-qualified binding in Qdrant collection metadata under
-`theseus_binding_<sha256>`. It must be obtained from the independently
-verified operator artifact, never from an untrusted collection response.
-Do not configure the legacy semantic endpoint/token alongside direct mode.
-The default HTTP backend and disabled lexical runtime remain available.
+The existing Python refresh operator verifies matrix bytes, exact membership
+and unchanged accepted source before publishing READY. Independently verify
+the source shards and the actual indexed scope before serving promotion.
+The existing router configuration carries only a small qualified descriptor
+in `SESSION_SEARCH_SEMANTIC_READY`:
 
-The router checks the whole binding digest, collection configuration,
-complete generation membership, ordered candidate identities and selected
-matrix readback (FP32 digest, window coverage and score within the existing
-1e-5 tolerance). All requests share the existing caller deadline; redirects
-and out-of-contract responses fail closed. Binding size is bounded to 1 MiB,
-individual HTTP response size to 4,000,000 bytes, selected matrix batches to
-256 windows. Full membership verification is still linear in cohort size;
-these pilot bounds do not establish full-corpus capacity. Existing pinned
-catalog and source evidence checks remain required. Do not equate local
-cross-language parity with live Neon deployment acceptance.
+    {"status":"READY","generation":"<maxsim generation SHA256>","distinct":108,
+     "coverage":"PARTIAL_PROJECTION",
+     "shards":[{"shard_id":"<existing shard>","generation_id":"<READY source SHA256>"}]}
 
-The candidate requires independently qualified read-only Qdrant and
-embedding credentials in the selected Neon runtime. The direct transport
-adds no credential enrollment mechanism. Keep the existing Azure revision
-unchanged; validate candidate branch egress, actual USER2 inference,
-source evidence and feedback before production activation.
+The descriptor is an operator assertion derived from the accepted READY
+receipt, not a mutable Qdrant pointer. Use PARTIAL_PROJECTION for a subset;
+COMPLETE_PROJECTION requires verified full coverage of the selected catalog
+and all of its shards. Changing the descriptor is an ordinary reviewed data
+promotion, separate from credential enrollment. Retain the old generation
+through rollout and in-flight requests. No distributed transaction or new
+metadata service is required.
+
+Use the existing embedding endpoint/token and Qdrant collection/read-key
+settings with `SESSION_SEARCH_SEMANTIC_BACKEND=direct`, the existing semantic
+enable flag and shard authorization. The direct backend refuses the old
+binding/roster pin settings; the legacy HTTP backend remains unchanged.
+Use the qualified Qdrant HTTPS 443 endpoint.
+
+Migration 015 adds one ordinary partial expression index to existing
+messages, using the immutable pgcrypto text digest in UTF-8. It adds one
+bounded reader function to the existing shard role (not direct table access),
+served at the authenticated internal /text-lookup route, not a public MCP
+tool. Qualify pgcrypto in public, UTF-8 and data-project storage headroom
+before rollout. Do not apply DDL to active shards without the normal
+reviewed migration path. Deploy compatible shard functions before enabling
+the direct router.
+
+At search time: encode query, Qdrant exact top-K filtered by pinned generation,
+verify selected matrices and compute winning windows, resolve only those
+text hashes inside the pinned READY shards, then use the existing bounded
+source reader to verify original text and provenance. Missing/stale source
+or malformed response fails closed. Total occurrence counts and limits are
+explicit; a truncated response cannot silently masquerade as a complete
+group. Matching duplicate text in the pinned source shards may legitimately
+have more occurrences than the encoding cohort. The result states the
+indexed distinct count, source shard pins and projection coverage. Do not
+upgrade source watermark currentness.
+
+The full membership and independent expected-matrix checks move to
+publication; selected matrix digest checks now compare against the derived
+point identity, not an independently fetched whole-manifest roster. This
+ordinary derived-index trust model does not claim cryptographic proof
+against a malicious Qdrant. The previous monolithic pilot can be reproduced
+from its accepted historical commit and deployment; no new use of that
+metadata path is planned. Do not prune live or rollback bindings or
+generations as a side effect of this source change.
+
+On 2026-12-05, a local isolated PostgreSQL 17.12 test on three verified
+ChatGPT source bundles resolved all 131,411 eligible occurrences with exact
+Python/SQL hash-count parity; the combined index used 6,971,392 bytes and
+three 20-hash lookups took 0.715–1.142 ms database execution time. These are
+local measurements, not live Neon latency or full Qdrant capacity evidence.

@@ -7,6 +7,7 @@ import pg from 'pg';
 import { makeRouterHandler } from '../../functions/router/handler.mjs';
 import { makeShardHandler } from '../../functions/shard/handler.mjs';
 import { makeSessionBrowser } from '../../functions/router/session-browse.mjs';
+import { makeDirectSearch } from '../../functions/router/maxsim-direct.mjs';
 import { makeSemanticEvidenceReader } from '../../functions/router/semantic-evidence.mjs';
 import { createNoopTelemetry } from '../../functions/telemetry.mjs';
 import { makeSemanticJournal } from '../../functions/router/semantic-journal.mjs';
@@ -72,6 +73,18 @@ test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', 
     }));
     return { status: response.status, result: await response.json() };
   };
+  const hash = createHash('sha256').update('copper compass').digest('hex');
+  const lookup = await shard.fetch(new Request('https://shard.test/text-lookup', {
+    method:'POST', headers:{authorization:'Bearer '+shardToken,'content-type':'application/json'},
+    body:JSON.stringify({generation_id:generation,text_hashes:[hash],limit:1}),
+  }));
+  assert.equal(lookup.status,200);
+  const located = await lookup.json();
+  assert.equal(located.generation_binding,'router_pinned_v1');
+  assert.equal(located.counts[hash],2);
+  assert.equal(located.locators.length,1);
+  assert.equal(located.locators[0].message_id,'m1');
+  assert.equal(located.truncated,true);
   const first = await browse({ generation_id: generation, session_id: 'synthetic-session', limit: 1, max_chars: 6 });
   assert.equal(first.status, 200);
   assert.equal(first.result.messages[0].text, 'copper');
@@ -86,6 +99,40 @@ test('real PostgreSQL reader: router, shard, pinning, grouping and pagination', 
     fetchImpl: (url, init) => shard.fetch(new Request(url, init)), shardAuthToken: shardToken,
     shardTimeoutMs: 5000, telemetry: createNoopTelemetry(),
   });
+  const recipe = 'deepvk/USER2-small@23f65b34cf7632032061f5cc66c14714e6d4cee4:fp32:512:mean:l2:v1';
+  const windowRecipe = recipe.replace(/:v1$/, ':full-windows:overlap32:v1');
+  const uuid = createHash('sha1').update(Buffer.from('6ba7b8119dad11d180b400c04fd430c8','hex'))
+    .update(windowRecipe + '\0' + hash).digest().subarray(0,16);
+  uuid[6] = (uuid[6] & 15) | 80; uuid[8] = (uuid[8] & 63) | 128;
+  const h = uuid.toString('hex');
+  const id = [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-');
+  const vector = [1,...Array(383).fill(0)];
+  const matrix = Buffer.alloc(1536); matrix.writeFloatLE(1);
+  const payload = {recipe:windowRecipe,text_sha:hash,token_count:2,
+    matrix_sha:createHash('sha256').update(matrix).digest('hex'),generations:[generation]};
+  const semantic = makeDirectSearch({
+    embeddingEndpoint:'https://embed.test/v1/embeddings',embeddingToken:'synthetic-embedding-token-not-production',
+    collectionUrl:'https://qdrant.test/collections/demo',readKey:'synthetic-reader',
+    ready:{status:'READY',generation,distinct:1,coverage:'PARTIAL_PROJECTION',
+      shards:[{shard_id:'synthetic-shard',generation_id:generation}]},
+    catalog:[{shard_id:'synthetic-shard',provider:'synthetic',state:'READY',generation_id:generation,url:'https://shard.test/search'}],
+    shardAuthToken:shardToken,
+    fetchImpl:async(url,init)=>{
+      if(url==='https://embed.test/v1/embeddings')return Response.json({recipe,vectors:[vector]});
+      if(url.endsWith('/points/query?consistency=all'))return Response.json({status:'ok',result:{points:[{id,payload,score:1}]}});
+      if(url.endsWith('/points?consistency=all'))return Response.json({status:'ok',result:[{id,payload,vector:[vector]}]});
+      assert.equal(url,'https://shard.test/text-lookup');
+      return shard.fetch(new Request(url,init));
+    },
+  });
+  const result = await semantic({query:'synthetic',limit:1},{
+    requestRef:'a'.repeat(32),signal:AbortSignal.timeout(10000),readEvidence:makeSemanticEvidenceReader(evidenceBrowser),
+  });
+  assert.equal(result.status,'FOUND');
+  assert.equal(result.coverage,'PARTIAL_PROJECTION');
+  assert.equal(result.groups[0].text,'copper compass');
+  assert.equal(result.groups[0].occurrence_count,2);
+  assert.deepEqual(result.groups[0].occurrences.map(x=>x.message_id),['m1','m2']);
   const readEvidence = makeSemanticEvidenceReader(evidenceBrowser, { pageChars: 6 });
   const locator = { shard_id: 'synthetic-shard', generation_id: generation, session_id: 'synthetic-session',
     message_id: first.result.messages[0].message_id, ordinal: first.result.messages[0].ordinal,

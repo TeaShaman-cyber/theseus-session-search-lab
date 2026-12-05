@@ -92,7 +92,7 @@ Before dispatching a fresh target's first materializer workflow:
 - Read the [credential boundary](federated-serving-plane.md#credential-boundary)
   **before** creating any SQL login. API-created roles inherit
   `neon_superuser` and are not suitable for this purpose. Apply the exact
-  reviewed corpus migrations `sql/neon/001..009` and `011..013` to the empty
+  reviewed corpus migrations `sql/neon/001..009`, `011..013` and `015` to the empty
   target in order; skip optional feedback-only `010` (see
   [feedback storage boundary](feedback-sync.md#stores-and-failure-boundary));
   use the existing owner role for owner-owned DDL. Create fixed LOGIN roles
