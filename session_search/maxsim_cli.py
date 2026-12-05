@@ -76,6 +76,8 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("refresh")
     sub.add_parser("status")
+    publish_parser = sub.add_parser("publish-binding")
+    publish_parser.add_argument("--binding-file", required=True)
     query_parser = sub.add_parser("search")
     query_parser.add_argument("--limit", type=int, default=8)
     query_parser.add_argument("--max-occurrences", type=int, default=256)
@@ -99,6 +101,10 @@ def main(argv=None):
             )
         elif args.command == "status":
             result = status(corpus, receipt_dir, _index_from_env())
+        elif args.command == "publish-binding":
+            from .maxsim_binding import publish_binding
+
+            result = publish_binding(corpus, receipt_dir, _index_from_env(), Path(args.binding_file))
         else:
             result = refresh(
                 corpus,

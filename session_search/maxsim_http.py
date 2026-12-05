@@ -7,10 +7,8 @@ import re
 
 from .embedding_http import _authorized, _bounded_body, _json_media_type, _response
 from .local_semantic import require
-from .maxsim_operator import MAX_QUERY_CHARS, search, _ready_record
-from .maxsim_manifest import validate_saved_manifest
-from .maxsim_source_roster import SCHEMA as ROSTER_SCHEMA
-from .semantic_generation import _digest
+from .maxsim_operator import MAX_QUERY_CHARS, search
+from .maxsim_source_roster import validate_candidate_binding
 from .qdrant_index import MAX_SEARCH_CANDIDATES
 
 ROUTE = "/v1/semantic-search"
@@ -110,28 +108,9 @@ def make_application(
 
 def make_candidate_application(manifest, ready, roster, index, encode_query, credential):
     """Reuse MaxSim verification without a source database in the HTTP worker."""
+    expected = validate_candidate_binding(manifest, ready, roster)
     generation = manifest["generation"]
-    expected = validate_saved_manifest(manifest, generation)
-    require(ready == _ready_record(manifest), "READY_RECEIPT_MISMATCH")
-    require(
-        isinstance(roster, dict)
-        and roster.get("schema") == ROSTER_SCHEMA
-        and roster.get("status") == "BOUND"
-        and roster.get("maxsim_generation") == generation
-        and roster.get("accepted_set_sha256") == manifest["source"]["accepted_set_sha256"]
-        and roster.get("roster_sha256") == _digest({
-            key: value for key, value in roster.items() if key != "roster_sha256"
-        }),
-        "SOURCE_ROSTER_MISMATCH",
-    )
     by_key = roster["by_text_sha"]
-    require(
-        set(by_key) == set(expected)
-        and all(isinstance(rows, list) and rows for rows in by_key.values())
-        and sum(map(len, by_key.values())) == roster["occurrence_count"]
-        == manifest["source"]["occurrences"],
-        "SOURCE_ROSTER_INCOMPLETE",
-    )
 
     def execute(payload):
         limit = payload["limit"]

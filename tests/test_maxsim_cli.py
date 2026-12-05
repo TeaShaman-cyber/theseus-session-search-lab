@@ -75,6 +75,16 @@ class CLITest(unittest.TestCase):
         result = json.loads(out)
         self.assertEqual((result["encoded"], result["reused"]), (1, 2))
 
+    def test_publish_binding_uses_explicit_private_artifact_without_model(self):
+        from pathlib import Path
+        receipt = {"status": "PUBLISHED", "created": False}
+        with patch("session_search.maxsim_binding.publish_binding", return_value=receipt) as publish:
+            code, out, err = self.invoke(["publish-binding", "--binding-file", "/private/binding.json"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out), receipt)
+        self.model.assert_not_called()
+        self.assertEqual(publish.call_args.args[-1], Path("/private/binding.json"))
+
     def test_bad_query_not_encoded(self):
         for query in ("", " " * 3, "x" * 8193):
             code, out, err = self.invoke(["search"], query)

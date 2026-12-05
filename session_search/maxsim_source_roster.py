@@ -6,7 +6,8 @@ from pathlib import Path
 
 
 from .local_semantic import require
-from .maxsim_operator import _ready_expected
+from .maxsim_operator import _ready_expected, _ready_record
+from .maxsim_manifest import validate_saved_manifest
 from .neon_materializer import _capture_locked_snapshot, _load_rows_for_sessions, _source_connection
 from .semantic_generation import _digest, locked_generation
 from .semantic_operator import _existing_private_dir, _refresh_lock
@@ -124,3 +125,31 @@ def build_source_roster(corpus, receipt_dir, ready_shards, *, neon_bundles=None)
             "by_text_sha": by_text_sha,
         }
         return {**body, "roster_sha256": _digest(body)}
+
+
+def validate_candidate_binding(manifest, ready, roster):
+    """Validate the qualified artifact contract, not live source locators."""
+    generation = manifest["generation"]
+    expected = validate_saved_manifest(manifest, generation)
+    require(ready == _ready_record(manifest), "READY_RECEIPT_MISMATCH")
+    require(
+        isinstance(roster, dict)
+        and roster.get("schema") == SCHEMA
+        and roster.get("status") == "BOUND"
+        and roster.get("maxsim_generation") == generation
+        and roster.get("accepted_set_sha256") == manifest["source"]["accepted_set_sha256"]
+        and roster.get("roster_sha256") == _digest({
+            key: value for key, value in roster.items() if key != "roster_sha256"
+        }),
+        "SOURCE_ROSTER_MISMATCH",
+    )
+    by_key = roster["by_text_sha"]
+    require(
+        set(by_key) == set(expected)
+        and all(isinstance(rows, list) and rows for rows in by_key.values())
+        and sum(map(len, by_key.values())) == roster["occurrence_count"]
+        == manifest["source"]["occurrences"],
+        "SOURCE_ROSTER_INCOMPLETE",
+    )
+
+    return expected
