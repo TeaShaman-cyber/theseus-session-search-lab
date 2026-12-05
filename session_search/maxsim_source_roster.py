@@ -1,13 +1,16 @@
 """Private, generation-bound MaxSim source locators, not a live serving receipt."""
 
 import hashlib
+from contextlib import closing
 from pathlib import Path
+
 
 from .local_semantic import require
 from .maxsim_operator import _ready_expected
-from .neon_materializer import _capture_locked_snapshot
+from .neon_materializer import _capture_locked_snapshot, _load_rows_for_sessions, _source_connection
 from .semantic_generation import _digest, locked_generation
 from .semantic_operator import _existing_private_dir, _refresh_lock
+from .shard_bundle import _verified_bundle_rows
 
 SCHEMA = "theseus.session-search-maxsim-source-roster.v1"
 
@@ -27,14 +30,14 @@ def _ready_shards(shards):
     return sorted(shards, key=lambda shard: shard["shard_id"])
 
 
-def _source_rows(corpus, plan, shard):
+def _source_rows(corpus, accepted_set_sha256, shard):
     manifest, _, messages, _ = _capture_locked_snapshot(
         Path(corpus), provider=shard["provider"], shard_id=shard["shard_id"],
         verification=None,
     )
     require(manifest["generation_id"] == shard["generation_id"],
             "SOURCE_ROSTER_STALE_GENERATION")
-    require(manifest["accepted_set_sha256"] == plan.accepted_set_sha256,
+    require(manifest["accepted_set_sha256"] == accepted_set_sha256,
             "SOURCE_ROSTER_ACCEPTED_SET")
     return manifest, messages
 
@@ -53,13 +56,27 @@ def _locators(manifest, messages):
         }
 
 
-def build_source_roster(corpus, receipt_dir, ready_shards):
+def _eligible(row):
+    return row[4] in ("dialogue", "evidence") and bool(row[6].strip())
+
+
+def _cohort_rows(corpus):
+    with closing(_source_connection(Path(corpus))) as db:
+        session_ids = tuple(row[0] for row in db.execute("SELECT session_id FROM sessions ORDER BY session_id"))
+        if not session_ids:
+            return set()
+        _, rows = _load_rows_for_sessions(db, session_ids)
+        return {row for row in rows if _eligible(row)}
+
+
+def build_source_roster(corpus, receipt_dir, ready_shards, *, neon_bundles=None):
     """Use one locked source snapshot and the existing verified MaxSim READY pair.
 
     The caller supplies an independently verified READY Neon catalog for the
     selected corpus. This function checks exact materializer generation identity
     and complete semantic occurrence coverage, not live service readiness.
-    It returns private locators only; no database, upload or publication.
+    A bounded cohort may use existing verified Neon source bundles:
+    every indexed row must match a row in the exact READY generation. It returns private locators only; no upload or publication.
     """
     shards = _ready_shards(ready_shards)
     directory = _existing_private_dir(receipt_dir, corpus)
@@ -67,10 +84,22 @@ def build_source_roster(corpus, receipt_dir, ready_shards):
     by_text_sha: dict[str, list[dict]] = {}
     seen = set()
     bindings = []
+    if neon_bundles is not None:
+        require(set(neon_bundles) == {s["shard_id"] for s in shards},
+                "SOURCE_ROSTER_BUNDLE_SET")
     with _refresh_lock(directory), locked_generation(corpus, "maxsim-source-roster") as plan:
         expected, maxsim_generation = _ready_expected(directory, plan)
+        selected = _cohort_rows(corpus) if neon_bundles is not None else None
         for shard in shards:
-            manifest, messages = _source_rows(corpus, plan, shard)
+            if neon_bundles is None:
+                manifest, messages = _source_rows(corpus, plan.accepted_set_sha256, shard)
+            else:
+                manifest, _, messages = _verified_bundle_rows(Path(neon_bundles[shard["shard_id"]]))
+                require(all(manifest[field] == shard[field] for field in
+                            ("provider", "shard_id", "generation_id")), "SOURCE_ROSTER_STALE_GENERATION")
+                messages = [row for row in messages if selected is not None and row in selected]
+                if not messages:
+                    continue
             bindings.append({
                 field: manifest[field] for field in (
                     "provider", "shard_id", "generation_id", "source_manifest_sha256",
@@ -83,7 +112,7 @@ def build_source_roster(corpus, receipt_dir, ready_shards):
                 key = locator["text_sha"]
                 require(key in expected, "SOURCE_ROSTER_UNKNOWN_CONTENT")
                 by_text_sha.setdefault(key, []).append(locator)
-        require(set(by_text_sha) == set(expected) and len(seen) == plan.occurrences,
+        require(bool(bindings) and set(by_text_sha) == set(expected) and len(seen) == plan.occurrences,
                 "SOURCE_ROSTER_INCOMPLETE")
         body = {
             "schema": SCHEMA,

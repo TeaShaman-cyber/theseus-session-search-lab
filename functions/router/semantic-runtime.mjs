@@ -1,6 +1,6 @@
 // Explicit opt-in; existing lexical runtime remains unchanged when disabled.
 import { validateSemanticLimits } from './core.mjs';
-import { makeSemanticSearch } from './semantic-transport.mjs';
+import { makeSemanticSearch, makeBoundSemanticSearch } from './semantic-transport.mjs';
 import { makeSemanticJournal } from './semantic-journal.mjs';
 
 function integer(env, key, fallback) {
@@ -12,7 +12,7 @@ function integer(env, key, fallback) {
   return Number(value);
 }
 
-export function semanticRuntimeFromEnv(env, feedbackQuery) {
+export function semanticRuntimeFromEnv(env, feedbackQuery, catalog) {
   const enabled = env.SESSION_SEARCH_SEMANTIC_ENABLED;
   if (enabled === undefined || enabled === 'false') return {};
   if (enabled !== 'true') throw new Error('SEMANTIC_RUNTIME_CONFIG');
@@ -26,12 +26,15 @@ export function semanticRuntimeFromEnv(env, feedbackQuery) {
   if ([semanticTimeoutMs, semanticJournalTimeoutMs].some(ms => ms < 1 || ms > 120000)) {
     throw new Error('SEMANTIC_RUNTIME_CONFIG');
   }
+  const transport = {
+    endpoint: env.SESSION_SEARCH_SEMANTIC_ENDPOINT,
+    token: env.SESSION_SEARCH_SEMANTIC_TOKEN,
+  };
+  const rosterSha = env.SESSION_SEARCH_SEMANTIC_ROSTER_SHA256;
   return {
     semanticLimits, semanticTimeoutMs, semanticJournalTimeoutMs,
-    semanticSearch: makeSemanticSearch({
-      endpoint: env.SESSION_SEARCH_SEMANTIC_ENDPOINT,
-      token: env.SESSION_SEARCH_SEMANTIC_TOKEN,
-    }),
+    semanticSearch: rosterSha === undefined ? makeSemanticSearch(transport)
+      : makeBoundSemanticSearch({ ...transport, rosterSha, catalog }),
     semanticJournal: makeSemanticJournal(feedbackQuery),
   };
 }

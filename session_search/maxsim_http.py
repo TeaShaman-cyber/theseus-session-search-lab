@@ -7,7 +7,10 @@ import re
 
 from .embedding_http import _authorized, _bounded_body, _json_media_type, _response
 from .local_semantic import require
-from .maxsim_operator import MAX_QUERY_CHARS, search
+from .maxsim_operator import MAX_QUERY_CHARS, search, _ready_record
+from .maxsim_manifest import validate_saved_manifest
+from .maxsim_source_roster import SCHEMA as ROSTER_SCHEMA
+from .semantic_generation import _digest
 from .qdrant_index import MAX_SEARCH_CANDIDATES
 
 ROUTE = "/v1/semantic-search"
@@ -101,5 +104,55 @@ def make_application(
             max_occurrences=max_occurrences,
             max_bytes=max_bytes,
         )
+
+    return MaxSimApplication(execute, credential)
+
+
+def make_candidate_application(manifest, ready, roster, index, encode_query, credential):
+    """Reuse MaxSim verification without a source database in the HTTP worker."""
+    generation = manifest["generation"]
+    expected = validate_saved_manifest(manifest, generation)
+    require(ready == _ready_record(manifest), "READY_RECEIPT_MISMATCH")
+    require(
+        isinstance(roster, dict)
+        and roster.get("schema") == ROSTER_SCHEMA
+        and roster.get("status") == "BOUND"
+        and roster.get("maxsim_generation") == generation
+        and roster.get("accepted_set_sha256") == manifest["source"]["accepted_set_sha256"]
+        and roster.get("roster_sha256") == _digest({
+            key: value for key, value in roster.items() if key != "roster_sha256"
+        }),
+        "SOURCE_ROSTER_MISMATCH",
+    )
+    by_key = roster["by_text_sha"]
+    require(
+        set(by_key) == set(expected)
+        and all(isinstance(rows, list) and rows for rows in by_key.values())
+        and sum(map(len, by_key.values())) == roster["occurrence_count"]
+        == manifest["source"]["occurrences"],
+        "SOURCE_ROSTER_INCOMPLETE",
+    )
+
+    def execute(payload):
+        limit = payload["limit"]
+        if expected:
+            response = index.search(encode_query(payload["query"]), expected, generation, limit=limit)
+            require(response["generation"] == generation, "GENERATION_MISMATCH")
+            candidates = response["candidates"]
+            require(len(candidates) == min(limit, len(expected)), "RESULT_ROSTER")
+        else:
+            require(index.members(expected, generation) == 0, "MEMBERSHIP_MISMATCH")
+            candidates = []
+        return {
+            "request_ref": payload["request_ref"],
+            "roster_sha256": roster["roster_sha256"],
+            "maxsim_generation": generation,
+            "neon_shards": roster["neon_shards"],
+            "distinct": len(expected),
+            "candidates": [
+                {**candidate, "locators": by_key[candidate["text_sha"]]}
+                for candidate in candidates
+            ],
+        }
 
     return MaxSimApplication(execute, credential)
