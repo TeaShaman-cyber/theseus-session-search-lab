@@ -763,32 +763,21 @@ actual serving catalog.
 
 ### Direct worker source reader
 
-The existing Azure Job can run the qualified USER2 image and write directly
-to the existing Qdrant collection. The controller still owns the accepted
-source plan and final READY publication. A worker can retrieve an explicitly
-assigned set of 1–50 expected hashes from one exact READY source shard via
-`NeonTextSource` in `session_search.neon_text_source`. The caller selects
-the shard from the independently matched source scope; the reader does not
-enumerate arbitrary history. It verifies shard/provider/generation identity,
-complete counts, returned SHA-256 text identity and the rank-prefix contract.
-It requests only the remaining suffix after whole-group truncation, and
-refuses missing text or a group that cannot fit. No new SQL endpoint or
-source store is needed.
+Use the existing restricted Neon `session_search_serving` database role
+and its existing `lookup_generation_texts_v1` SQL function. The native
+connection URI is obtained through the authorized Neon connection API.
+`NeonTextSource` reads the explicitly assigned 1–50 hashes from one pinned
+READY shard via the Neon SQL/HTTPS protocol. It uses a parameterized,
+read-only transaction, verifies generation/provider/shard identity, counts
+and original SHA-256, and continues a truncated suffix. It refuses missing
+or unfit groups and malformed responses. No new SQL function, role, bearer,
+shard handler or source store is needed.
 
-This adapter is a component, not yet a deployed cloud refresh operator.
-Its source credential must be enrolled in the worker's existing private
-secret facility; the Qdrant writer key cannot authorize Neon. Do not recover
-write-only environment values from running functions, add secrets to command
-arguments, or expose them through a public endpoint. The old shared reader
-credential remains unchanged. For an independently enrolled worker, the
-optional shard environment variable `SESSION_SEARCH_INDEX_LOOKUP_TOKEN`
-authorizes only the existing POST /text-lookup route, not /search or
-/session-read. It must differ from the shared shard token and have 32–512
-non-whitespace printable ASCII characters. Use a randomly generated secret.
-Enroll it only in the intended source shards and the private Azure Job
-secret facility; do not publish or log it. Leaving the variable unset
-retains the existing authorization behavior. The worker credential grants
-read access to originals by expected hash; enabling it is an explicit
-credential enrollment, not an automatic consequence of deploying this code. Keep one writer for the same collection
-generation and preserve the accepted source/checkpoint validation before
-moving the active writer. No READY assertion is made by this source adapter.
+The controller owns source assignment and final READY publication. Enroll
+existing serving-role connection strings in the intended private worker
+using the provider's supported secret management; never put the strings
+in command arguments, logs, source control or model-visible output. The
+Qdrant writer is separate. This adapter does not grant authorization or
+publish READY. Keep one writer for the same generation. Authenticated
+Azure source access and full worker integration require separate runtime
+acceptance before moving an active writer.

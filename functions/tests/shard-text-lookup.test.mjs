@@ -41,30 +41,3 @@ test('existing shard authorization and generation witness cover lookup', async (
   observed='c'.repeat(64);
   assert.equal((await shard.fetch(request(input))).status,503);
 });
-
-test('optional worker credential authorizes only existing text lookup', async () => {
-  const lookupToken = 'synthetic-worker-reader-'.repeat(2);
-  let calls = 0;
-  const shard = makeShardHandler(async () => {
-    calls++;
-    return {status:'OK',generation_id:generation,counts:{[hash]:1},groups:[],truncated:true};
-  }, {authToken:token, lookupToken});
-  function request(path, bearer, body = input) {
-    return new Request('https://shard.test'+path, {
-      method:'POST', headers:{authorization:'Bearer '+bearer,'content-type':'application/json'},
-      body:JSON.stringify(body),
-    });
-  }
-  for (const path of ['/search','/session-read']) {
-    assert.equal((await shard.fetch(request(path,lookupToken))).status,401);
-  }
-  assert.equal((await shard.fetch(request('/text-lookup','incorrect'))).status,401);
-  assert.equal(calls,0);
-  assert.equal((await shard.fetch(request('/text-lookup',lookupToken))).status,200);
-  assert.equal((await shard.fetch(request('/text-lookup',token))).status,200);
-  assert.equal(calls,2);
-  const oldShard = makeShardHandler(async()=>assert.fail('unconfigured token'),{authToken:token});
-  assert.equal((await oldShard.fetch(request('/text-lookup',lookupToken))).status,401);
-  assert.throws(()=>makeShardHandler(()=>{}, {authToken:token,lookupToken:''}),/LOOKUP_TOKEN_INVALID/);
-  assert.throws(()=>makeShardHandler(()=>{}, {authToken:token,lookupToken:token}),/LOOKUP_TOKEN_INVALID/);
-});

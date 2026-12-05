@@ -15,4 +15,4 @@ export default makeShardHandler(async (call) => {
   const value = rows?.[0]?.result;
   if (!value) throw new Error('QUERY_RESULT_MISSING');
   return value;
-}, { telemetry, authToken, lookupToken: process.env.SESSION_SEARCH_INDEX_LOOKUP_TOKEN });
+}, { telemetry, authToken });

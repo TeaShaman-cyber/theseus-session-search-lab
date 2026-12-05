@@ -71,13 +71,9 @@ function routeFor(request, url) {
   return 'not_found';
 }
 
-export function makeShardHandler(executeSearch, { telemetry = createNoopTelemetry(), authToken, lookupToken } = {}) {
+export function makeShardHandler(executeSearch, { telemetry = createNoopTelemetry(), authToken } = {}) {
   if (typeof authToken !== 'string' || authToken.length === 0) {
     throw new Error('HTTP_AUTH_TOKEN_MISSING');
-  }
-  if (lookupToken !== undefined && (typeof lookupToken !== 'string'
-      || !/^[!-~]{32,512}$/.test(lookupToken) || lookupToken === authToken)) {
-    throw new Error('LOOKUP_TOKEN_INVALID');
   }
 
   return {
@@ -92,9 +88,7 @@ export function makeShardHandler(executeSearch, { telemetry = createNoopTelemetr
           observation.setErrorClass('not_found');
           return json({ error: 'NOT_FOUND' }, 404);
         }
-        if (!hasValidBearerToken(request, authToken)
-            && !(url.pathname === '/text-lookup' && lookupToken !== undefined
-              && hasValidBearerToken(request, lookupToken))) {
+        if (!hasValidBearerToken(request, authToken)) {
           observation.setErrorClass('unauthorized');
           return json({ error: 'UNAUTHORIZED' }, 401);
         }
