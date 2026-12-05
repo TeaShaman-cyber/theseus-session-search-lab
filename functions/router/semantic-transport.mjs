@@ -3,7 +3,7 @@
 const MAX_RESPONSE_BYTES = 1048576 + 4096;
 const REQUEST_REF = /^[0-9a-f]{32}$/;
 
-async function boundedResponse(response, maxBytes) {
+export async function boundedResponse(response, maxBytes) {
   if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
     if (response.body) await response.body.cancel();
     throw new Error('SEMANTIC_HTTP_FAILED');
@@ -129,9 +129,12 @@ async function materializeGroup(candidate, readEvidence) {
 }
 
 export function makeBoundSemanticSearch({ rosterSha, catalog, ...transport }) {
-  candidateRequire(isSha(rosterSha)
+  return makeBoundCandidateSearch({ rosterSha, catalog, search: makeSemanticSearch(transport) });
+}
+
+export function makeBoundCandidateSearch({ rosterSha, catalog, search }) {
+  candidateRequire(isSha(rosterSha) && typeof search === 'function'
     && Array.isArray(catalog) && catalog.length > 0, 'CONFIG');
-  const search = makeSemanticSearch(transport);
   return async (input, context) => {
     const body = await search(input, context);
     const bound = checkBinding(body, catalog, rosterSha, context.requestRef, input.limit);

@@ -645,3 +645,42 @@ server-side cancellation). No new SQL role, direct table access, copied
 corpus, or public MCP tool is required. Existing lexical and feedback routes
 are unchanged. This source-reader seam does not yet establish a trusted
 cloud candidate/source roster or activate semantic mode in production.
+
+## Direct router candidate transport (#500)
+
+The opt-in `SESSION_SEARCH_SEMANTIC_BACKEND=direct` keeps USER2 as a
+standalone embedding service. The existing Neon router calls its
+`/v1/embeddings` route, searches the existing Qdrant collection, verifies
+selected FP32 matrices and materializes source evidence using the unchanged
+bound candidate reader and feedback journal. The Python operator still owns
+index generation and the independently qualified binding. No extra service
+or new model deployment is required by this path.
+
+Configure the existing semantic enable flag and roster pin, plus:
+`SESSION_SEARCH_SEMANTIC_EMBEDDING_ENDPOINT`,
+`SESSION_SEARCH_SEMANTIC_EMBEDDING_TOKEN`,
+`SESSION_SEARCH_SEMANTIC_QDRANT_COLLECTION_URL`,
+`SESSION_SEARCH_SEMANTIC_QDRANT_READ_KEY` and
+`SESSION_SEARCH_SEMANTIC_BINDING_SHA256`. The latter pins the full canonical
+qualified binding in Qdrant collection metadata under
+`theseus_binding_<sha256>`. It must be obtained from the independently
+verified operator artifact, never from an untrusted collection response.
+Do not configure the legacy semantic endpoint/token alongside direct mode.
+The default HTTP backend and disabled lexical runtime remain available.
+
+The router checks the whole binding digest, collection configuration,
+complete generation membership, ordered candidate identities and selected
+matrix readback (FP32 digest, window coverage and score within the existing
+1e-5 tolerance). All requests share the existing caller deadline; redirects
+and out-of-contract responses fail closed. Binding size is bounded to 1 MiB,
+individual HTTP response size to 4,000,000 bytes, selected matrix batches to
+256 windows. Full membership verification is still linear in cohort size;
+these pilot bounds do not establish full-corpus capacity. Existing pinned
+catalog and source evidence checks remain required. Do not equate local
+cross-language parity with live Neon deployment acceptance.
+
+The candidate requires independently qualified read-only Qdrant and
+embedding credentials in the selected Neon runtime. The direct transport
+adds no credential enrollment mechanism. Keep the existing Azure revision
+unchanged; validate candidate branch egress, actual USER2 inference,
+source evidence and feedback before production activation.
