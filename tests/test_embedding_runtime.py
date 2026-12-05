@@ -119,8 +119,7 @@ class BindingConfigTest(unittest.TestCase):
     def test_binding_file_rejects_bad_inputs(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "binding.json"
-            for raw in (b"", b"\xff", b"{}", b'{"manifest":{},"manifest":{},"ready":{},"roster":{}}',
-                        b" " * (1048576 + 1)):
+            for raw in (b"", b"\xff", b"{}", b'{"manifest":{},"manifest":{},"ready":{},"roster":{}}'):
                 with self.subTest(size=len(raw)):
                     path.write_bytes(raw)
                     with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
@@ -128,6 +127,22 @@ class BindingConfigTest(unittest.TestCase):
             for invalid in ("", directory, str(path) + ".missing"):
                 with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
                     self.load(SESSION_SEARCH_MAXSIM_BINDING_FILE=invalid)
+
+    def test_exact_binding_size_boundaries(self):
+        raw = '{"manifest":{},"ready":{},"roster":{}}'
+        expected = json.loads(raw)
+        inline = raw.ljust(120 * 1024)
+        self.assertEqual(self.load(SESSION_SEARCH_MAXSIM_BINDING_JSON=inline), expected)
+        with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
+            self.load(SESSION_SEARCH_MAXSIM_BINDING_JSON=inline + " ")
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "binding.json"
+            file_text = raw.ljust(1048576)
+            path.write_text(file_text, encoding="utf-8")
+            self.assertEqual(self.load(SESSION_SEARCH_MAXSIM_BINDING_FILE=str(path)), expected)
+            path.write_text(file_text + " ", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):
+                self.load(SESSION_SEARCH_MAXSIM_BINDING_FILE=str(path))
 
     def test_conflicting_sources_rejected(self):
         with self.assertRaisesRegex(ValueError, "MAXSIM_BINDING_CONFIG"):

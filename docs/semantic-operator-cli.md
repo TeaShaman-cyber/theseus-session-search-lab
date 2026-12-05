@@ -531,7 +531,15 @@ string limit on 4 KiB pages). Configure exactly one source or neither
 to disable semantic serving. Provider-specific transport limits still
 require separate qualification; a parser limit is not a storage guarantee.
 Do not place binding data in a public image or repository. Keep changing
-generation files separate from stable access credentials. For a selected cohort, the roster can
+generation files separate from stable access credentials.
+Deploy and roll back the image and its binding-source configuration as one
+revision pair. Do not send traffic to a pre-file-support image with only a
+file binding: its generic embedding health probe does not establish semantic
+route availability. Do not set both sources as a compatibility bridge.
+Before promoting a file-backed revision, check its actual authenticated
+semantic route, then enable the router; before rolling back, disable the
+router's semantic mode and restore a qualified image/configuration pair.
+For a selected cohort, the roster can
 be derived from the existing verified Neon source bundles for independently
 observed READY generations, matching every eligible cohort row exactly.
 Source bundle and cohort accepted-set identities need not be equal.
