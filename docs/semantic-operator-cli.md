@@ -760,3 +760,26 @@ promotion or proof of coverage/currentness. A new accepted source generation
 may reuse the explicitly selected previous READY manifest. Do not publish a
 router descriptor for BUILDING or for source generations not matched to the
 actual serving catalog.
+
+### Direct worker source reader
+
+The existing Azure Job can run the qualified USER2 image and write directly
+to the existing Qdrant collection. The controller still owns the accepted
+source plan and final READY publication. A worker can retrieve an explicitly
+assigned set of 1–50 expected hashes from one exact READY source shard via
+`NeonTextSource` in `session_search.neon_text_source`. The caller selects
+the shard from the independently matched source scope; the reader does not
+enumerate arbitrary history. It verifies shard/provider/generation identity,
+complete counts, returned SHA-256 text identity and the rank-prefix contract.
+It requests only the remaining suffix after whole-group truncation, and
+refuses missing text or a group that cannot fit. No new SQL endpoint or
+source store is needed.
+
+This adapter is a component, not yet a deployed cloud refresh operator.
+Its source credential must be enrolled in the worker's existing private
+secret facility; the Qdrant writer key cannot authorize Neon. Do not recover
+write-only environment values from running functions, add secrets to command
+arguments, or expose them through a public endpoint. The old shared reader
+credential remains unchanged. Keep one writer for the same collection
+generation and preserve the accepted source/checkpoint validation before
+moving the active writer. No READY assertion is made by this source adapter.
