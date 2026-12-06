@@ -24,6 +24,63 @@ class SelfMatchExclusionTests(unittest.TestCase):
     def sha(number: int) -> str:
         return f"{number:064x}"
 
+    def test_score_lexical_arms_runs_strict_and_recall_through_shared_wrapper(self):
+        calls = []
+
+        def timed(call):
+            return call(), 1.25
+
+        def lexical_order(corpus, query, *, recall):
+            calls.append((corpus, query, recall))
+            return [self.sha(1), self.sha(2)]
+
+        donor = {
+            "_timed": timed,
+            "_lexical_order": lexical_order,
+            "_arm": lambda order, target, sizes, elapsed: {
+                "order": order,
+                "target": target,
+                "latency_ms": elapsed,
+            },
+        }
+        scored = self.probe["_score_lexical_arms"](
+            donor, "frozen-corpus", "frozen-query", self.sha(2), {self.sha(1): 4, self.sha(2): 5}
+        )
+
+        self.assertEqual(
+            calls,
+            [
+                ("frozen-corpus", "frozen-query", False),
+                ("frozen-corpus", "frozen-query", True),
+            ],
+        )
+        self.assertEqual(set(scored), {"lexical_strict", "lexical_recall"})
+        self.assertEqual(scored["lexical_strict"]["order"], [self.sha(1), self.sha(2)])
+        self.assertEqual(scored["lexical_recall"]["latency_ms"], 1.25)
+
+    def test_case_record_preserves_frozen_panel_metadata_without_raw_text(self):
+        panel_row = {
+            "pair_key": "private-pair-key",
+            "language": "RU",
+            "target_stratum": "long",
+            "query_text_sha": self.sha(1),
+            "ignored_private_field": "must-not-copy",
+        }
+        scored = {"bm25_or": {"rank_at_10": 2}}
+        record = self.probe["_case_record"](panel_row, self.sha(2), scored)
+
+        self.assertEqual(
+            record,
+            {
+                "pair_key": "private-pair-key",
+                "language": "RU",
+                "target_stratum": "long",
+                "query_text_sha": self.sha(1),
+                "target_text_sha": self.sha(2),
+                "arms": scored,
+            },
+        )
+
     def test_removes_query_text_and_refills_the_evaluated_depth(self):
         order = [self.sha(1), *[self.sha(i) for i in range(2, 13)]]
         corrected, removed = self.probe["_exclude_query_text"](order, self.sha(1), 10)

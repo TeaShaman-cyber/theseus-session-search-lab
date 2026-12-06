@@ -279,6 +279,28 @@ def _summarize_local(summary: dict, private: dict, arms: tuple[str, ...]) -> dic
     return summary
 
 
+def _score_lexical_arms(donor, corpus: Path, query: str, target: str,
+                        sizes: dict[str, int]) -> dict:
+    scored = {}
+    for name, recall in (("lexical_strict", False), ("lexical_recall", True)):
+        order, elapsed = donor["_timed"](
+            lambda r=recall, q=query: donor["_lexical_order"](corpus, q, recall=r)
+        )
+        scored[name] = donor["_arm"](order, target, sizes, elapsed)
+    return scored
+
+
+def _case_record(panel_row: dict, target: str, scored: dict) -> dict:
+    return {
+        "pair_key": panel_row["pair_key"],
+        "language": panel_row["language"],
+        "target_stratum": panel_row["target_stratum"],
+        "query_text_sha": panel_row["query_text_sha"],
+        "target_text_sha": target,
+        "arms": scored,
+    }
+
+
 def run_local_078(corpus: Path, panel_path: Path, manifest_path: Path,
                   private_result: Path, donor_path: Path) -> dict:
     arms = ("bm25_or", "bm25_and", "lexical_strict", "lexical_recall")
@@ -301,19 +323,8 @@ def run_local_078(corpus: Path, panel_path: Path, manifest_path: Path,
                 lambda op=operator, q=query: donor["bm25_order"](roster, q, op)
             )
             scored[name] = donor["_arm"](order, target, sizes, elapsed)
-        for name, recall in (("lexical_strict", False), ("lexical_recall", True)):
-            order, elapsed = donor["_timed"](
-                lambda r=recall, q=query: donor["_lexical_order"](corpus, q, recall=r)
-            )
-            scored[name] = donor["_arm"](order, target, sizes, elapsed)
-        cases.append({
-            "pair_key": panel_row["pair_key"],
-            "language": panel_row["language"],
-            "target_stratum": panel_row["target_stratum"],
-            "query_text_sha": panel_row["query_text_sha"],
-            "target_text_sha": target,
-            "arms": scored,
-        })
+        scored.update(_score_lexical_arms(donor, corpus, query, target, sizes))
+        cases.append(_case_record(panel_row, target, scored))
     if donor["load_roster"](corpus, manifest) != roster:
         raise ValueError("SOURCE_CHANGED")
     private = {
@@ -367,19 +378,8 @@ def run_local_079(corpus: Path, panel_path: Path, manifest_path: Path,
                 lambda q=query: donor["_bm25_order"](bm25_db, bm25_ordering, q)
             )
             scored["bm25_or"] = donor["_arm"](order, target, sizes, elapsed)
-            for name, recall in (("lexical_strict", False), ("lexical_recall", True)):
-                order, elapsed = donor["_timed"](
-                    lambda r=recall, q=query: donor["_lexical_order"](corpus, q, recall=r)
-                )
-                scored[name] = donor["_arm"](order, target, sizes, elapsed)
-            cases.append({
-                "pair_key": panel_row["pair_key"],
-                "language": panel_row["language"],
-                "target_stratum": panel_row["target_stratum"],
-                "query_text_sha": panel_row["query_text_sha"],
-                "target_text_sha": target,
-                "arms": scored,
-            })
+            scored.update(_score_lexical_arms(donor, corpus, query, target, sizes))
+            cases.append(_case_record(panel_row, target, scored))
     finally:
         bm25_db.close()
     if donor["_verify_matched_projection"](corpus, manifest) != projection:

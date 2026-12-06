@@ -44,16 +44,16 @@ flowchart TD
 
 ## Corrected local results — v3
 
-Only the v4 private outputs are current. The earlier local v1/v2/v3 files are retained as historical debugging evidence and are superseded.
+Only the v5 private outputs are current. The earlier local v1/v2/v3/v4 files are retained as historical debugging evidence and are superseded.
 
 ### #078 — six frozen RU cases
 
 | arm | Top1 | Top3 | Top5 | Top10 | MRR@10 | median local ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| BM25 AND | 0/6 | 0/6 | 0/6 | 0/6 | 0.0000 | 8.16 |
-| BM25 OR | 1/6 | 3/6 | 3/6 | 4/6 | 0.3611 | 7.16 |
-| lexical strict | 0/6 | 0/6 | 0/6 | 0/6 | 0.0000 | 1.04 |
-| lexical recall | 0/6 | 0/6 | 3/6 | 4/6 | 0.1458 | 4.90 |
+| BM25 AND | 0/6 | 0/6 | 0/6 | 0/6 | 0.0000 | 5.43 |
+| BM25 OR | 1/6 | 3/6 | 3/6 | 4/6 | 0.3611 | 5.85 |
+| lexical strict | 0/6 | 0/6 | 0/6 | 0/6 | 0.0000 | 0.83 |
+| lexical recall | 0/6 | 0/6 | 3/6 | 4/6 | 0.1458 | 3.58 |
 
 By frozen target-length stratum:
 
@@ -74,9 +74,9 @@ Against the original #078 private per-case result, corrected target rank improve
 
 | arm | Top1 | Top3 | Top5 | Top10 | MRR@10 | median local ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| BM25 OR | 3/69 | 8/69 | 11/69 | 14/69 | 0.0911 | 51.45 |
-| lexical strict | 0/69 | 1/69 | 1/69 | 1/69 | 0.0072 | 10.93 |
-| lexical recall | 0/69 | 2/69 | 3/69 | 8/69 | 0.0266 | 1200.61 |
+| BM25 OR | 3/69 | 8/69 | 11/69 | 14/69 | 0.0911 | 49.40 |
+| lexical strict | 0/69 | 1/69 | 1/69 | 1/69 | 0.0072 | 11.10 |
+| lexical recall | 0/69 | 2/69 | 3/69 | 8/69 | 0.0266 | 1129.10 |
 
 By frozen language/target-length stratum:
 
@@ -111,9 +111,9 @@ No `auto` rule, threshold, production router, App, Gateway, Arcade worker, index
 ## Execution and verification
 
 - Original donor probes remain unchanged; the experiment wrapper applies only the preregistered exclusion stage and fetch-depth adjustment.
-- Private v4 result files are atomically written/read back with mode `0600`. #079 source projection/generation identity was checked before and after ranking; its final projection remains 44,788 distinct texts / 131,411 occurrences / 637 sessions.
-- 15 focused tests pass, including instrumented #078/#079 BM25 pre-ranking exclusion, FTS5 delete/rank/restore equivalence to a fresh excluded index, and explicit exclusion-stage assertions. The two new BM25 wiring tests were observed failing before the wrapper correction and pass afterwards.
-- Canonical `tools/dev/check`: `DEV_CHECK_PASS`; 264/264 JavaScript tests, bundle build/static check, Python QA, repository contract, App overlay, strict JSONL, Biome and Ruff pass. Zizmor remains advisory with 3 unsuppressed findings (2 medium, 1 informational); this is not a clean Zizmor result and those pre-existing workflow findings were not changed by this experiment.
+- Private v5 result files are atomically written/read back with mode `0600`. #079 source projection/generation identity was checked before and after ranking; its final projection remains 44,788 distinct texts / 131,411 occurrences / 637 sessions.
+- 17 focused tests pass, including instrumented #078/#079 BM25 pre-ranking exclusion, FTS5 delete/rank/restore equivalence to a fresh excluded index, shared lexical-arm scoring/case serialization, and explicit exclusion-stage assertions. The two new BM25 wiring tests were observed failing before the wrapper correction and pass afterwards.
+- Canonical `tools/dev/check`: `DEV_CHECK_PASS`; 264/264 JavaScript tests, bundle build/static check, Python QA, repository contract, App overlay, strict JSONL, Biome and Ruff pass. SonarCloud initially found 26 duplicated lines in the experiment runner; the shared lexical scoring and case-record helpers now remove that duplication, and the updated quality-gate analysis is pending. Zizmor remains advisory with 3 unsuppressed findings (2 medium, 1 informational); this is not a clean Zizmor result and those pre-existing workflow findings were not changed by this experiment.
 - Semantic rerun remains pending. A prior runner-creation command was blocked by host safety systems before execution; read-only postcondition showed no runner file was created. Cause is `UNKNOWN`. No retry or alternate credential route was attempted. Local BM25/lexical runs did not access credentials or call the embedding service.
 
 ## Next acceptance step
