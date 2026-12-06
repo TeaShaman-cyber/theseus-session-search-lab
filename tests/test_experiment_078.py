@@ -11,11 +11,12 @@ class Experiment078Test(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.probe = runpy.run_path(str(PROBE))
+        cls.common = runpy.run_path(str(ROOT / "experiments/retrieval_benchmark_common.py"))
 
     def test_top_metrics_reports_bounded_rank_rr_and_bytes(self):
         order = ["a", "b", "c", "d"]
         sizes = {"a": 10, "b": 20, "c": 30, "d": 40}
-        metric = self.probe["top_metrics"](order, "c", sizes, depth=3)
+        metric = self.common["top_metrics"](order, "c", sizes, depth=3)
         self.assertEqual(metric["rank_at_3"], 3)
         self.assertAlmostEqual(metric["reciprocal_rank_at_3"], 1 / 3)
         self.assertEqual(metric["hits"], {"top1": False, "top3": True})
@@ -23,8 +24,8 @@ class Experiment078Test(unittest.TestCase):
         self.assertEqual(metric["returned_source_bytes"], 60)
 
     def test_median_value_averages_even_middle_pair(self):
-        self.assertEqual(self.probe["median_value"]([1.0, 2.0, 3.0, 4.0]), 2.5)
-        self.assertEqual(self.probe["median_value"]([1.0, 2.0, 3.0]), 2.0)
+        self.assertEqual(self.common["median_value"]([1.0, 2.0, 3.0, 4.0]), 2.5)
+        self.assertEqual(self.common["median_value"]([1.0, 2.0, 3.0]), 2.0)
 
     def test_bm25_order_uses_exact_sha_roster_and_operator(self):
         texts = ["alpha beta", "alpha", "gamma beta"]

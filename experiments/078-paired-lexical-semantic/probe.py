@@ -9,19 +9,27 @@ from __future__ import annotations
 from collections import Counter
 from contextlib import closing
 import argparse
-import hashlib
 import json
 import math
 import os
 from pathlib import Path
 import sqlite3
-import stat
-import tempfile
-import time
 
 
-from session_search.search import fts_query, search_corpus
-from session_search.strict_json import loads_strict
+from session_search.search import fts_query
+
+from experiments.retrieval_benchmark_common import (
+    _arm,
+    _atomic_private_json,
+    _is_sha,
+    _lexical_order,
+    _load_case_texts,
+    _private_file,
+    _read_json,
+    _sha,
+    _timed,
+    median_value,
+)
 
 PANEL_SCHEMA = "theseus.session-search-experiment-078-panel.v1"
 PRIVATE_RESULT_SCHEMA = "theseus.session-search-experiment-078-private-result.v1"
@@ -30,12 +38,8 @@ DEPTH = 10
 HEX64 = set("0123456789abcdef")
 
 
-def _sha(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _is_sha(value) -> bool:
-    return isinstance(value, str) and len(value) == 64 and set(value) <= HEX64
 
 
 def validate_panel(panel: dict) -> dict:
@@ -86,39 +90,10 @@ def bm25_order(roster: dict[str, str], query: str, operator: str) -> list[str]:
     return [ordered[rowid - 1][0] for (rowid,) in rows]
 
 
-def top_metrics(order: list[str], target: str, sizes: dict[str, int], *, depth: int = DEPTH) -> dict:
-    bounded = order[:depth]
-    try:
-        rank = bounded.index(target) + 1
-    except ValueError:
-        rank = None
-    cuts = sorted(k for k in {1, 3, 5, depth} if k <= depth)
-    return {
-        f"rank_at_{depth}": rank,
-        f"reciprocal_rank_at_{depth}": 0.0 if rank is None else 1.0 / rank,
-        "hits": {f"top{k}": target in bounded[:k] for k in cuts},
-        "returned_groups": len(bounded),
-        "returned_source_bytes": sum(sizes[key] for key in bounded),
-    }
 
 
-def _read_json(path: Path, limit: int) -> dict:
-    raw = path.read_bytes()
-    if len(raw) > limit:
-        raise ValueError("JSON_LIMIT")
-    try:
-        value = loads_strict(raw.decode("utf-8"))
-    except Exception as exc:
-        raise ValueError("JSON_INVALID") from exc
-    if not isinstance(value, dict):
-        raise ValueError("JSON_SCHEMA")
-    return value
 
 
-def _private_file(path: Path) -> None:
-    info = path.stat()
-    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise ValueError("PRIVATE_FILE_MODE")
 
 
 def require_exact_roster(expected_keys, observed_keys):
@@ -149,54 +124,14 @@ def load_roster(corpus: Path, manifest: dict) -> dict[str, str]:
     return found
 
 
-def _load_case_texts(corpus: Path, row: dict) -> tuple[str, str]:
-    db_path = corpus / "corpus.sqlite3"
-    with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        got = dict(
-            db.execute(
-                "SELECT row_id,text FROM messages WHERE row_id IN (?,?)",
-                (row["query_row_id"], row["target_row_id"]),
-            ).fetchall()
-        )
-    if set(got) != {row["query_row_id"], row["target_row_id"]}:
-        raise ValueError("PANEL_SOURCE_ROW")
-    query = got[row["query_row_id"]]
-    target = got[row["target_row_id"]]
-    if _sha(query) != row["query_text_sha"] or _sha(target) != row["target_text_sha"]:
-        raise ValueError("PANEL_SOURCE_SHA")
-    return query, target
 
 
-def _lexical_order(corpus: Path, query: str, *, recall: bool) -> list[str]:
-    groups = search_corpus(
-        corpus,
-        query,
-        ["dialogue", "evidence"],
-        DEPTH,
-        recall=recall,
-        candidate_budget=30,
-    )
-    return [_sha(group["text"]) for group in groups]
 
 
-def _timed(call):
-    start = time.monotonic_ns()
-    value = call()
-    return value, (time.monotonic_ns() - start) / 1_000_000.0
 
 
-def _arm(order, target, sizes, latency_ms, **extra):
-    return {**top_metrics(order, target, sizes), "latency_ms": latency_ms, **extra}
 
 
-def median_value(values):
-    ordered = sorted(values)
-    if not ordered:
-        raise ValueError("MEDIAN_EMPTY")
-    middle = len(ordered) // 2
-    if len(ordered) % 2:
-        return ordered[middle]
-    return (ordered[middle - 1] + ordered[middle]) / 2
 
 
 def _aggregate(cases: list[dict], manifest: dict) -> dict:
@@ -241,27 +176,6 @@ def _aggregate(cases: list[dict], manifest: dict) -> dict:
     }
 
 
-def _atomic_private_json(path: Path, value: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    os.chmod(path.parent, 0o700)
-    raw = (json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
-    fd, tmp_name = tempfile.mkstemp(prefix="." + path.name + ".", dir=path.parent)
-    tmp = Path(tmp_name)
-    try:
-        os.fchmod(fd, 0o600)
-        os.write(fd, raw)
-        os.fsync(fd)
-        os.close(fd)
-        fd = -1
-        os.link(tmp, path)
-        os.unlink(tmp)
-    finally:
-        if fd != -1:
-            os.close(fd)
-        try:
-            os.unlink(tmp)
-        except FileNotFoundError:
-            pass
 
 
 def run(corpus: Path, panel_path: Path, manifest_path: Path, tokenizer: Path,

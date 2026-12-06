@@ -1,0 +1,290 @@
+{
+  "accepted_set_sha256": "e18283ae2690fbbb0f62f8d93adea21f027b0b419e786e3e3e6820ec60bb02d3",
+  "by_stratum": {
+    "EN/long": {
+      "bm25_or": {
+        "mrr_at_10": 0.0,
+        "n": 3,
+        "top10_rate": 0.0,
+        "top1_rate": 0.0,
+        "top3_rate": 0.0,
+        "top5_rate": 0.0
+      },
+      "lexical_recall": {
+        "mrr_at_10": 0.0,
+        "n": 3,
+        "top10_rate": 0.0,
+        "top1_rate": 0.0,
+        "top3_rate": 0.0,
+        "top5_rate": 0.0
+      },
+      "lexical_strict": {
+        "mrr_at_10": 0.0,
+        "n": 3,
+        "top10_rate": 0.0,
+        "top1_rate": 0.0,
+        "top3_rate": 0.0,
+        "top5_rate": 0.0
+      },
+      "semantic_maxsim": {
+        "mrr_at_10": 0.0,
+        "n": 3,
+        "top10_rate": 0.0,
+        "top1_rate": 0.0,
+        "top3_rate": 0.0,
+        "top5_rate": 0.0
+      }
+    },
+    "EN/short": {
+      "bm25_or": {
+        "mrr_at_10": 0.0,
+        "n": 18,
+        "top10_rate": 0.0,
+        "top1_rate": 0.0,
+        "top3_rate": 0.0,
+        "top5_rate": 0.0
+      },
+      "lexical_recall": {
+        "mrr_at_10": 0.0,
+        "n": 18,
+        "top10_rate": 0.0,
+        "top1_rate": 0.0,
+        "top3_rate": 0.0,
+        "top5_rate": 0.0
+      },
+      "lexical_strict": {
+        "mrr_at_10": 0.0,
+        "n": 18,
+        "top10_rate": 0.0,
+        "top1_rate": 0.0,
+        "top3_rate": 0.0,
+        "top5_rate": 0.0
+      },
+      "semantic_maxsim": {
+        "mrr_at_10": 0.011111111111111112,
+        "n": 18,
+        "top10_rate": 0.05555555555555555,
+        "top1_rate": 0.0,
+        "top3_rate": 0.0,
+        "top5_rate": 0.05555555555555555
+      }
+    },
+    "RU/long": {
+      "bm25_or": {
+        "mrr_at_10": 0.09444444444444444,
+        "n": 24,
+        "top10_rate": 0.3333333333333333,
+        "top1_rate": 0.0,
+        "top3_rate": 0.16666666666666666,
+        "top5_rate": 0.16666666666666666
+      },
+      "lexical_recall": {
+        "mrr_at_10": 0.036623677248677246,
+        "n": 24,
+        "top10_rate": 0.20833333333333334,
+        "top1_rate": 0.0,
+        "top3_rate": 0.041666666666666664,
+        "top5_rate": 0.041666666666666664
+      },
+      "lexical_strict": {
+        "mrr_at_10": 0.013888888888888888,
+        "n": 24,
+        "top10_rate": 0.041666666666666664,
+        "top1_rate": 0.0,
+        "top3_rate": 0.041666666666666664,
+        "top5_rate": 0.041666666666666664
+      },
+      "semantic_maxsim": {
+        "mrr_at_10": 0.09970238095238095,
+        "n": 24,
+        "top10_rate": 0.3333333333333333,
+        "top1_rate": 0.0,
+        "top3_rate": 0.16666666666666666,
+        "top5_rate": 0.16666666666666666
+      }
+    },
+    "RU/short": {
+      "bm25_or": {
+        "mrr_at_10": 0.06828703703703703,
+        "n": 24,
+        "top10_rate": 0.25,
+        "top1_rate": 0.0,
+        "top3_rate": 0.125,
+        "top5_rate": 0.16666666666666666
+      },
+      "lexical_recall": {
+        "mrr_at_10": 0.013888888888888888,
+        "n": 24,
+        "top10_rate": 0.041666666666666664,
+        "top1_rate": 0.0,
+        "top3_rate": 0.041666666666666664,
+        "top5_rate": 0.041666666666666664
+      },
+      "lexical_strict": {
+        "mrr_at_10": 0.0,
+        "n": 24,
+        "top10_rate": 0.0,
+        "top1_rate": 0.0,
+        "top3_rate": 0.0,
+        "top5_rate": 0.0
+      },
+      "semantic_maxsim": {
+        "mrr_at_10": 0.12916666666666668,
+        "n": 24,
+        "top10_rate": 0.2916666666666667,
+        "top1_rate": 0.0,
+        "top3_rate": 0.25,
+        "top5_rate": 0.25
+      }
+    }
+  },
+  "cases": 69,
+  "manifest_sha": "8885edb5887984aa7363084e313ef2a81064f42aab0fcea1f4c60672eb3d1356",
+  "matched_projection": {
+    "distinct": 44788,
+    "fts_rows": 131411,
+    "messages": 131411,
+    "sessions": 637,
+    "source_generation": "a7c02183683a5e8a72a140b307a24cc10ffce2845674a976fcdb201a1d68c784"
+  },
+  "metrics": {
+    "bm25_or": {
+      "cases": 69,
+      "latency_ms_median": 42.304898,
+      "macro_mrr_at_10": 0.04068287037037037,
+      "macro_top10_rate": 0.14583333333333331,
+      "macro_top1_rate": 0.0,
+      "macro_top3_rate": 0.07291666666666666,
+      "macro_top5_rate": 0.08333333333333333,
+      "mrr_at_10": 0.05660225442834138,
+      "returned_source_bytes_total": 537172,
+      "top10_hits": 14,
+      "top1_hits": 0,
+      "top3_hits": 7,
+      "top5_hits": 8
+    },
+    "lexical_recall": {
+      "cases": 69,
+      "latency_ms_median": 2004.145052,
+      "macro_mrr_at_10": 0.012628141534391533,
+      "macro_top10_rate": 0.0625,
+      "macro_top1_rate": 0.0,
+      "macro_top3_rate": 0.020833333333333332,
+      "macro_top5_rate": 0.020833333333333332,
+      "mrr_at_10": 0.017569588221762134,
+      "returned_source_bytes_total": 529179,
+      "top10_hits": 6,
+      "top1_hits": 0,
+      "top3_hits": 2,
+      "top5_hits": 2
+    },
+    "lexical_strict": {
+      "cases": 69,
+      "latency_ms_median": 31.811916,
+      "macro_mrr_at_10": 0.003472222222222222,
+      "macro_top10_rate": 0.010416666666666666,
+      "macro_top1_rate": 0.0,
+      "macro_top3_rate": 0.010416666666666666,
+      "macro_top5_rate": 0.010416666666666666,
+      "mrr_at_10": 0.004830917874396135,
+      "returned_source_bytes_total": 40985,
+      "top10_hits": 1,
+      "top1_hits": 0,
+      "top3_hits": 1,
+      "top5_hits": 1
+    },
+    "semantic_maxsim": {
+      "cases": 69,
+      "latency_ms_median": 173.058991,
+      "macro_mrr_at_10": 0.059995039682539685,
+      "macro_top10_rate": 0.1701388888888889,
+      "macro_top1_rate": 0.0,
+      "macro_top3_rate": 0.10416666666666666,
+      "macro_top5_rate": 0.11805555555555555,
+      "mrr_at_10": 0.08250517598343686,
+      "returned_source_bytes_total": 562130,
+      "top10_hits": 16,
+      "top1_hits": 0,
+      "top3_hits": 10,
+      "top5_hits": 11
+    }
+  },
+  "paired": {
+    "semantic_vs_bm25_or": {
+      "semantic_gain": 12,
+      "semantic_loss": 7,
+      "tie": 50,
+      "top10_discordance": {
+        "both": 9,
+        "neither": 48,
+        "other_only": 5,
+        "semantic_only": 7
+      },
+      "top10_exact_two_sided_p": 0.7744140625,
+      "top10_holm_adjusted_p": 0.7744140625
+    },
+    "semantic_vs_lexical_recall": {
+      "semantic_gain": 16,
+      "semantic_loss": 3,
+      "tie": 50,
+      "top10_discordance": {
+        "both": 3,
+        "neither": 50,
+        "other_only": 3,
+        "semantic_only": 13
+      },
+      "top10_exact_two_sided_p": 0.021270751953125,
+      "top10_holm_adjusted_p": 0.04254150390625
+    },
+    "semantic_vs_lexical_strict": {
+      "semantic_gain": 16,
+      "tie": 53,
+      "top10_discordance": {
+        "both": 1,
+        "neither": 53,
+        "semantic_only": 15
+      },
+      "top10_exact_two_sided_p": 6.103515625e-05,
+      "top10_holm_adjusted_p": 0.00018310546875
+    }
+  },
+  "panel": {
+    "by_stratum": {
+      "EN/long": 3,
+      "EN/short": 18,
+      "RU/long": 24,
+      "RU/short": 24
+    },
+    "cases": 69,
+    "score_calls_before_freeze": 0,
+    "status": "FROZEN_PRE_RANKING",
+    "unique_sessions": 69
+  },
+  "policy_diagnostic": {
+    "recall_rescue_after_strict_target_miss": 5,
+    "semantic_rescue_after_strict_target_miss": 15,
+    "strict_nonempty_target_absent": 68,
+    "strict_returned_group_counts": {
+      "1": 66,
+      "2": 1,
+      "3": 2
+    },
+    "strict_target_miss": 68
+  },
+  "private_case_material_exported": false,
+  "production_mutation": false,
+  "schema": "theseus.session-search-experiment-079-result.v1",
+  "scope": "source-linked immediate observed reply proxy; exact ChatGPT provider-scoped 44,788-text roster; not relevance adjudication",
+  "semantic_generation": "8e7aa11d2d1c72866d5a29ae09ed9ff734a07682cff105861aea68ee433d6483",
+  "semantic_membership_preflight_ms": 7473.038472,
+  "semantic_nonzero_target_window_start": 1,
+  "semantic_postflight_count": 44788,
+  "semantic_source_generation": "a7c02183683a5e8a72a140b307a24cc10ffce2845674a976fcdb201a1d68c784",
+  "status": "MEASURED_MATCHED_FULL_GENERATION",
+  "strata": {
+    "EN/long": 3,
+    "EN/short": 18,
+    "RU/long": 24,
+    "RU/short": 24
+  }
+}
