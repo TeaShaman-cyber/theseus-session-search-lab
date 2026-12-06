@@ -81,38 +81,49 @@ class SelfMatchExclusionTests(unittest.TestCase):
             },
         )
 
-    def test_078_semantic_search_fetches_eleven_then_excludes_query_before_top_ten(self):
+    def _semantic_adapter_result(self, route: str):
         query = "frozen semantic query"
         target = "frozen semantic target"
         query_sha = _sha(query)
         target_sha = _sha(target)
         order = [query_sha, target_sha, *[self.sha(i) for i in range(2, 11)]]
-
         donor_source = textwrap.dedent(
             """
             from experiments.retrieval_benchmark_common import _arm
             DEPTH = 10
-
-            class FakeIndex:
-                def search(self, vector, expected, generation, *, limit):
-                    observed["limit"] = limit
-                    return {
-                        "candidates": [{"text_sha": key} for key in order[:limit]]
-                    }
-
             observed = {}
             order = []
-            index = FakeIndex()
 
             def _load_case_texts(corpus, row):
                 return row["query"], row["target"]
 
+            def _semantic_result(limit):
+                return {
+                    "candidates": [{"text_sha": key} for key in order[:limit]]
+                }
+
+            class FakeIndex:
+                def search(self, vector, expected, generation, *, limit):
+                    observed["index_search_limit"] = limit
+                    return _semantic_result(limit)
+
+            def semantic_query_after_membership(index, vector, expected, generation, *, limit=DEPTH):
+                observed["membership_query_limit"] = limit
+                return _semantic_result(limit)
+
             def _lexical_order(corpus, query, *, recall, depth=10):
                 return []
 
+            index = FakeIndex()
+
             def run(row):
-                query, _target = _load_case_texts(None, row)
-                semantic = index.search([1.0], ["roster"], "a" * 64, limit=DEPTH)
+                _load_case_texts(None, row)
+                if row["route"] == "078":
+                    semantic = index.search([1.0], ["roster"], "a" * 64, limit=DEPTH)
+                else:
+                    semantic = semantic_query_after_membership(
+                        None, [1.0], ["roster"], "a" * 64, limit=DEPTH
+                    )
                 ranked = [candidate["text_sha"] for candidate in semantic["candidates"]]
                 return _arm(ranked, row["target_text_sha"], row["sizes"], 1.0)
             """
@@ -125,14 +136,19 @@ class SelfMatchExclusionTests(unittest.TestCase):
             )
             donor["order"] = order
             result = donor["run"]({
+                "route": route,
                 "query": query,
                 "target": target,
                 "query_text_sha": query_sha,
                 "target_text_sha": target_sha,
                 "sizes": {key: 1 for key in order},
             })
+        return donor, result
 
-        self.assertEqual(donor["observed"]["limit"], 11)
+    def test_078_semantic_search_fetches_eleven_then_excludes_query_before_top_ten(self):
+        donor, result = self._semantic_adapter_result("078")
+
+        self.assertEqual(donor["observed"]["index_search_limit"], 11)
         self.assertEqual(result["rank_at_10"], 1)
         self.assertTrue(result["query_text_excluded"])
         self.assertEqual(result["query_exclusion_stage"], "after_prefetch")
@@ -140,55 +156,9 @@ class SelfMatchExclusionTests(unittest.TestCase):
         self.assertEqual(result["candidate_count_after_exclusion"], 10)
 
     def test_079_semantic_query_after_membership_fetches_eleven_then_excludes_query(self):
-        query = "frozen source query"
-        target = "frozen target reply"
-        query_sha = _sha(query)
-        target_sha = _sha(target)
-        order = [query_sha, target_sha, *[self.sha(i) for i in range(2, 11)]]
-        donor_source = textwrap.dedent(
-            """
-            from experiments.retrieval_benchmark_common import _arm
-            DEPTH = 10
-            observed = {}
-            order = []
+        donor, result = self._semantic_adapter_result("079")
 
-            def _load_case_texts(corpus, row):
-                return row["query"], row["target"]
-
-            def semantic_query_after_membership(index, vector, expected, generation, *, limit=DEPTH):
-                observed["limit"] = limit
-                return {
-                    "candidates": [{"text_sha": key} for key in order[:limit]]
-                }
-
-            def _lexical_order(corpus, query, *, recall, depth=10):
-                return []
-
-            def run(row):
-                query, _target = _load_case_texts(None, row)
-                semantic = semantic_query_after_membership(
-                    None, [1.0], ["roster"], "a" * 64, limit=DEPTH
-                )
-                ranked = [candidate["text_sha"] for candidate in semantic["candidates"]]
-                return _arm(ranked, row["target_text_sha"], row["sizes"], 1.0)
-            """
-        )
-        with tempfile.TemporaryDirectory() as directory:
-            donor_path = Path(directory) / "donor.py"
-            donor_path.write_text(donor_source, encoding="utf-8")
-            donor = self.probe["_instrument_donor"](
-                donor_path, ("semantic_maxsim",)
-            )
-            donor["order"] = order
-            result = donor["run"]({
-                "query": query,
-                "target": target,
-                "query_text_sha": query_sha,
-                "target_text_sha": target_sha,
-                "sizes": {key: 1 for key in order},
-            })
-
-        self.assertEqual(donor["observed"]["limit"], 11)
+        self.assertEqual(donor["observed"]["membership_query_limit"], 11)
         self.assertEqual(result["rank_at_10"], 1)
         self.assertTrue(result["query_text_excluded"])
         self.assertEqual(result["query_exclusion_stage"], "after_prefetch")
