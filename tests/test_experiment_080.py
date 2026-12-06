@@ -549,5 +549,33 @@ class SelfMatchExclusionTests(unittest.TestCase):
             )
 
 
+    def test_postflight_membership_accepts_the_exact_verified_generation_roster(self):
+        class Index:
+            def members(self, expected, generation):
+                self.observed = (expected, generation)
+                return len(expected)
+
+        index = Index()
+        expected = {self.sha(1): object(), self.sha(2): object()}
+        generation = self.sha(99)
+
+        count = self.probe["_verify_postflight_membership"](
+            index, expected, generation
+        )
+
+        self.assertEqual(count, 2)
+        self.assertEqual(index.observed, (expected, generation))
+
+    def test_postflight_membership_rejects_a_changed_generation_roster(self):
+        class Index:
+            def members(self, expected, generation):
+                return len(expected) - 1
+
+        with self.assertRaisesRegex(ValueError, "POSTFLIGHT_MEMBERSHIP"):
+            self.probe["_verify_postflight_membership"](
+                Index(), {self.sha(1): object()}, self.sha(99)
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

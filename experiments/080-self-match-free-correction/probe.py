@@ -215,12 +215,39 @@ def _summarize_exclusion(summary: dict, private: dict, expected_arms: tuple[str,
     return summary
 
 
+def _verify_postflight_membership(index, expected, generation: str) -> int:
+    count = index.members(expected, generation)
+    if count != len(expected):
+        raise ValueError("POSTFLIGHT_MEMBERSHIP")
+    return count
+
+
 def run_078(corpus: Path, panel: Path, manifest: Path, tokenizer: Path,
             embedding_endpoint: str, qdrant_url: str, private_result: Path,
             donor_path: Path) -> dict:
     donor = _instrument_donor(donor_path, ARMS_078)
     summary = donor["run"](
         corpus, panel, manifest, tokenizer, embedding_endpoint, qdrant_url, private_result
+    )
+    manifest_value = donor["_read_json"](manifest, 32_000_000)
+    if manifest_value.get("generation") != summary.get("semantic_generation"):
+        raise ValueError("SEMANTIC_GENERATION_DRIFT")
+    from opentelemetry.metrics import NoOpMeterProvider
+    from opentelemetry.trace import NoOpTracerProvider
+    from session_search.maxsim_index import MaxSimIndex
+    from session_search.maxsim_manifest import validate_saved_manifest
+    from session_search.semantic_transport import QdrantHTTPTransport
+
+    expected = validate_saved_manifest(
+        manifest_value, manifest_value.get("generation")
+    )
+    postflight_index = MaxSimIndex(
+        QdrantHTTPTransport(qdrant_url, timeout=60),
+        NoOpTracerProvider().get_tracer("experiment080-postflight078"),
+        NoOpMeterProvider().get_meter("experiment080-postflight078"),
+    )
+    summary["semantic_postflight_count"] = _verify_postflight_membership(
+        postflight_index, expected, manifest_value["generation"]
     )
     private = donor["_read_json"](private_result, 5_000_000)
     summary = _summarize_exclusion(summary, private, ARMS_078)
