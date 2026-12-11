@@ -65,7 +65,7 @@ def _load_expected(directory, plan):
     return validate_manifest(plan, _read(path))
 
 
-def _stage(generation, pairs, index, encoder, known):
+def _stage(generation, pairs, index, encoder, known, *, read_text=None):
     expected: dict[str, MatrixIdentity] = {}
     encoded = reused = 0
     for key, text in pairs:
@@ -80,6 +80,9 @@ def _stage(generation, pairs, index, encoder, known):
                 expected[key] = prior
                 reused += 1
                 continue
+        if read_text is not None:
+            text = read_text(key)
+        require(isinstance(text, str) and hashlib.sha256(text.encode("utf-8")).hexdigest() == key, "SOURCE_READBACK")
         spec = DocumentSpec.from_text(encoder.tokenizer, text)
         require(spec.text_sha == key, "SOURCE_READBACK")
         recipe, windows = encoder.encode_window_stream(text)
@@ -121,7 +124,14 @@ def _load_checkpoint(path, generation, start, keys):
     return identities
 
 
-def _stage_resumable(directory, plan, index, encoder, known, max_batches):
+def _pairs(plan, start=0, end=None, *, read_text=None):
+    keys = plan.keys[start:end]
+    if read_text is not None:
+        return ((key, None) for key in keys)
+    return zip(keys, plan.texts[start:end], strict=True)
+
+
+def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, read_text=None):
     generation = generation_id(plan)
     expected = {}
     resumed = {}
@@ -139,7 +149,8 @@ def _stage_resumable(directory, plan, index, encoder, known, max_batches):
             if max_batches is not None and batches >= max_batches:
                 break
             batch, new, old = _stage(
-                generation, zip(keys, plan.texts[start:end], strict=True), index, encoder, known
+                generation, _pairs(plan, start, end, read_text=read_text), index, encoder, known,
+                read_text=read_text
             )
             _publish_immutable_record(directory, path, _checkpoint_record(generation, start, batch),
                                       _read, max_bytes=MAX_BYTES)
@@ -150,11 +161,28 @@ def _stage_resumable(directory, plan, index, encoder, known, max_batches):
     if len(expected) == len(plan.keys) and resumed:
         missing = set(index.verify_staged(resumed, generation))
         require(missing.issubset(resumed), "CHECKPOINT_ROSTER")
-        pairs = ((key, text) for key, text in zip(plan.keys, plan.texts, strict=True) if key in missing)
-        _, new, old = _stage(generation, pairs, index, encoder, resumed)
+        pairs = ((key, text) for key, text in _pairs(plan, read_text=read_text) if key in missing)
+        _, new, old = _stage(generation, pairs, index, encoder, resumed, read_text=read_text)
         encoded += new
         reused += old + len(resumed) - len(missing)
     return expected, encoded, reused
+
+
+def _previous_expected(directory, generation):
+    generation = checked_key(generation)
+    prior_doc = _read(directory / f"maxsim-encoded-{generation}.json")
+    previous = validate_saved_manifest(prior_doc, generation)
+    require(
+        _read(directory / f"maxsim-ready-{generation}.json") == _ready_record(prior_doc),
+        "READY_RECEIPT_MISMATCH",
+    )
+    return prior_doc, previous
+
+
+def _merge_known(known, previous):
+    for key, identity in previous.items():
+        require(key not in known or known[key] == identity, "MATRIX_DIGEST")
+        known[key] = identity
 
 
 def refresh(
@@ -178,22 +206,10 @@ def refresh(
         if previous_plan is not None:
             previous_generation = generation_id(previous_plan)
         if previous_generation is not None:
-            previous_generation = checked_key(previous_generation)
-            prior_doc = _read(directory / f"maxsim-encoded-{previous_generation}.json")
-            previous = validate_saved_manifest(prior_doc, previous_generation)
-            require(
-                _read(directory / f"maxsim-ready-{previous_generation}.json")
-                == _ready_record(prior_doc),
-                "READY_RECEIPT_MISMATCH",
-            )
+            prior_doc, previous = _previous_expected(directory, previous_generation)
             if previous_plan is not None:
-                require(
-                    validate_manifest(previous_plan, prior_doc) == previous,
-                    "MANIFEST_MISMATCH",
-                )
-            for key, identity in previous.items():
-                require(key not in known or known[key] == identity, "MATRIX_DIGEST")
-                known[key] = identity
+                require(validate_manifest(previous_plan, prior_doc) == previous, "MANIFEST_MISMATCH")
+            _merge_known(known, previous)
         if _exists(_path(directory, plan)):
             expected, encoded, reused = _stage(
                 generation_id(plan), zip(plan.keys, plan.texts, strict=True), index, encoder, known

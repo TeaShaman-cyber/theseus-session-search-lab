@@ -90,6 +90,40 @@ class CLITest(unittest.TestCase):
         self.assertEqual(json.loads(out)["provider"], "chatgpt")
         self.model.assert_not_called()
 
+    def test_cloud_stage_uses_pinned_neon_without_corpus(self):
+        from session_search.maxsim_cloud_refresh import prepare_plan
+        from session_search.semantic_generation import capture_bound_generation
+        from session_search.shard_bundle import build_bundle
+        from test_maxsim_cloud_refresh import Reader
+        import hashlib
+
+        root = self.fixture.root
+        inputs = root / "cloud-inputs"
+        inputs.mkdir(mode=0o700)
+        bundle = inputs / "source.zip"
+        manifest = build_bundle(self.fixture.corpus, provider="chatgpt",
+                                shard_id="chatgpt-0001", output_path=bundle)
+        pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        plan, _ = capture_bound_generation(self.fixture.corpus, provider="chatgpt")
+        doc = prepare_plan(plan, [pin], {"chatgpt-0001": bundle})
+        path = inputs / "plan.json"
+        path.write_text(json.dumps(doc))
+        path.chmod(0o600)
+        os.environ.pop("SESSION_SEARCH_CORPUS")
+        os.environ["SESSION_SEARCH_NEON_SOURCE_CHATGPT_0001"] = "synthetic-connection"
+        reader = Reader(pin, ["100", "200"])
+        with patch("session_search.maxsim_cli.NeonTextSource", return_value=reader) as build_reader:
+            code, out, err = self.invoke(["cloud-stage", "--source-plan", str(path),
+                                          "--plan-sha256", doc["plan_sha256"]])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["status"], "STAGED_VERIFIED")
+        self.assertEqual(set(reader.read_keys), {hashlib.sha256(t.encode()).hexdigest() for t in ("100", "200")})
+        self.assertNotIn("synthetic-connection", out)
+        build_reader.assert_called_once_with("synthetic-connection", shard_id=pin["shard_id"],
+                                            generation=pin["generation_id"], provider=pin["provider"])
+        self.assertFalse(list(self.fixture.receipts.glob("maxsim-ready-*.json")))
+
     def test_bad_query_not_encoded(self):
         for query in ("", " " * 3, "x" * 8193):
             code, out, err = self.invoke(["search"], query)

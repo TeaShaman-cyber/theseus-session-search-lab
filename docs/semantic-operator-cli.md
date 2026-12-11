@@ -786,3 +786,48 @@ Qdrant writer is separate. This adapter does not grant authorization or
 publish READY. Keep one writer for the same generation. Authenticated
 Azure source access and full worker integration require separate runtime
 acceptance before moving an active writer.
+
+## Cloud staging from pinned Neon source (#527, #540)
+
+The existing local refresh and cloud staging use the same content-addressed
+matrix identities, generation ID, checkpoint format, membership verification
+and prior READY manifest. Cloud staging does not require the SQLite corpus or
+call the remote HTTP encoder.
+
+At the existing accepted-source/verified-bundle boundary, call
+`maxsim_cloud_refresh.prepare_plan(plan, ready_shards, bundles)` with the
+canonical captured provider plan, exact independently observed READY pins
+and verified bundle paths. It derives a private, metadata-only plan mapping
+each distinct text hash to one exact source shard; it checks accepted-set,
+generation, source-manifest, occurrence count and complete content roster.
+The producer must already have independently verified the source bundles
+against the accepted corpus. The digest is an integrity pin, not
+authorization. Neither the plan nor checkpoints belong in public Git/logs.
+
+In the existing USER2 Job image (after source acceptance and image rebuild),
+with an independently authorized, private durable receipt directory:
+
+    python -m session_search.maxsim_cli cloud-stage \
+      --source-plan /private-input/plan.json \
+      --plan-sha256 "$EXPECTED_PRIVATE_PLAN_SHA" \
+      --max-batches 4
+
+The input directory is separate from the receipt directory. Reuse
+`SESSION_SEARCH_MAXSIM_RECEIPT_DIR`, `SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION`,
+`SESSION_SEARCH_MAXSIM_COLLECTION_URL`, `SESSION_SEARCH_MAXSIM_API_KEY` and
+the local model path. The Job must bind the already restricted Neon reader
+for each exact shard via `SESSION_SEARCH_NEON_SOURCE_CHATGPT_0001` (and the
+corresponding 0002/0003 names). Keep real credentials in existing authorized
+runtime secret references. No new reader permissions are implied.
+
+Cloud staging reads an original only when an independently expected matrix
+cannot be reused. It uses the existing checkpoint replay and checks the
+complete exact membership before persisting the encoded roster.
+`STAGED_VERIFIED` is deliberately not READY: the existing promotion authority
+must independently recheck the accepted source and current catalog before
+publishing READY/serving binding. `BUILDING` can be resumed on the same
+receipt directory. The private filesystem must actually support the existing
+POSIX lock and atomic no-overwrite publication; an ephemeral container
+filesystem alone is insufficient. Cross-runtime single-writer handover,
+durable metadata transport and live Azure Job acceptance remain explicit
+deployment requirements, not properties of this code-only change.

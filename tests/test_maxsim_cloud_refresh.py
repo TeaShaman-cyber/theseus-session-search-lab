@@ -1,0 +1,106 @@
+"""Cloud staging reuses the canonical index and checkpoint format."""
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from opentelemetry.trace import NoOpTracerProvider
+from opentelemetry.metrics import NoOpMeterProvider
+
+from session_search.corpus_store import ingest_artifact
+from session_search.maxsim_index import MaxSimIndex
+from session_search.maxsim_operator import refresh
+from session_search.semantic_generation import capture_bound_generation
+from session_search.shard_bundle import build_bundle
+from session_search.maxsim_cloud_refresh import prepare_plan, stage_from_neon
+from test_corpus_store import _message, _write_capture
+from test_maxsim_operator import Encoder
+from test_maxsim_index import FakeMaxSim
+
+
+class Reader:
+    def __init__(self, pin, texts):
+        self.pin = {k: pin[k] for k in ("shard_id", "generation_id", "provider")}
+        self.texts = {hashlib.sha256(t.encode()).hexdigest(): t for t in texts}
+        self.read_keys = []
+
+    def read(self, keys):
+        self.read_keys.extend(keys)
+        return {key: self.texts[key] for key in keys}
+
+
+class CloudRefreshTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.corpus = self.root / "corpus"
+        self.receipts = self.root / "receipts"
+        self.inputs = self.root / "inputs"
+        self.inputs.mkdir(mode=0o700)
+        self.transport = FakeMaxSim()
+        self.index = MaxSimIndex(
+            self.transport,
+            NoOpTracerProvider().get_tracer("test"),
+            NoOpMeterProvider().get_meter("test"),
+        )
+        self.ingest("one", ["100", "200", "100"])
+        refresh(self.corpus, self.receipts, self.index, Encoder(), provider="chatgpt")
+        self.previous = json.loads(next(self.receipts.glob("maxsim-ready-*.json")).read_text())["generation"]
+        self.ingest("two", ["300"])
+        self.plan, _ = capture_bound_generation(self.corpus, provider="chatgpt")
+        bundle = self.inputs / "source.zip"
+        manifest = build_bundle(self.corpus, provider="chatgpt", shard_id="chatgpt-0001", output_path=bundle)
+        pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        self.doc = prepare_plan(self.plan, [pin], {"chatgpt-0001": bundle})
+        self.readers = {"chatgpt-0001": Reader(pin, ["100", "200", "300"])}
+
+    def ingest(self, name, texts):
+        ingest_artifact(_write_capture(
+            self.root / (name + ".zip"), name,
+            [_message(str(i), t, float(i + 1)) for i, t in enumerate(texts)],
+        ), self.corpus)
+
+    def stage(self, encoder, **kw):
+        return stage_from_neon(self.doc, self.doc["plan_sha256"], self.readers,
+                               self.inputs, self.receipts, self.index, encoder,
+                               previous_generation=self.previous, **kw)
+
+    def test_metadata_only_resume_matches_local_manifest_without_reencoding_old_texts(self):
+        self.assertNotIn('"300"', json.dumps(self.doc))
+        self.assertNotIn('"text"', json.dumps(self.doc))
+        encoder = Encoder()
+        with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
+            self.assertEqual(self.stage(encoder, max_batches=1)["status"], "BUILDING")
+            result = self.stage(encoder)
+        self.assertEqual(result["status"], "STAGED_VERIFIED")
+        self.assertEqual(result["distinct"], 3)
+        self.assertEqual(encoder.encoded, ["300"])
+        self.assertEqual(self.readers["chatgpt-0001"].read_keys,
+                         [hashlib.sha256(b"300").hexdigest()])
+        self.assertFalse((self.receipts / f"maxsim-ready-{self.doc['generation']}.json").exists())
+        local = refresh(self.corpus, self.receipts, self.index, Encoder(), provider="chatgpt")
+        self.assertEqual(local["status"], "READY")
+        self.assertEqual(local["encoded"], 0)
+
+    def test_wrong_trusted_digest_or_pin_fails_before_index_mutation(self):
+        before = len(self.transport.calls)
+        with self.assertRaisesRegex(ValueError, "CLOUD_PLAN"):
+            stage_from_neon(self.doc, "0" * 64, self.readers, self.inputs,
+                            self.receipts, self.index, Encoder(), previous_generation=self.previous)
+        self.readers["chatgpt-0001"].pin["generation_id"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "CLOUD_SOURCE_PIN"):
+            self.stage(Encoder())
+        self.assertEqual(len(self.transport.calls), before)
+
+    def test_wrong_original_never_encodes_or_publishes_manifest(self):
+        reader = self.readers["chatgpt-0001"]
+        reader.texts[hashlib.sha256(b"300").hexdigest()] = "wrong"
+        encoder = Encoder()
+        with self.assertRaisesRegex(ValueError, "SOURCE_READBACK"):
+            self.stage(encoder)
+        self.assertEqual(encoder.encoded, [])
+        self.assertFalse((self.receipts / f"maxsim-encoded-{self.doc['generation']}.json").exists())

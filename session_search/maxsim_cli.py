@@ -11,6 +11,9 @@ from opentelemetry import metrics, trace
 from .corpus_store import resolve_corpus_root
 from .local_semantic import require
 from .maxsim_index import MaxSimIndex
+from .maxsim_cloud_refresh import stage_from_neon, validate_plan
+from .maxsim_manifest import _read
+from .neon_text_source import NeonTextSource
 from .maxsim_operator import refresh, search, _ready_expected
 from .semantic_generation import capture_bound_generation, locked_recheck_generation
 from .semantic_operator import _env, _existing_private_dir, _refresh_lock, _safe_error
@@ -71,6 +74,28 @@ def status(corpus, receipt_dir, index, *, provider=None):
             }
 
 
+def _cloud_stage(args, receipt_dir):
+    require(args.corpus is None, "CLOUD_STAGE_NO_CORPUS")
+    require(os.environ.get("SESSION_SEARCH_EMBEDDING_MODE", "local") == "local",
+            "CLOUD_STAGE_LOCAL_ENCODER_REQUIRED")
+    path = Path(args.source_plan).expanduser().absolute()
+    doc = _read(path)
+    _, pins, _ = validate_plan(doc, args.plan_sha256)
+    readers = {
+        name: NeonTextSource(
+            _env("SESSION_SEARCH_NEON_SOURCE_" + name.upper().replace("-", "_")),
+            shard_id=name, generation=pin["generation_id"], provider=pin["provider"],
+        )
+        for name, pin in pins.items()
+    }
+    return stage_from_neon(
+        doc, args.plan_sha256, readers, path.parent, receipt_dir,
+        _index_from_env(), _encoder_from_env(),
+        previous_generation=os.environ.get("SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION") or None,
+        max_batches=args.max_batches,
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Private opt-in MaxSim operator.")
     parser.add_argument("--corpus")
@@ -84,37 +109,44 @@ def main(argv=None):
     query_parser.add_argument("--limit", type=int, default=8)
     query_parser.add_argument("--max-occurrences", type=int, default=256)
     query_parser.add_argument("--max-bytes", type=int, default=16384)
+    cloud_parser = sub.add_parser("cloud-stage")
+    cloud_parser.add_argument("--source-plan", required=True)
+    cloud_parser.add_argument("--plan-sha256", required=True)
+    cloud_parser.add_argument("--max-batches", type=int)
     args = parser.parse_args(argv)
     try:
-        corpus = resolve_corpus_root(args.corpus)
         receipt_dir = _env("SESSION_SEARCH_MAXSIM_RECEIPT_DIR")
-        if args.command == "search":
-            query = sys.stdin.read(8193)
-            require(query.strip() and len(query) <= 8192, "QUERY_INVALID")
-            result = search(
-                corpus,
-                receipt_dir,
-                _index_from_env(),
-                _encoder_from_env(),
-                query,
-                limit=args.limit,
-                max_occurrences=args.max_occurrences,
-                max_bytes=args.max_bytes,
-            )
-        elif args.command == "status":
-            result = status(corpus, receipt_dir, _index_from_env(), provider=args.provider)
+        if args.command == "cloud-stage":
+            result = _cloud_stage(args, receipt_dir)
         else:
-            result = refresh(
-                corpus,
-                receipt_dir,
-                _index_from_env(),
-                _encoder_from_env(),
-                provider=args.provider, max_batches=args.max_batches,
-                previous_generation=os.environ.get(
-                    "SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION"
+            corpus = resolve_corpus_root(args.corpus)
+            if args.command == "search":
+                query = sys.stdin.read(8193)
+                require(query.strip() and len(query) <= 8192, "QUERY_INVALID")
+                result = search(
+                    corpus,
+                    receipt_dir,
+                    _index_from_env(),
+                    _encoder_from_env(),
+                    query,
+                    limit=args.limit,
+                    max_occurrences=args.max_occurrences,
+                    max_bytes=args.max_bytes,
                 )
-                or None,
-            )
+            elif args.command == "status":
+                result = status(corpus, receipt_dir, _index_from_env(), provider=args.provider)
+            else:
+                result = refresh(
+                    corpus,
+                    receipt_dir,
+                    _index_from_env(),
+                    _encoder_from_env(),
+                    provider=args.provider, max_batches=args.max_batches,
+                    previous_generation=os.environ.get(
+                        "SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION"
+                    )
+                    or None,
+                )
     except Exception as exc:
         print("MAXSIM_OPERATOR_FAILED:" + _safe_error(exc), file=sys.stderr)
         return 1
