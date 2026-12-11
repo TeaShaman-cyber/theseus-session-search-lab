@@ -19,10 +19,12 @@ from functools import lru_cache
 from .artifact import ArtifactReadBudget, NormalizedArtifact, _normalize_artifact, file_sha256, normalize_artifact
 from .artifact_overlap import set_digest
 from .sqlite_contract import inserted_rowid
+from .chatgpt_completion import CompletionReplacement
 from .branch_routing import (
     ROUTING_VERSION,
     ProjectionRoute,
     build_official_families,
+    attach_completion_replacements,
     route_artifact,
 )
 
@@ -671,6 +673,7 @@ def _upsert_messages(
     artifact: NormalizedArtifact,
     page_ids: dict[int, int],
     projected_session_id: str,
+    completion_replacements: tuple[CompletionReplacement, ...] = (),
 ) -> dict:
     novel = 0
     reused = 0
@@ -692,7 +695,17 @@ def _upsert_messages(
                 index.setdefault(key, set()).add(candidate.projection_source_canonical_sha256)
         return index
 
+    completions = {(v.message_id, v.observed_digest): v for v in completion_replacements}
     for message in artifact.messages:
+        replacement = (completions.get((message.message_id, message.canonical_message_sha256))
+                       if message.message_id is not None else None)
+        if replacement is not None:
+            # The plan was derived from the exact selected immutable artifacts.
+            # Keep source object digests and page coordinates from this observation.
+            message = dataclasses.replace(
+                message, canonical_message_sha256=replacement.completed_digest,
+                text=replacement.completed_text,
+            )
         row = None
         if message.message_id is not None:
             row = conn.execute(
@@ -1022,7 +1035,10 @@ def apply_normalized_artifact_to_projection(
     artifact_id = _insert_artifact_row(conn, artifact, accepted_at)
     _insert_route_row(conn, artifact_id, route)
     page_ids = _insert_pages(conn, artifact, artifact_id, route.projected_session_id)
-    delta = _upsert_messages(conn, paths, artifact, page_ids, route.projected_session_id)
+    delta = _upsert_messages(
+        conn, paths, artifact, page_ids, route.projected_session_id,
+        route.completion_replacements,
+    )
     if finalize_session_state:
         _recompute_ordinals(conn, route.projected_session_id)
         _recompute_session_metadata(conn, route.projected_session_id)
@@ -1495,6 +1511,11 @@ def ingest_artifact(source: pathlib.Path, corpus_root: pathlib.Path, *, _defer_b
                     raise RuntimeError(
                         "RECONCILIATION_REQUIRED: ledger accepted but projection commit failed"
                     ) from exc
+                # A single official child can expose a lifecycle transition.
+                # Rollback has completed; retry through the full evidence plan
+                # once, which still rejects every unproven conflict.
+                if artifact.source_adapter == "chatgpt-export" and str(exc) == "FAILED_CONFLICTING_DUPLICATE":
+                    raise _RetryReconciledIngest from exc
                 raise
             else:
                 conn.close()
@@ -1952,13 +1973,14 @@ def _plan_projection_routes_for_entries(
         )
     }
     families = build_official_families(official.values())
-    routes: dict[str, ProjectionRoute] = {}
+    routes = attach_completion_replacements(
+        official.values(), {sha: route_artifact(a, families) for sha, a in official.items()}
+    )
+    official.clear()
     for sha, entry in sorted(entries.items()):
-        artifact = official.pop(sha, None)
-        if artifact is None:
-            artifact = _normalize_accepted_entry(paths, sha, entry)
-        routes[sha] = route_artifact(artifact, families)
-    return routes
+        if sha not in routes:
+            routes[sha] = route_artifact(_normalize_accepted_entry(paths, sha, entry), families)
+    return dict(sorted(routes.items()))
 
 
 def _populate_projection_from_entries(

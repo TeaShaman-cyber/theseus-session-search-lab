@@ -7,6 +7,8 @@ import pathlib
 import re
 import zipfile
 
+from .chatgpt_completion import BranchEvidence, CompletionObservation, branch_evidence, completion_observation
+
 HIDDEN_TYPES = {"thoughts", "reasoning_recap", "model_editable_context"}
 PAYLOAD_RE = re.compile(r"^optional/conversation(?:-messages)?-[^/]+\.bin$")
 CANONICAL_MESSAGE_VERSION = "session-search-message-v1"
@@ -32,6 +34,7 @@ class NormalizedMessage:
     canonical_message_sha256: str
     projection_source_canonical_sha256: str | None
     sources: tuple[MessageSource, ...]
+    chatgpt_observation: CompletionObservation | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -66,6 +69,7 @@ class NormalizedArtifact:
     messages: tuple[NormalizedMessage, ...]
     message_occurrences: int
     duplicate_message_occurrences: int
+    chatgpt_branch_evidence: BranchEvidence | None = None
 
 
 def _stable_json_bytes(obj: object) -> bytes:
@@ -518,9 +522,10 @@ def _multimodal_projection_digests(manifest: dict, raw_pages: list[dict]) -> dic
     return projection_source_digests
 
 
-def _normalize_messages(raw_pages: list[dict], projection_source_digests: dict[str, str]) -> tuple[tuple[NormalizedMessage, ...], int, int]:
+def _normalize_messages(raw_pages: list[dict], projection_source_digests: dict[str, str], *, chatgpt_child: bool = False) -> tuple[tuple[NormalizedMessage, ...], int, int]:
     canonical: dict[str, dict] = {}
     canonical_digests: dict[str, str] = {}
+    observations: dict[str, CompletionObservation | None] = {}
     sources: dict[str, list[MessageSource]] = {}
     anonymous_counter = 0
     duplicate_occurrences = 0
@@ -538,13 +543,21 @@ def _normalize_messages(raw_pages: list[dict], projection_source_digests: dict[s
                 key = f"anon:{anonymous_counter}"
                 anonymous_counter += 1
 
+            observation = completion_observation(message, source_digest) if chatgpt_child else None
             if key in canonical:
                 duplicate_occurrences += 1
                 if canonical_digests[key] != canonical_digest:
                     raise ValueError(f"conflicting duplicate message_id: {raw_id}")
+                previous = observations.get(key)
+                if previous != observation and any(
+                    value is not None and value.state is not None
+                    for value in (previous, observation)
+                ):
+                    raise ValueError("conflicting duplicate ChatGPT lifecycle observation")
             else:
                 canonical[key] = message
                 canonical_digests[key] = canonical_digest
+                observations[key] = observation
             sources.setdefault(key, []).append(
                 MessageSource(
                     capture_sequence=int(page["capture_sequence"]),
@@ -587,6 +600,7 @@ def _normalize_messages(raw_pages: list[dict], projection_source_digests: dict[s
                 canonical_message_sha256=canonical_digests[key],
                 projection_source_canonical_sha256=projection_source_digests.get(str(message.get("id") or "")),
                 sources=tuple(sources[key]),
+                chatgpt_observation=observations[key],
             )
         )
     return tuple(normalized_messages), message_occurrences, duplicate_occurrences
@@ -619,7 +633,7 @@ def _normalize_artifact(source: pathlib.Path, read_budget: ArtifactReadBudget | 
     )
     projection_source_digests = _multimodal_projection_digests(manifest, raw_pages)
     normalized_messages, message_occurrences, duplicate_occurrences = (
-        _normalize_messages(raw_pages, projection_source_digests)
+        _normalize_messages(raw_pages, projection_source_digests, chatgpt_child=chatgpt_provenance is not None)
     )
 
     return NormalizedArtifact(
@@ -648,4 +662,5 @@ def _normalize_artifact(source: pathlib.Path, read_budget: ArtifactReadBudget | 
         messages=normalized_messages,
         message_occurrences=message_occurrences,
         duplicate_message_occurrences=duplicate_occurrences,
+        chatgpt_branch_evidence=branch_evidence(raw_pages) if chatgpt_provenance is not None else None,
     )

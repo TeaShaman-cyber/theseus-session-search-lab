@@ -127,3 +127,18 @@ When a legacy/raw artifact shares the provider conversation identity of an accep
 This routing contract is projection schema `session-search-corpus-v2`. A v1 projection must be rebuilt from accepted evidence before ordinary writes continue. Rebuild/verification derive and compare the routing table alongside sessions, messages, provenance, and FTS; manual SQLite or ledger surgery is not a repair mechanism.
 
 Multimodal user/assistant records are split into a searchable text projection plus an explicit trace retaining the provider multimodal structure and message metadata. Hidden reasoning content remains non-dialogue according to the canonical normalizer. Real account data is private acceptance evidence only; public fixtures must be synthetic.
+
+
+### Observed assistant answer completion across snapshots
+
+An official export can observe a final-channel assistant message while its generation is still in progress. A later snapshot can expose the same provider message with an extended body. The adapter preserves the provider top-level status, end-turn, channel and recipient in the child metadata for ordinary final assistant text; historical children without those fields have no lifecycle authority by themselves.
+
+The projection may prefer a completed body only when immutable official-child evidence proves all of the following:
+
+- the same projected branch, source conversation, provider message/node identity and creation time, from distinct parent ZIP identities;
+- one strictly shorter exact text prefix with explicit in-progress / non-terminal state, and one unambiguous successfully completed final answer with end-turn and completion metadata;
+- the same ancestor path and request/turn identity, or a merged-answer continuation with matching explicit request/turn IDs, a strict ancestor-path and source-message-roster extension, and only same-turn hidden assistant continuation nodes in the added path.
+
+Legacy evidence without lifecycle fields can participate only when a rederived child from the exact same verified parent export attests the same canonical body, complete legacy source-object digest (excluding only the newly added lifecycle fields), source identity and ancestor path. Preserve the legacy artifact and ledger entry; do not rewrite it or guess its status. Conflicting explicit states in one parent snapshot, unrelated edits, different completed bodies, arbitrary branch changes and unresolved conflicts still fail closed.
+
+The completion plan is ephemeral and derived before canonical replay. It selects only the searchable row body and canonical digest; the original page/source-object coordinates and every accepted artifact remain unchanged and recoverable. Rebuild and full verification must independently derive the same selection. This is not a general message-revision model, a provider signature, or a license to choose the longest answer. The source acquisition and parent ZIP identity must be independently verified by the operator.
