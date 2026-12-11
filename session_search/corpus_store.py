@@ -1458,12 +1458,14 @@ def ingest_artifact(source: pathlib.Path, corpus_root: pathlib.Path, *, _defer_b
     # Explicit lifecycle evidence may invalidate a previously selected
     # completion even when the incoming canonical body is unchanged.
     # Reconcile the complete evidence set before any publication.
-    lifecycle_sensitive = artifact.source_adapter == "chatgpt-export" and any(
-        message.chatgpt_observation is not None
+    lifecycle_ids = {
+        message.message_id for message in artifact.messages
+        if artifact.source_adapter == "chatgpt-export"
+        and message.message_id is not None
+        and message.chatgpt_observation is not None
         and message.chatgpt_observation.state is not None
-        for message in artifact.messages
-    )
-    if lifecycle_sensitive or branch_sensitive or route_reconciliation_needed:
+    }
+    if branch_sensitive or route_reconciliation_needed:
         grouped = ingest_reconciled_many([source], paths.root)
         result = grouped["results"][0]
         if _defer_batch_verify:
@@ -1498,6 +1500,18 @@ def ingest_artifact(source: pathlib.Path, corpus_root: pathlib.Path, *, _defer_b
                     if ledger is None or db_row is None:
                         raise RuntimeError("RECONCILIATION_REQUIRED: ledger/projection membership disagreement")
                     return _verify_existing_membership(conn, paths, artifact, ledger, db_row, check_sqlite_integrity=not _defer_batch_verify)
+
+                # Direct unbranched imports cannot invalidate a prior
+                # completion unless an identified message overlaps. Check
+                # under the mutation lock, before accepting any new ledger row.
+                # Independent sessions retain the ordinary incremental path.
+                if lifecycle_ids and any(
+                    row[0] in lifecycle_ids for row in conn.execute(
+                        "SELECT message_id FROM messages WHERE session_id=? AND message_id IS NOT NULL",
+                        (artifact.session_id,),
+                    )
+                ):
+                    raise _RetryReconciledIngest
 
                 accepted_at = _utc_now()
                 entry = _accepted_entry_for_artifact(artifact, accepted_at)

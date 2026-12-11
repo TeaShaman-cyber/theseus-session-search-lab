@@ -6,12 +6,16 @@ import sqlite3
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
+
+import session_search.corpus_store as store
 
 import test_chatgpt_export as fixtures
 from session_search.chatgpt_export import materialize_export
 from session_search.corpus_store import (
     CorpusPaths,
     ingest_artifact,
+    ingest_many,
     ingest_reconciled_many,
     read_accepted_ledger,
     verify_corpus,
@@ -25,7 +29,7 @@ class ChatGPTCompletionTest(unittest.TestCase):
         self.root = pathlib.Path(td.name)
         self.fixture = fixtures.ChatGPTExportAdapterTest()
 
-    def export(self, label, text, *, complete, role="assistant", parent="u", merged=False, extend=False, foreign_turn=False):
+    def export(self, label, text, *, complete, role="assistant", parent="u", merged=False, extend=False, foreign_turn=False, cid="streamed-answer"):
         root = self.root / label
         root.mkdir()
         f = self.fixture
@@ -52,11 +56,11 @@ class ChatGPTCompletionTest(unittest.TestCase):
             mapping["extra"] = f.node("extra", parent, trace)
             parent = "extra"
         mapping["a"] = f.node("a", parent, answer)
-        conv = f.conversation(cid="streamed-answer", current="a", mapping=mapping)
+        conv = f.conversation(cid=cid, current="a", mapping=mapping)
         source = f.write_export(root, [conv])
         return materialize_export(source, root / "children")[0]
 
-    def legacy_child(self, proof, *, different_parent=False, unqualified=False, changed_source=False):
+    def legacy_child(self, proof, *, different_parent=False, unqualified=False, changed_source=False, malformed_request=False):
         manifest, payload = self.fixture.payload(proof)
         for msg in payload["messages"]:
             metadata = msg.get("metadata", {})
@@ -65,6 +69,8 @@ class ChatGPTCompletionTest(unittest.TestCase):
                     metadata["chatgpt_source_lifecycle"]["status"] = "cancelled"
                 else:
                     metadata.pop("chatgpt_source_lifecycle")
+                if malformed_request:
+                    metadata["chatgpt_source_metadata"]["request_id"] = []
                 if changed_source:
                     metadata["chatgpt_source_metadata"]["unrelated_observation"] = True
         if different_parent:
@@ -217,6 +223,59 @@ class ChatGPTCompletionTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(paths.db.read_bytes()).hexdigest(), before)
         self.assert_completed_projection(corpus, 2)
         self.assertEqual(ingest_artifact(final, corpus)["status"], "ALREADY_INGESTED")
+
+    def test_malformed_request_cannot_hide_same_snapshot_lifecycle_conflict(self):
+        partial = self.export("partial", "answer", complete=False)
+        final = self.export("final", "answer with uniquecontinuation", complete=True)
+        conflict = self.legacy_child(final, unqualified=True, malformed_request=True)
+        corpus = self.root / "corpus"
+        ingest_reconciled_many([partial, final], corpus)
+        paths = CorpusPaths.from_root(corpus)
+        prior = read_accepted_ledger(paths)
+        before = hashlib.sha256(paths.db.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(RuntimeError, "FAILED_CONFLICTING_DUPLICATE"):
+            ingest_artifact(conflict, corpus)
+        self.assertEqual(read_accepted_ledger(paths), prior)
+        self.assertEqual(hashlib.sha256(paths.db.read_bytes()).hexdigest(), before)
+        self.assert_completed_projection(corpus, 2)
+
+    def test_unrelated_lifecycle_children_share_one_final_batch_verification(self):
+        sources = [self.export(f"child-{i}", f"answer {i}", complete=True,
+                               cid=f"independent-{i}") for i in range(8)]
+        corpus = self.root / "batch"
+        with mock.patch.object(store, "_populate_projection_from_entries",
+                               wraps=store._populate_projection_from_entries) as replay:
+            result = ingest_many(sources, corpus)
+        self.assertEqual(result["status"], "COMPLETE")
+        self.assertEqual([r["status"] for r in result["results"]], ["INGESTED"] * len(sources))
+        self.assertEqual(replay.call_count, 1)
+        self.assertEqual(verify_corpus(corpus)["status"], "VERIFIED")
+
+    def test_completion_preserves_exact_source_object_coordinates(self):
+        proof = self.export("partial", "answer", complete=False)
+        legacy = self.legacy_child(proof)
+        final = self.export("final", "answer with uniquecontinuation", complete=True)
+        sources = [legacy, proof, final]
+        expected = set()
+        for source in sources:
+            manifest, payload = self.fixture.payload(source)
+            sha = hashlib.sha256(source.read_bytes()).hexdigest()
+            for position, message in enumerate(payload["messages"]):
+                if message["id"] == "m-a":
+                    digest = hashlib.sha256(json.dumps(message, ensure_ascii=False,
+                        sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                    expected.add((sha, manifest["files"][0]["name"], position, digest))
+        corpus = self.root / "corpus"
+        ingest_reconciled_many(sources, corpus)
+        self.assert_completed_projection(corpus, 3)
+        with sqlite3.connect(CorpusPaths.from_root(corpus).db) as db:
+            actual = set(db.execute(
+                "SELECT a.sha256,p.member_name,ms.page_position,ms.source_object_sha256 "
+                "FROM message_sources ms JOIN messages m ON m.row_id=ms.message_row_id "
+                "JOIN payload_pages p ON p.page_id=ms.page_id "
+                "JOIN artifacts a ON a.artifact_id=p.artifact_id WHERE m.message_id=?",
+                ("m-a",)))
+        self.assertEqual(actual, expected)
 
     def test_partial_witness_does_not_authorize_another_parent_snapshot(self):
         proof = self.export("partial", "answer", complete=False)

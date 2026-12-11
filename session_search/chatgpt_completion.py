@@ -83,14 +83,20 @@ def completion_observation(message: dict, source_digest: str) -> CompletionObser
         return None
     request = source.get("request_id")
     turn = source.get("turn_id")
+    state = _state(meta, source)
     if any(v is not None and not _nonempty_string(v) for v in (request, turn)):
-        return None
+        # A malformed explicit observation cannot prove a transition, but
+        # must still participate in contradictory-state detection.
+        if state is None:
+            return None
+        state = "UNQUALIFIED"
+        request = request if _nonempty_string(request) else None
+        turn = turn if _nonempty_string(turn) else None
     merged_parts = None
     roster = source.get("source_message_ids")
     if (source.get("is_merged_message") is True and isinstance(roster, list) and roster
             and all(_nonempty_string(v) for v in roster) and len(set(roster)) == len(roster)):
         merged_parts = tuple(roster)
-    state = _state(meta, source)
     legacy_digest = source_digest if state is None else None
     if state == "IN_PROGRESS":
         # Match the entire retained legacy source object, not just its text.
@@ -157,7 +163,8 @@ class _Witness:
     artifact: NormalizedArtifact
     message: NormalizedMessage
     observation: CompletionObservation
-    ancestors: tuple[str, ...]
+    path: tuple[str, ...]
+    ancestor_count: int
 
 
 def _key(artifact: NormalizedArtifact, route: ProjectionRoute, message: NormalizedMessage):
@@ -171,15 +178,26 @@ def _key(artifact: NormalizedArtifact, route: ProjectionRoute, message: Normaliz
             message.message_id, obs.node_id, created)
 
 
-def _witness(artifact: NormalizedArtifact, message: NormalizedMessage) -> _Witness | None:
+def _witness(artifact: NormalizedArtifact, message: NormalizedMessage,
+             positions: Mapping[str, int]) -> _Witness | None:
     obs = message.chatgpt_observation
     branch = artifact.chatgpt_branch_evidence
-    if obs is None or branch is None or obs.node_id not in branch.path:
+    if obs is None or branch is None:
         return None
-    pos = branch.path.index(obs.node_id)
-    if pos == 0 or branch.path[pos - 1] != obs.parent_id:
+    pos = positions.get(obs.node_id)
+    if pos is None or pos == 0 or branch.path[pos - 1] != obs.parent_id:
         return None
-    return _Witness(artifact, message, obs, branch.path[:pos])
+    return _Witness(artifact, message, obs, branch.path, pos)
+
+
+def _same_ancestors(left: _Witness, right: _Witness) -> bool:
+    return (left.ancestor_count == right.ancestor_count
+            and left.path[:left.ancestor_count] == right.path[:right.ancestor_count])
+
+
+def _ancestor_prefix(left: _Witness, right: _Witness) -> bool:
+    return (left.ancestor_count < right.ancestor_count
+            and left.path[:left.ancestor_count] == right.path[:left.ancestor_count])
 
 
 def _strict_prefix(left, right) -> bool:
@@ -192,25 +210,25 @@ def _compatible_completion(partial: _Witness, final: _Witness) -> bool:
             or (old.request_id, old.turn_id) != (new.request_id, new.turn_id)
             or not _strict_prefix(partial.message.text, final.message.text)):
         return False
-    if partial.ancestors == final.ancestors:
+    if _same_ancestors(partial, final):
         return True
     # OpenAI can move a merged final answer forward along its own ongoing
     # turn. Both the graph path and ordered source-message roster must extend.
     return (bool(old.request_id) and bool(old.turn_id)
             and old.merged_parts is not None and new.merged_parts is not None
-            and _strict_prefix(partial.ancestors, final.ancestors)
+            and _ancestor_prefix(partial, final)
             and _strict_prefix(old.merged_parts, new.merged_parts)
             and final.artifact.chatgpt_branch_evidence is not None
             and all((node, new.request_id, new.turn_id)
                     in final.artifact.chatgpt_branch_evidence.continuation_nodes
-                    for node in final.ancestors[len(partial.ancestors):]))
+                    for node in final.path[partial.ancestor_count:final.ancestor_count]))
 
 
 def _same_snapshot_observation(candidate: _Witness, proof: _Witness) -> bool:
     a, b = candidate.observation, proof.observation
     return (candidate.artifact.source_export_sha256 == proof.artifact.source_export_sha256
             and candidate.message.canonical_message_sha256 == proof.message.canonical_message_sha256
-            and candidate.ancestors == proof.ancestors
+            and _same_ancestors(candidate, proof)
             and a.legacy_object_digest is not None
             and a.legacy_object_digest == b.legacy_object_digest
             and (a.node_id, a.parent_id, a.request_id, a.turn_id, a.merged_parts)
@@ -265,11 +283,13 @@ def plan_completion_replacements(artifacts: Iterable[NormalizedArtifact], routes
         return {}
     groups: dict[tuple, list[_Witness]] = defaultdict(list)
     for a in official:
+        branch = a.chatgpt_branch_evidence
+        positions = {node: i for i, node in enumerate(branch.path)} if branch is not None else {}
         for m in a.messages:
             key = _key(a, routes[a.artifact_sha256], m)
             if key not in keys:
                 continue
-            w = _witness(a, m)
+            w = _witness(a, m, positions)
             if w is not None:
                 groups[key].append(w)
     result: dict[str, set[CompletionReplacement]] = defaultdict(set)
