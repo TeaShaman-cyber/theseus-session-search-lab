@@ -200,6 +200,24 @@ class ChatGPTCompletionTest(unittest.TestCase):
                 self.assertEqual(ingest_artifact(source, corpus)["status"], "INGESTED")
             self.assert_completed_projection(corpus, 2)
 
+    def test_single_artifact_rejects_same_body_lifecycle_conflict_before_commit(self):
+        partial = self.export("partial", "answer", complete=False)
+        final = self.export("final", "answer with uniquecontinuation", complete=True)
+        conflict = self.legacy_child(final, unqualified=True)
+        corpus = self.root / "corpus"
+        self.assertEqual(ingest_artifact(partial, corpus)["status"], "INGESTED")
+        self.assertEqual(ingest_artifact(final, corpus)["status"], "INGESTED")
+        self.assert_completed_projection(corpus, 2)
+        paths = CorpusPaths.from_root(corpus)
+        prior = read_accepted_ledger(paths)
+        before = hashlib.sha256(paths.db.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(RuntimeError, "FAILED_CONFLICTING_DUPLICATE"):
+            ingest_artifact(conflict, corpus)
+        self.assertEqual(read_accepted_ledger(paths), prior)
+        self.assertEqual(hashlib.sha256(paths.db.read_bytes()).hexdigest(), before)
+        self.assert_completed_projection(corpus, 2)
+        self.assertEqual(ingest_artifact(final, corpus)["status"], "ALREADY_INGESTED")
+
     def test_partial_witness_does_not_authorize_another_parent_snapshot(self):
         proof = self.export("partial", "answer", complete=False)
         unrelated = self.legacy_child(proof, different_parent=True)

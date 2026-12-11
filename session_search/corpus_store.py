@@ -1455,7 +1455,15 @@ def ingest_artifact(source: pathlib.Path, corpus_root: pathlib.Path, *, _defer_b
     route_reconciliation_needed = (
         paths.db.exists() and _projection_routes_need_reconciliation(paths)
     )
-    if branch_sensitive or route_reconciliation_needed:
+    # Explicit lifecycle evidence may invalidate a previously selected
+    # completion even when the incoming canonical body is unchanged.
+    # Reconcile the complete evidence set before any publication.
+    lifecycle_sensitive = artifact.source_adapter == "chatgpt-export" and any(
+        message.chatgpt_observation is not None
+        and message.chatgpt_observation.state is not None
+        for message in artifact.messages
+    )
+    if lifecycle_sensitive or branch_sensitive or route_reconciliation_needed:
         grouped = ingest_reconciled_many([source], paths.root)
         result = grouped["results"][0]
         if _defer_batch_verify:
