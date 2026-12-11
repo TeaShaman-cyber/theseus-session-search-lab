@@ -5,6 +5,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 
 from .artifact import NormalizedArtifact
+from .chatgpt_completion import CompletionReplacement, plan_completion_replacements
 
 ROUTING_VERSION = "chatgpt-branch-routing-v1"
 OfficialFamilies = dict[str, dict[str, set[tuple[str, str]]]]
@@ -16,6 +17,8 @@ class ProjectionRoute:
     projected_session_id: str
     state: str
     reason: str
+    # Ephemeral per-artifact message plan; not part of persisted route identity.
+    completion_replacements: tuple[CompletionReplacement, ...] = dataclasses.field(default=(), repr=False)
 
 
 def _message_evidence(artifact: NormalizedArtifact) -> set[tuple[str, str]]:
@@ -152,7 +155,17 @@ def plan_projection_routes(
 ) -> dict[str, ProjectionRoute]:
     materialized = list(artifacts)
     families = build_official_families(materialized)
-    return {
+    routes = {
         artifact.artifact_sha256: route_artifact(artifact, families)
         for artifact in materialized
+    }
+    return attach_completion_replacements(materialized, routes)
+
+
+def attach_completion_replacements(artifacts: Iterable[NormalizedArtifact], routes: dict[str, ProjectionRoute]) -> dict[str, ProjectionRoute]:
+    replacements = plan_completion_replacements(artifacts, routes)
+    return {
+        sha: dataclasses.replace(route, completion_replacements=replacements[sha])
+        if sha in replacements else route
+        for sha, route in routes.items()
     }
