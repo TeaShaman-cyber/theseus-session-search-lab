@@ -2,8 +2,11 @@
 \set ON_ERROR_STOP on
 
 INSERT INTO semantic_refresh.records_v1(name,body,body_sha256)
-VALUES ('maxsim-plan-' || repeat('a',64) || '.json','{"synthetic":true}',
-        encode(sha256(convert_to('{"synthetic":true}','UTF8')),'hex'));
+SELECT 'maxsim-plan-' || repeat('a',64) || '.json', b,
+       encode(sha256(convert_to(b,'UTF8')),'hex')
+FROM (SELECT jsonb_build_object('generation',repeat('a',64))::text AS b) AS fixture;
+INSERT INTO semantic_refresh.target_v1(singleton,generation,plan_body_sha256)
+SELECT 1,repeat('a',64),body_sha256 FROM semantic_refresh.records_v1;
 SET ROLE session_search_semantic_worker;
 DO $$
 DECLARE
@@ -12,6 +15,9 @@ DECLARE
     other text := repeat('c',32);
     rec text := 'maxsim-stage-' || gen || '-0.json';
 BEGIN
+    IF semantic_refresh.claim_v1(repeat('d',64),token) THEN
+        RAISE EXCEPTION 'unapproved target accepted';
+    END IF;
     IF NOT semantic_refresh.claim_v1(gen,token)
        OR semantic_refresh.claim_v1(gen,other)
        OR semantic_refresh.claim_v1(gen,token) THEN
@@ -38,6 +44,10 @@ BEGIN
        OR has_table_privilege(current_user,'semantic_refresh.records_v1','DELETE')
        OR has_table_privilege(current_user,'semantic_refresh.writer_v1','SELECT')
        OR has_table_privilege(current_user,'semantic_refresh.writer_v1','DELETE')
+       OR has_table_privilege(current_user,'semantic_refresh.target_v1','SELECT')
+       OR has_table_privilege(current_user,'semantic_refresh.target_v1','INSERT')
+       OR has_table_privilege(current_user,'semantic_refresh.target_v1','UPDATE')
+       OR has_table_privilege(current_user,'semantic_refresh.target_v1','DELETE')
     THEN
         RAISE EXCEPTION 'unexpected direct write privileges';
     END IF;

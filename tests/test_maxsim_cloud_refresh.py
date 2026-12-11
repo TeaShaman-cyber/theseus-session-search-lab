@@ -142,3 +142,21 @@ class CloudRefreshTest(unittest.TestCase):
         pin["state"] = "READY"
         with self.assertRaisesRegex(ValueError, "CLOUD_PLAN_LOOKUP_LIMIT"):
             prepare_plan(plan, [pin], {"chatgpt-0001": bundle})
+
+    def test_prepare_valid_occurrence_boundary_and_byte_limit(self):
+        self.ingest("boundary", ["short"] * 256)
+        plan, _ = capture_bound_generation(self.corpus, provider="chatgpt")
+        bundle = self.inputs / "boundary.zip"
+        manifest = build_bundle(self.corpus, provider="chatgpt", shard_id="chatgpt-0001", output_path=bundle)
+        pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        doc = prepare_plan(plan, [pin], {"chatgpt-0001": bundle})
+        self.assertIn(hashlib.sha256(b"short").hexdigest(), doc["shards"][0]["keys"])
+        self.ingest("oversize", ["x" * 262145])
+        oversized, _ = capture_bound_generation(self.corpus, provider="chatgpt")
+        large = self.inputs / "oversize.zip"
+        manifest = build_bundle(self.corpus, provider="chatgpt", shard_id="chatgpt-0001", output_path=large)
+        pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        with self.assertRaisesRegex(ValueError, "CLOUD_PLAN_LOOKUP_LIMIT"):
+            prepare_plan(oversized, [pin], {"chatgpt-0001": large})

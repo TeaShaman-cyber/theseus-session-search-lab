@@ -89,6 +89,20 @@ class NeonJobTest(unittest.TestCase):
         self.assertEqual(len(self.fixture.transport.calls), before)
         self.assertNotIn(f"maxsim-ready-{self.gen}.json", self.ledger.records)
 
+    def test_failed_readback_after_append_retains_claim_and_stops_batches(self):
+        original_read = self.ledger.read
+        def read(name):
+            if name.startswith(f"maxsim-stage-{self.gen}-"):
+                return None
+            return original_read(name)
+        with patch.object(self.ledger, "read", side_effect=read), patch(
+                "session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
+            with self.assertRaisesRegex(ValueError, "CLOUD_METADATA_READBACK"):
+                self.run_stage(Encoder(), batches=3)
+        self.assertIsNotNone(self.ledger.writer)
+        self.assertEqual(len(self.ledger.checkpoints(self.gen)), 1)
+        self.assertNotIn(f"maxsim-encoded-{self.gen}.json", self.ledger.records)
+
     def test_missing_plan_fails_before_claim(self):
         self.ledger.records.pop(f"maxsim-plan-{self.gen}.json")
         before = len(self.fixture.transport.calls)

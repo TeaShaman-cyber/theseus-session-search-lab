@@ -850,6 +850,12 @@ The accepted-source operator seeds the validated plan
 checkpoint records, using canonical_body and SHA-256 of exact ASCII bytes.
 No private plan, checkpoint or locator is committed to public Git. Confirm
 independent readback before assigning writer ownership to Azure.
+The owner sets the single `semantic_refresh.target_v1` row to the approved
+generation and exact plan body digest only when no writer is active. The
+database rejects claims and appends outside that approved binding. Never
+change the binding while an execution is active. The worker has no rights on
+the target table; matrix and manifest identity checks still belong to the
+canonical operator and independent promotion authority.
 
     python -m session_search.maxsim_cli cloud-stage-neon \
       --generation "$TARGET_GENERATION" \

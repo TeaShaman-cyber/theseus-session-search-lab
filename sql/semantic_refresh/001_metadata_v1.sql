@@ -18,13 +18,20 @@ CREATE TABLE semantic_refresh.records_v1 (
         body_sha256 = encode(sha256(convert_to(body,'UTF8')),'hex')
     )
 );
+-- Owner-only target binding; the worker cannot change the approved plan.
+CREATE TABLE semantic_refresh.target_v1 (
+    singleton integer PRIMARY KEY CHECK (singleton=1),
+    generation text NOT NULL CHECK (generation ~ '^[0-9a-f]{64}$'),
+    plan_body_sha256 text NOT NULL CHECK (plan_body_sha256 ~ '^[0-9a-f]{64}$')
+);
 CREATE TABLE semantic_refresh.writer_v1 (
     singleton integer PRIMARY KEY CHECK (singleton=1),
     generation text NOT NULL CHECK (generation ~ '^[0-9a-f]{64}$'),
     token text NOT NULL CHECK (token ~ '^[0-9a-f]{32}$'),
     acquired_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
-REVOKE ALL ON TABLE semantic_refresh.records_v1, semantic_refresh.writer_v1 FROM PUBLIC;
+REVOKE ALL ON TABLE semantic_refresh.records_v1, semantic_refresh.writer_v1,
+    semantic_refresh.target_v1 FROM PUBLIC;
 
 CREATE FUNCTION semantic_refresh.claim_v1(target text, run_token text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
@@ -32,7 +39,14 @@ SET search_path = pg_catalog, semantic_refresh, pg_temp
 AS $$
 BEGIN
     INSERT INTO semantic_refresh.writer_v1(singleton,generation,token)
-    VALUES(1,target,run_token) ON CONFLICT (singleton) DO NOTHING;
+    SELECT 1,t.generation,run_token
+    FROM semantic_refresh.target_v1 t
+    JOIN semantic_refresh.records_v1 p
+      ON p.name='maxsim-plan-' || t.generation || '.json'
+     AND p.body_sha256=t.plan_body_sha256
+    WHERE t.singleton=1 AND t.generation=target
+      AND p.body::jsonb->>'generation'=target
+    ON CONFLICT (singleton) DO NOTHING;
     RETURN FOUND;
 END
 $$;
@@ -42,8 +56,13 @@ SET search_path = pg_catalog, semantic_refresh, pg_temp
 AS $$
 DECLARE target text;
 BEGIN
-    SELECT generation INTO target FROM semantic_refresh.writer_v1
-    WHERE singleton=1 AND token=run_token FOR UPDATE;
+    SELECT w.generation INTO target
+    FROM semantic_refresh.writer_v1 w JOIN semantic_refresh.target_v1 t
+      ON t.singleton=w.singleton AND t.generation=w.generation
+    JOIN semantic_refresh.records_v1 p
+      ON p.name='maxsim-plan-' || t.generation || '.json'
+     AND p.body_sha256=t.plan_body_sha256
+    WHERE w.singleton=1 AND w.token=run_token FOR UPDATE OF w;
     IF NOT FOUND THEN RETURN false; END IF;
     IF record_name <> 'maxsim-encoded-' || target || '.json'
        AND record_name !~ ('^maxsim-stage-' || target || '-[0-9]{1,6}[.]json$')
