@@ -202,7 +202,7 @@ or the router. It:
 - hashes the complete QA stdout/stderr instead of copying it into the receipt;
 - validates target generation identity from source-manifest identity;
 - validates READY state, aggregate counts, finite observed bounds, accepted-set
-  consistency and provider watermark coverage;
+  consistency and provider watermark binding;
 - preserves explicit previous generation IDs as rollback metadata;
 - emits a compact terminal READY_FOR_RUNTIME_GATES or BLOCKED receipt plus
   the remaining independent runtime gates.
@@ -419,9 +419,14 @@ telemetry indexing retry, never treat missing evidence as PASS. Read back an
 existing feedback receipt without creating a synthetic production record.
 Missing evidence or a failed per-shard row blocks terminal acceptance.
 
-The provider watermark is the source snapshot boundary, not the current wall
-clock. A deployment can be fully current for the latest accepted export and
-still correctly report newer conversations as stale/outside observed range.
+The provider-reported watermark is the conservative source-freshness boundary,
+not the current wall clock or the latest observed message timestamp. An
+export may contain verified messages created after its request time. Preserve
+both exact values: a window beyond the watermark stays stale even if it
+intersects the observed indexed bounds. Do not advance the watermark to the
+latest message or drop verified evidence to satisfy a readiness check.
+The accepted-set binding and finite observed bounds remain mandatory; the
+separate bounded provider snapshot contract is unchanged.
 
 ## Rollback
 

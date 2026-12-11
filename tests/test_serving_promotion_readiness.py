@@ -418,7 +418,20 @@ class ServingPromotionReadinessTest(unittest.TestCase):
         )
         self.assertNotIn("super-secret", encoded)
 
-    def test_watermark_must_cover_replacement_bounds_and_accepted_set(self) -> None:
+    def test_provider_watermark_may_precede_observed_message_max(self) -> None:
+        raw = manifest()
+        raw["source_watermarks"][0]["observed_through"] = 2497.816199
+
+        receipt = evaluate_serving_promotion_readiness(
+            raw, repo_state=repo_state(), qa_state=qa_state()
+        )
+
+        self.assertEqual(receipt["state"], "READY_FOR_RUNTIME_GATES")
+        self.assertEqual(receipt["blockers"], [])
+        self.assertEqual(receipt["source_watermarks"], raw["source_watermarks"])
+        self.assertEqual(receipt["replacement_shards"][1]["time_max"], 2500.0)
+
+    def test_watermark_must_match_accepted_set_even_before_observed_max(self) -> None:
         raw = manifest()
         raw["source_watermarks"][0]["observed_through"] = 2400.0
         raw["source_watermarks"][0]["accepted_set_sha256"] = "8" * 64
@@ -428,8 +441,7 @@ class ServingPromotionReadinessTest(unittest.TestCase):
         )
 
         self.assertEqual(receipt["state"], "BLOCKED")
-        self.assertIn("WATERMARK_BEFORE_DATA_MAX:chatgpt", receipt["blockers"])
-        self.assertIn("ACCEPTED_SET_MISMATCH:chatgpt", receipt["blockers"])
+        self.assertEqual(receipt["blockers"], ["ACCEPTED_SET_MISMATCH:chatgpt"])
 
     def test_duplicate_shard_ids_fail_closed(self) -> None:
         raw = manifest()
