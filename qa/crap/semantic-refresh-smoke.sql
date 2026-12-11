@@ -4,7 +4,11 @@
 INSERT INTO semantic_refresh.records_v1(name,body,body_sha256)
 SELECT 'maxsim-plan-' || repeat('a',64) || '.json', b,
        encode(sha256(convert_to(b,'UTF8')),'hex')
-FROM (SELECT jsonb_build_object('generation',repeat('a',64))::text AS b) AS fixture;
+FROM (SELECT jsonb_build_object('generation',repeat('a',64),
+    'plan_sha256',repeat('e',64),'source',jsonb_build_object('distinct',2),
+    'shards',jsonb_build_array(jsonb_build_object('shard_id','future-0001',
+        'provider','future','generation_id',repeat('f',64),
+        'keys',jsonb_build_array(repeat('1',64),repeat('2',64)))))::text AS b) AS fixture;
 INSERT INTO semantic_refresh.target_v1(singleton,generation,plan_body_sha256)
 SELECT 1,repeat('a',64),body_sha256 FROM semantic_refresh.records_v1;
 SET ROLE session_search_semantic_worker;

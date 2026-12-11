@@ -827,7 +827,7 @@ with an independently authorized, private durable receipt directory:
 The input directory is separate from the receipt directory. Reuse
 `SESSION_SEARCH_MAXSIM_RECEIPT_DIR`, `SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION`,
 `SESSION_SEARCH_MAXSIM_COLLECTION_URL`, `SESSION_SEARCH_MAXSIM_API_KEY` and
-the local model path. The Job must bind the already restricted Neon reader
+the local model path. The legacy file-based diagnostic command binds the restricted Neon reader
 for each exact shard via `SESSION_SEARCH_NEON_SOURCE_CHATGPT_0001` (and the
 corresponding 0002/0003 names). Keep real credentials in existing authorized
 runtime secret references. No new reader permissions are implied.
@@ -853,9 +853,8 @@ private database with adequate quota, then separately approve and enroll the
 dedicated login and `002_worker_grants.sql`. The latter grants only metadata
 SELECT and claim/append/release functions, not feedback, corpus writes, owner
 membership or activation. Do not reuse the feedback writer or broaden source
-permissions. The enrolled serving-role source credentials permit more
-read operations than this adapter uses; verify their effective grants and
-current target authorization before reenrollment.
+permissions. The logical source route described below replaces the per-shard credential
+binding for recurring Azure Job execution.
 
 The accepted-source operator seeds the validated plan
 `maxsim-plan-<generation>.json`, prior encoded/READY pair, and any recovered
@@ -913,13 +912,52 @@ coverage. The existing per-shard bundle checks still require exact accepted
 set identity. Historical unchanged provider generations require independent
 projection equivalence evidence before inclusion in a new accepted plan.
 
-The logical router reader client is a candidate transport, not a deployed
-endpoint. It accepts a configured HTTPS /index-source endpoint, separate
-indexer capability, exact plan digest, shard/provider/generation pin and
-bounded text hashes. It reuses original text and occurrence validation;
-stale or mismatched bindings fail closed. No per-shard connection string is
-needed by this client. Server-side authorization against the approved plan,
-current catalog routing, deployment and live acceptance are pending. Do not
-substitute existing App or shard authorization for this capability. Existing
-direct Neon CLI remains the previous qualified route; no automatic fallback
-from a rejected logical-source request. No live authority changed.
+The logical router reader and server are implemented, tested candidate
+transports, not yet deployed. They reuse original text and occurrence
+validation; stale or mismatched bindings fail closed. Do not substitute
+existing App or shard authorization for this capability. The direct Neon
+file-based CLI remains a diagnostic route; no automatic fallback from a
+rejected logical-source request. No live authority changed.
+
+The recurring `cloud-stage-neon` path uses only
+`SESSION_SEARCH_INDEX_SOURCE_URL` (the trusted Router /index-source endpoint)
+and `SESSION_SEARCH_INDEX_SOURCE_TOKEN` for source transport. It does not
+read per-shard database credentials. The normal serving catalog resolves
+physical source endpoints and exact READY generation pins. The Router
+route is disabled by default; enabling it requires a distinct worker bearer,
+`SESSION_SEARCH_INDEX_SOURCE_ENABLED=true` and the explicitly enrolled
+`SESSION_SEARCH_INDEX_SOURCE_DATABASE_URL` for the dedicated
+session_search_index_source_reader login in the existing metadata DB.
+No feedback role or App bearer is reused.
+
+Apply 003_index_source_v1.sql as owner after independent review; enroll the
+reader separately using 004_index_source_reader_grants.sql and exact database
+CONNECT only. With no writer active, the owner invokes
+semantic_refresh.bind_index_source_v1() on the approved target to derive
+the indexed authorization roster from the immutable plan. Verify the count
+and exact plan binding. The reader can execute only a boolean authorization
+function, not select the roster, metadata, feedback, or change writer/target
+state. Requests require an active claim, current approved plan, exact READY
+catalog pin and a bounded subset of assigned hashes. No request chooses an
+upstream URL. Returned source bodies are verified by the shared semantic
+lookup validator; only the original text, hash, counts and minimal source
+pin per occurrence leave this internal route. A future shard or provider
+changes the catalog and approved plan, not the Job secret list.
+
+For explicitly selected, previously checkpointed (not READY) generation reuse,
+pass both --reuse-generation and --reuse-plan-sha256 to cloud-stage-neon.
+The prior immutable plan and contiguous checkpoint roster are checked before
+claiming the writer. Shared expected identities must agree with the prior
+READY manifest; only target keys are retained. The existing MaxSim index
+verifies the live matrix and target membership before reuse. These receipts
+do not promote either generation to READY.
+
+A missing or stale plan binding, failed authority check, wrong source reply,
+or ambiguous remote mutation fails closed. All changes to live authorization,
+target binding, runtime image and serving activation remain independently
+qualified deployment steps.
+
+Before recurring deployment, define bounded owner-only retirement of obsolete
+derived authorization rosters after rollback retention; do not delete the
+immutable source plans, receipts, or current/rollback bindings. Qualify actual
+cloud transport latency and Job duration independently of local SQL timing.

@@ -110,3 +110,46 @@ class NeonJobTest(unittest.TestCase):
             self.run_stage(Encoder())
         self.assertIsNone(self.ledger.writer)
         self.assertEqual(len(self.fixture.transport.calls), before)
+
+    def test_partial_prior_checkpoint_reused_in_new_generation_without_ready(self):
+        from session_search.maxsim_cloud_refresh import prepare_plan_from_corpus, validate_plan
+        from session_search.shard_bundle import build_bundle
+        f = self.fixture
+        with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
+            partial = self.run_stage(Encoder(), batches=2)
+            self.assertEqual(partial["status"], "BUILDING")
+            prior = self.gen
+            old_plan = f.doc
+            # A different accepted generation with the same prior texts plus one.
+            f.ingest("three", ["400"])
+            bundle = f.inputs / "next.zip"
+            manifest = build_bundle(f.corpus, provider="chatgpt", shard_id="chatgpt-0001", output_path=bundle)
+            pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+            pin["state"] = "READY"
+            doc = prepare_plan_from_corpus(f.corpus, [pin], {"chatgpt-0001": bundle})
+            plan, _, _ = validate_plan(doc, doc["plan_sha256"])
+            gen = doc["generation"]
+            self.assertNotEqual(gen, prior)
+            self.ledger.records[f"maxsim-plan-{gen}.json"] = doc
+            reader = fixtures.Reader(pin, ["100", "200", "300", "400"])
+            encoder = Encoder()
+            result = run_job(self.ledger, gen, doc["plan_sha256"],
+                lambda pins: {"chatgpt-0001": reader}, lambda: f.index, lambda: encoder,
+                previous_generation=f.previous, max_batches=4,
+                reuse_checkpoint=(prior, old_plan["plan_sha256"]))
+            self.assertEqual(result["status"], "STAGED_VERIFIED")
+            self.assertEqual(result["distinct"], len(plan.keys))
+            # The first two sorted hashes include 300 in this fixture.
+            self.assertEqual(encoder.encoded, ["400"])
+            self.assertEqual(len(reader.read_keys), 1)
+            self.assertNotIn(f"maxsim-ready-{prior}.json", self.ledger.records)
+            self.assertNotIn(f"maxsim-ready-{gen}.json", self.ledger.records)
+
+    def test_partial_prior_plan_digest_rejected_before_claim(self):
+        f = self.fixture
+        with self.assertRaisesRegex(ValueError, "CLOUD_PLAN"):
+            run_job(self.ledger, self.gen, f.doc["plan_sha256"],
+                    lambda pins: f.readers, lambda: f.index, Encoder,
+                    previous_generation=f.previous, max_batches=1,
+                    reuse_checkpoint=(self.gen, "0"*64))
+        self.assertIsNone(self.ledger.writer)

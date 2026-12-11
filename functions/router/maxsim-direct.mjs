@@ -89,7 +89,7 @@ function verifyOccurrence(value, shard, seen) {
   seen.add(identity);
 }
 
-function mergeSourceReply(results, hashes, shard, body, seen) {
+export function mergeSourceReply(results, hashes, shard, body, seen) {
   check(body?.status === 'OK' && body.generation_binding === 'router_pinned_v1'
     && body.shard_id === shard.shard_id && body.provider === shard.provider
     && body.generation_id === shard.generation_id && keysAre(body.counts, hashes)

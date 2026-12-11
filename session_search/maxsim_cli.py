@@ -16,6 +16,7 @@ from .maxsim_manifest import _read
 from .maxsim_neon_job import run_job
 from .maxsim_neon_metadata import NeonMetadata
 from .neon_text_source import NeonTextSource
+from .router_text_source import RouterTextSource
 from .maxsim_operator import refresh, search, _ready_expected
 from .semantic_generation import capture_bound_generation, locked_recheck_generation
 from .semantic_operator import _env, _existing_private_dir, _refresh_lock, _safe_error
@@ -111,11 +112,27 @@ def _neon_job(args):
         _env("SESSION_SEARCH_MAXSIM_METADATA_URI"),
         _env("SESSION_SEARCH_MAXSIM_METADATA_DATABASE"),
     )
+    reuse = {}
+    if args.reuse_generation is not None or args.reuse_plan_sha256 is not None:
+        require(args.reuse_generation is not None and args.reuse_plan_sha256 is not None,
+                "CLOUD_REUSE_SELECTOR")
+        reuse["reuse_checkpoint"] = (args.reuse_generation, args.reuse_plan_sha256)
+
+    def readers(pins):
+        endpoint = _env("SESSION_SEARCH_INDEX_SOURCE_URL")
+        token = _env("SESSION_SEARCH_INDEX_SOURCE_TOKEN")
+        return {
+            name: RouterTextSource(endpoint, token, plan_sha=args.plan_sha256,
+                                   shard_id=name, generation=pin["generation_id"],
+                                   provider=pin["provider"])
+            for name, pin in pins.items()
+        }
+
     return run_job(
-        store, args.generation, args.plan_sha256, _cloud_readers,
+        store, args.generation, args.plan_sha256, readers,
         _index_from_env, _encoder_from_env,
         previous_generation=os.environ.get("SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION") or None,
-        max_batches=args.max_batches,
+        max_batches=args.max_batches, **reuse,
     )
 
 
@@ -140,6 +157,8 @@ def main(argv=None):
     job_parser.add_argument("--generation", required=True)
     job_parser.add_argument("--plan-sha256", required=True)
     job_parser.add_argument("--max-batches", required=True, type=int)
+    job_parser.add_argument("--reuse-generation")
+    job_parser.add_argument("--reuse-plan-sha256")
     args = parser.parse_args(argv)
     try:
         if args.command == "cloud-stage-neon":

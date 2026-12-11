@@ -142,6 +142,15 @@ class CLITest(unittest.TestCase):
         self.assertEqual(json.loads(out), {"status": "BUILDING"})
         self.assertEqual(job.call_args.args[:3], (store, "a" * 64, "b" * 64))
         self.assertEqual(job.call_args.kwargs, {"previous_generation": "c" * 64, "max_batches": 2})
+        os.environ["SESSION_SEARCH_INDEX_SOURCE_URL"] = "https://router.example/index-source"
+        os.environ["SESSION_SEARCH_INDEX_SOURCE_TOKEN"] = "synthetic-token"
+        pins = {name: {"generation_id": "d" * 64, "provider": name.split("-")[0]}
+                for name in ("future-0001", "gemini-0001")}
+        readers = job.call_args.args[3](pins)
+        self.assertEqual(set(readers), set(pins))
+        self.assertTrue(all(reader.url == "https://router.example/index-source" for reader in readers.values()))
+        self.assertTrue(all(reader.pin["generation_id"] == "d" * 64 for reader in readers.values()))
+
 
     def test_bad_query_not_encoded(self):
         for query in ("", " " * 3, "x" * 8193):

@@ -1,6 +1,7 @@
 import { createTelemetryFromEnv } from '../telemetry.mjs';
 import { createSemanticEventsFromEnv } from '../semantic-events.mjs';
 import { makeRouterHandler } from './handler.mjs';
+import { indexSourceRuntimeFromEnv } from './index-source.mjs';
 import { semanticRuntimeFromEnv } from './semantic-runtime.mjs';
 import { applySourceSnapshotOverlay, applySourceWatermarkOverlay } from './core.mjs';
 import { neon } from '@neondatabase/serverless';
@@ -61,4 +62,8 @@ export default makeRouterHandler({
   feedbackReader,
   resultShape,
   ...semanticRuntimeFromEnv(process.env, feedbackQuery, catalog),
+  ...indexSourceRuntimeFromEnv(process.env,catalog,shardAuthToken, url => {
+    const sql = neon(url);
+    return sql.query.bind(sql);
+  }),
 });

@@ -188,7 +188,7 @@ def validate_plan(doc, expected_sha):
 
 
 def stage_from_neon(doc, expected_sha, readers, input_dir, receipt_dir, index, encoder,
-                    *, previous_generation=None, max_batches=None, persist=None):
+                    *, previous_generation=None, max_batches=None, persist=None, reuse_expected=None):
     """Use canonical checkpoints; never activate serving or claim source READY.
 
     The caller must provide durable private POSIX custody and one writer across
@@ -212,6 +212,8 @@ def stage_from_neon(doc, expected_sha, readers, input_dir, receipt_dir, index, e
         if previous_generation is not None:
             _, previous = _previous_expected(directory, previous_generation)
             _merge_known(known, previous)
+        if reuse_expected is not None:
+            _merge_known(known, reuse_expected)
         if _exists(_path(directory, plan)):
             expected, encoded, reused = _stage(
                 generation_id(plan), _pairs(plan, read_text=read_text), index, encoder, known,

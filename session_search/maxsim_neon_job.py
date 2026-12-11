@@ -18,8 +18,37 @@ def _restore(directory, name, doc):
     _publish_immutable_record(directory, directory / name, doc, _read, max_bytes=MAX_BYTES)
 
 
+def _partial_expected(store, directory, selector, target_plan):
+    """Restore immutable checkpoints against their exact trusted older plan."""
+    generation, digest = selector
+    checked_key(generation)
+    prior_doc = store.read(f"maxsim-plan-{generation}.json")
+    plan, _, _ = validate_plan(prior_doc, digest)
+    require(prior_doc["generation"] == generation
+            and generation != maxsim_operator.generation_id(target_plan), "CLOUD_PLAN_GENERATION")
+    checkpoints = store.checkpoints(generation)
+    expected_names = {
+        f"maxsim-stage-{generation}-{start}.json"
+        for start in range(0, len(plan.keys), maxsim_operator.STAGE_BATCH_SIZE)
+    }
+    require(isinstance(checkpoints, dict) and set(checkpoints) <= expected_names,
+            "CLOUD_CHECKPOINT_ROSTER")
+    known = {}
+    for start in range(0, len(plan.keys), maxsim_operator.STAGE_BATCH_SIZE):
+        name = f"maxsim-stage-{generation}-{start}.json"
+        if name not in checkpoints:
+            break
+        _restore(directory, name, checkpoints[name])
+        batch = maxsim_operator._load_checkpoint(
+            directory / name, generation, start, plan.keys[start:start + maxsim_operator.STAGE_BATCH_SIZE])
+        known.update(batch)
+    require(len(checkpoints) == (len(known) + maxsim_operator.STAGE_BATCH_SIZE - 1)
+            // maxsim_operator.STAGE_BATCH_SIZE, "CLOUD_CHECKPOINT_ROSTER")
+    return {key: known[key] for key in target_plan.keys if key in known}
+
+
 def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder_factory,
-            *, previous_generation=None, max_batches):
+            *, previous_generation=None, max_batches, reuse_checkpoint=None):
     """The store is the durable metadata boundary, not the source authority.
 
     Successful bounded invocations release their claim. An exception after
@@ -43,6 +72,12 @@ def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder
                 name = f"maxsim-{kind}-{previous_generation}.json"
                 _restore(receipts, name, store.read(name))
             _previous_expected(receipts, previous_generation)
+        reuse = {}
+        if reuse_checkpoint is not None:
+            reuse = _partial_expected(store, receipts, reuse_checkpoint, plan)
+            if previous_generation is not None:
+                _, previous = _previous_expected(receipts, previous_generation)
+                maxsim_operator._merge_known(previous, reuse)
         readers = readers_factory(pins)
         token = uuid.uuid4().hex
         require(store.claim(generation, token) is True, "CLOUD_WRITER_BUSY")
@@ -68,7 +103,7 @@ def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder
         result = stage_from_neon(
             doc, plan_sha, readers, inputs, receipts, index_factory(), encoder_factory(),
             previous_generation=previous_generation, max_batches=max_batches,
-            persist=persist,
+            persist=persist, reuse_expected=reuse,
         )
         require(store.release(token) is True, "CLOUD_WRITER_RELEASE")
         return result
