@@ -75,7 +75,9 @@ export function makeIndexSource({catalog, shardAuthToken, authorize, fetchImpl=f
       const body=await boundedResponse(response,MAX_REPLY);
       const keys=input.text_hashes;
       const results=new Map(keys.map(key=>[key,{count:0,text:null,occurrences:[]}]));
-      mergeSourceReply(results,keys,target,body,new Set());
+      // Indexing returns no session/message IDs. The complete-group byte
+      // budget already bounds their size; serving retains its own ID limit.
+      mergeSourceReply(results,keys,target,body,new Set(),{maxIdLength:262144});
       if(!body.groups.length || keys.some(key=>results.get(key).count<1)) {
         throw new Error('INDEX_SOURCE_UNAVAILABLE');
       }
@@ -96,11 +98,13 @@ export function indexSourceRuntimeFromEnv(env,catalog,shardAuthToken,queryFactor
   if(enabled!=='true') throw new Error('INDEX_SOURCE_CONFIG');
   const database=env.SESSION_SEARCH_INDEX_SOURCE_DATABASE_URL;
   const token=env.SESSION_SEARCH_INDEX_SOURCE_TOKEN;
+  const databaseName=env.SESSION_SEARCH_MAXSIM_METADATA_DATABASE;
   try {
     const url=new URL(database);
     if(!['postgresql:','postgres:'].includes(url.protocol)
       || url.username!=='session_search_index_source_reader' || !url.password
-      || url.pathname!=='/feedback_issue232' || url.hash
+      || typeof databaseName!=='string' || !/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,62}$/.test(databaseName)
+      || url.pathname!=='/'+databaseName || url.hash
       || !/^ep-[a-z0-9-]+(?:\.[a-z0-9-]+)+\.neon\.tech$/.test(url.hostname)
       || (url.port && url.port!=='5432')
       || typeof token!=='string' || !/^[!-~]{32,512}$/.test(token)

@@ -18,7 +18,7 @@ const occurrence = {...pin,session_id:'s',message_id:'m',ordinal:0,
   role:'user',search_class:'dialogue',create_time:null};
 const body = {...pin,status:'OK',generation_binding:'router_pinned_v1',
   counts:{[key]:1},groups:[{text_sha:key,text:'synthetic',occurrences:[occurrence]}],truncated:false};
-function fixture({allowed=true, response=body, sources=catalog, enabled=true}={}) {
+function fixture({allowed=true, response=body, sources=catalog, enabled=true,telemetry}={}) {
   const calls = [];
   const authorize = async value => {
     calls.push({type:'authorization',value});
@@ -31,7 +31,7 @@ function fixture({allowed=true, response=body, sources=catalog, enabled=true}={}
   const opts = enabled ? {indexSourceToken:worker,indexSource:makeIndexSource({
     catalog:sources,shardAuthToken:shard,authorize,fetchImpl,
   })} : {};
-  const handler = makeRouterHandler({catalog:sources,authToken:app,shardAuthToken:shard,...opts});
+  const handler = makeRouterHandler({catalog:sources,authToken:app,shardAuthToken:shard,telemetry,...opts});
   const request = (value=input,token=worker,path='/index-source') => handler.fetch(new Request('https://router.test'+path,{
     method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
     body:JSON.stringify(value),
@@ -103,16 +103,50 @@ test('runtime is disabled by default and uses a separate restricted database ide
   const {indexSourceRuntimeFromEnv}=await import('../router/index-source.mjs');
   const db='postgresql://session_search_index_source_reader:synthetic@ep-test.c-7.us-east-2.aws.neon.tech/feedback_issue232?sslmode=require';
   const env={SESSION_SEARCH_INDEX_SOURCE_ENABLED:'true',SESSION_SEARCH_INDEX_SOURCE_TOKEN:worker,
-    SESSION_SEARCH_INDEX_SOURCE_DATABASE_URL:db};
+    SESSION_SEARCH_INDEX_SOURCE_DATABASE_URL:db,SESSION_SEARCH_MAXSIM_METADATA_DATABASE:'feedback_issue232'};
   assert.deepEqual(indexSourceRuntimeFromEnv({},catalog,shard,()=>assert.fail('disabled')), {});
   const result=indexSourceRuntimeFromEnv(env,catalog,shard,uri=>{
     assert.equal(uri,db);return async()=>[{allowed:true}];
   });
   assert.equal(result.indexSourceToken,worker);
   assert.equal(typeof result.indexSource,'function');
+  const alternate=db.replace('feedback_issue232','metadata_only');
+  assert.equal(typeof indexSourceRuntimeFromEnv({...env,
+    SESSION_SEARCH_INDEX_SOURCE_DATABASE_URL:alternate,SESSION_SEARCH_MAXSIM_METADATA_DATABASE:'metadata_only'},
+    catalog,shard,()=>async()=>[{allowed:true}]).indexSource,'function');
+
   for(const uri of [db.replace('session_search_index_source_reader','feedback_sync_issue232'),
     db.replace('feedback_issue232','neondb'),db.replace('.neon.tech','.invalid')]) {
     assert.throws(()=>indexSourceRuntimeFromEnv({...env,SESSION_SEARCH_INDEX_SOURCE_DATABASE_URL:uri},
       catalog,shard,()=>assert.fail('invalid config')), /INDEX_SOURCE_CONFIG/);
   }
+});
+
+
+test('indexing accepts source IDs preserved by the accepted projection', async () => {
+  for (const size of [512,513,4096]) {
+    const response={...body,groups:[{...body.groups[0],occurrences:[
+      {...occurrence,message_id:'m'.repeat(size),session_id:'s'.repeat(size)}
+    ]}]};
+    const result=await fixture({response}).request();
+    assert.equal(result.status,200);
+    assert.deepEqual((await result.json()).groups[0].occurrences,[pin]);
+  }
+});
+
+test('index source exports its own route without original content', async t => {
+  const {InMemorySpanExporter}=await import('@opentelemetry/sdk-trace');
+  const {InMemoryMetricExporter,AggregationTemporality}=await import('@opentelemetry/sdk-metrics');
+  const {createTelemetryRuntime}=await import('../telemetry.mjs');
+  const spanExporter=new InMemorySpanExporter();
+  const metricExporter=new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE);
+  const telemetry=createTelemetryRuntime({serviceName:'synthetic',traceExporter:spanExporter,metricExporter});
+  t.after(()=>telemetry.shutdown());
+  assert.equal((await fixture({telemetry}).request()).status,200);
+  const span=spanExporter.getFinishedSpans().find(s=>s.name==='session_search.index_source');
+  assert.equal(span?.attributes['session_search.route'],'index_source');
+  const counter=metricExporter.getMetrics().at(-1).scopeMetrics.flatMap(s=>s.metrics)
+    .find(m=>m.descriptor.name==='session_search_requests');
+  assert.equal(counter.dataPoints[0].attributes.route,'index_source');
+  assert.equal(JSON.stringify(span.attributes).includes('private fixture title'),false);
 });

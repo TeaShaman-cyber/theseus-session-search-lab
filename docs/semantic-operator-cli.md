@@ -928,9 +928,12 @@ route is disabled by default; enabling it requires a distinct worker bearer,
 `SESSION_SEARCH_INDEX_SOURCE_ENABLED=true` and the explicitly enrolled
 `SESSION_SEARCH_INDEX_SOURCE_DATABASE_URL` for the dedicated
 session_search_index_source_reader login in the existing metadata DB.
+The Router and Job must agree on SESSION_SEARCH_MAXSIM_METADATA_DATABASE;
+the connection URI must name that exact database.
 No feedback role or App bearer is reused.
 
-Apply 003_index_source_v1.sql as owner after independent review; enroll the
+Apply 003_index_source_v1.sql and the additive 005_metadata_hardening.sql
+as owner after independent review; enroll the
 reader separately using 004_index_source_reader_grants.sql and exact database
 CONNECT only. With no writer active, the owner invokes
 semantic_refresh.bind_index_source_v1() on the approved target to derive

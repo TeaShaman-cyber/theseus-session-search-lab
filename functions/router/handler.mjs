@@ -359,7 +359,8 @@ export function makeRouterHandler({
         if (!hasValidBearerToken(request,indexSourceToken)) return json({error: 'UNAUTHORIZED'},401);
         return telemetry.withRequest(request, 'index_source', async observation => {
           const result = await indexSource(request);
-          observation.setResult({resultStatus: result.ok ? 'OK' : 'FAILED'});
+          observation.setResult({resultStatus: result.ok ? 'OK' : 'ERROR'});
+          if (!result.ok) observation.setErrorClass(result.status >= 500 ? 'upstream' : 'validation');
           return result;
         });
       }
