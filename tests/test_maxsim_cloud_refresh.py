@@ -205,3 +205,47 @@ class CloudRefreshTest(unittest.TestCase):
         self.assertEqual(len(encoder.encoded), 2)
         self.assertEqual(result["occurrences"], 6)
         self.assertFalse((self.receipts / f"maxsim-ready-{doc['generation']}.json").exists())
+
+    def test_historical_bundle_admitted_only_when_current_projection_matches(self):
+        from session_search.deepseek_export import materialize_export
+        from session_search.maxsim_cloud_refresh import prepare_plan_from_corpus
+        import test_corpus_store as fixtures
+
+        historical = self.inputs / "source.zip"
+        old_pin = self.doc["shards"][0]
+        pin = {k: old_pin[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        source = fixtures.CorpusStatusTest()._write_deepseek_source(self.root)
+        for artifact in materialize_export(source, self.root / "other-provider"):
+            ingest_artifact(artifact, self.corpus)
+        plan, _ = capture_bound_generation(self.corpus)
+        deep = self.inputs / "deep.zip"
+        manifest = build_bundle(self.corpus, provider="deepseek", shard_id="deepseek-0001", output_path=deep)
+        other = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        other["state"] = "READY"
+        bundles = {"chatgpt-0001": historical, "deepseek-0001": deep}
+        with self.assertRaisesRegex(ValueError, "CLOUD_PLAN_SOURCE"):
+            prepare_plan(plan, [pin, other], bundles)
+        qualified = prepare_plan_from_corpus(self.corpus, [pin, other], bundles)
+        self.assertEqual(qualified["source"], plan.receipt())
+        self.assertEqual(qualified["shards"][0]["generation_id"], pin["generation_id"])
+        self.assertEqual(qualified["shards"][1]["generation_id"], other["generation_id"])
+        with self.assertRaisesRegex(ValueError, "CLOUD_PLAN_CATALOG"):
+            prepare_plan_from_corpus(self.corpus, [pin], {"chatgpt-0001": historical})
+
+    def test_historical_bundle_with_same_roster_and_count_but_changed_projection_rejected(self):
+        from session_search.maxsim_cloud_refresh import prepare_plan_from_corpus
+
+        other = self.root / "altered-corpus"
+        for name, texts in (("one", ["200", "100", "100"]), ("two", ["300"])):
+            artifact = _write_capture(self.root / ("altered-" + name + ".zip"), name,
+                [_message(str(i), t, float(i + 1)) for i, t in enumerate(texts)])
+            ingest_artifact(artifact, other)
+        current, _ = capture_bound_generation(other)
+        self.assertEqual(current.keys, self.plan.keys)
+        self.assertEqual(current.occurrences, self.plan.occurrences)
+        pin = {k: self.doc["shards"][0][k] for k in
+               ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        with self.assertRaisesRegex(ValueError, "CLOUD_PLAN_PROJECTION"):
+            prepare_plan_from_corpus(other, [pin], {"chatgpt-0001": self.inputs / "source.zip"})

@@ -801,7 +801,19 @@ and verified bundle paths. It derives a private, metadata-only plan mapping
 each distinct text hash to one exact source shard; it checks accepted-set,
 generation, source-manifest, occurrence count and complete content roster.
 The producer must already have independently verified the source bundles
-against the accepted corpus. The digest is an integrity pin, not
+against the accepted corpus.
+For a full mixed-provider refresh, use
+`maxsim_cloud_refresh.prepare_plan_from_corpus(corpus_root, ready_shards, bundles)`.
+It captures the full accepted projection, checks that the supplied shard roster
+equals the canonical allocation, and independently compares each verified
+bundle with the current materialized projection under the same cooperative
+source lock. Unchanged historical READY generations remain admissible when
+only global accepted-set binding changed; the entire projection identity
+(including exact session/message content digest and materializer contract)
+must match. Matching counts or distinct text sets alone are insufficient.
+The historical source generation pins are retained, not rewritten. The plan
+remains private and metadata-only; it does not certify fresh live READY,
+authorize a new reader, or activate serving. The digest is an integrity pin, not
 authorization. Neither the plan nor checkpoints belong in public Git/logs.
 
 In the existing USER2 Job image (after source acceptance and image rebuild),

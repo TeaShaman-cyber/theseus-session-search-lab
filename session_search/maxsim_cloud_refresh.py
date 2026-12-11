@@ -1,5 +1,6 @@
 """Stage the same MaxSim generation from pinned Neon originals, without SQLite."""
 
+from contextlib import closing
 from dataclasses import dataclass
 import hashlib
 import json
@@ -7,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 import re
 
+from .corpus_store import CorpusMutationLock
 from .local_semantic import require
 from .maxsim_manifest import (
     MAX_BYTES, MAX_DOCUMENTS, _path, _read, create_manifest, generation_id,
@@ -17,8 +19,10 @@ from .maxsim_operator import (
     _ready_path, _ready_record, _stage, _stage_resumable,
 )
 from .qdrant_index import checked_key
-from .semantic_generation import _digest
+from .neon_materializer import _capture_locked_snapshot, _source_connection
+from .semantic_generation import _capture_generation_locked, _digest, _initialized_paths
 from .semantic_operator import _private_dir, _publish_immutable_record, _refresh_lock
+from .shard_allocation import allocate_sessions, load_session_rows
 from .shard_bundle import _verified_bundle_rows
 
 SCHEMA = "theseus.session-search-maxsim-cloud-plan.v1"
@@ -47,11 +51,53 @@ def _pin(row):
     return pin
 
 
+def _projection_identity(manifest):
+    # All fields other than global accepted-set binding and bundle container
+    # metadata must agree. In particular, keep the full projection digest,
+    # materializer contract, source adapters and exact shard identity.
+    excluded = {"accepted_artifact_count", "accepted_set_sha256", "generation_id",
+                "source_manifest_sha256", "schema", "files"}
+    return {k: v for k, v in manifest.items() if k not in excluded}
+
+
+def prepare_plan_from_corpus(corpus_root, ready_shards, bundles):
+    """Qualify the complete current corpus against exact READY bundle pins.
+
+    Historic immutable bundles may be reused only when their full materialized
+    projection equals the verified current projection. Hold the cooperating
+    source writer boundary through capture, allocation and all comparisons.
+    The caller still owns trusted custody and independent live READY checks.
+    """
+    paths = _initialized_paths(corpus_root)
+    with CorpusMutationLock(paths, "maxsim-cloud-all-source-plan"):
+        plan = _capture_generation_locked(paths)
+        with closing(_source_connection(Path(corpus_root))) as con:
+            allocation = allocate_sessions(load_session_rows(con))
+        expected = {(row["shard_id"], row["provider"]) for row in allocation["shards"]}
+        require(isinstance(ready_shards, list)
+                and {(_pin(row)["shard_id"], _pin(row)["provider"]) for row in ready_shards}
+                == expected, "CLOUD_PLAN_CATALOG")
+
+        def current_manifest(pin):
+            manifest, _, _, _ = _capture_locked_snapshot(
+                Path(corpus_root), provider=pin["provider"], shard_id=pin["shard_id"],
+                verification=None,
+            )
+            return manifest
+
+        return _prepare_plan(plan, ready_shards, bundles, current_manifest=current_manifest)
+
+
 def prepare_plan(plan, ready_shards, bundles):
     """Export a metadata-only plan from the trusted capture and verified bundles.
 
     Caller owns independent source/corpus verification and READY observations.
+    This entrypoint does not admit a different accepted-set binding.
     """
+    return _prepare_plan(plan, ready_shards, bundles)
+
+
+def _prepare_plan(plan, ready_shards, bundles, *, current_manifest=None):
     require(isinstance(ready_shards, list) and bool(ready_shards), "CLOUD_PLAN_SHARDS")
     require(all(isinstance(s, dict) and s.get("state") == "READY" for s in ready_shards),
             "CLOUD_PLAN_SHARDS")
@@ -64,9 +110,16 @@ def prepare_plan(plan, ready_shards, bundles):
     shards = []
     for pin in pins:
         manifest, sessions, messages = _verified_bundle_rows(Path(bundles[pin["shard_id"]]))
-        require(_pin(manifest) == pin
-                and manifest["accepted_set_sha256"] == plan.receipt()["accepted_set_sha256"],
-                "CLOUD_PLAN_SOURCE")
+        require(_pin(manifest) == pin, "CLOUD_PLAN_SOURCE")
+        if current_manifest is None:
+            require(manifest["accepted_set_sha256"] == plan.receipt()["accepted_set_sha256"],
+                    "CLOUD_PLAN_SOURCE")
+        else:
+            current = current_manifest(pin)
+            require(current["accepted_set_sha256"] == plan.receipt()["accepted_set_sha256"],
+                    "CLOUD_PLAN_SOURCE")
+            require(_projection_identity(manifest) == _projection_identity(current),
+                    "CLOUD_PLAN_PROJECTION")
         session_meta = {sid: (title, coverage) for sid, title, coverage, *_ in sessions}
         counts: Counter[str] = Counter()
         group_sizes: dict[str, int] = {}
