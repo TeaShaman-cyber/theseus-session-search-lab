@@ -160,3 +160,48 @@ class CloudRefreshTest(unittest.TestCase):
         pin["state"] = "READY"
         with self.assertRaisesRegex(ValueError, "CLOUD_PLAN_LOOKUP_LIMIT"):
             prepare_plan(oversized, [pin], {"chatgpt-0001": large})
+
+    def test_multi_provider_plan_reuses_shared_text_without_losing_source_pins(self):
+        from session_search.deepseek_export import materialize_export
+        from session_search.maxsim_cloud_refresh import validate_plan
+        import test_corpus_store as fixtures
+
+        source = fixtures.CorpusStatusTest()._write_deepseek_source(self.root)
+        rows = json.loads(source.read_text())
+        rows[0]["mapping"]["u1"]["message"]["fragments"][0]["content"] = "100"
+        second = json.loads(json.dumps(rows[0]))
+        second["id"] = "deep-second"
+        second["mapping"]["u1"]["message"]["fragments"][0]["content"] = "400"
+        source.write_text(json.dumps(rows + [second]))
+        for artifact in materialize_export(source, self.root / "deep-out"):
+            ingest_artifact(artifact, self.corpus)
+        plan, _ = capture_bound_generation(self.corpus)
+        self.assertEqual(len(plan.keys), 4)
+        self.assertEqual(plan.occurrences, 6)
+        pins = []
+        bundles = {}
+        readers = {}
+        for provider, texts in (("chatgpt", ["100", "200", "300"]), ("deepseek", ["100", "400"])):
+            name = provider + "-0001"
+            bundle = self.inputs / (name + ".zip")
+            manifest = build_bundle(self.corpus, provider=provider, shard_id=name, output_path=bundle)
+            pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+            pin["state"] = "READY"
+            pins.append(pin)
+            bundles[name] = bundle
+            readers[name] = Reader(pin, texts)
+        doc = prepare_plan(plan, pins, bundles)
+        bound, observed, assigned = validate_plan(doc, doc["plan_sha256"])
+        self.assertEqual(bound.keys, plan.keys)
+        self.assertEqual(set(observed), set(bundles))
+        self.assertEqual(len(assigned), 4)
+        self.assertEqual(doc, prepare_plan(plan, list(reversed(pins)), bundles))
+        encoder = Encoder()
+        result = stage_from_neon(doc, doc["plan_sha256"], readers, self.inputs,
+                                 self.receipts, self.index, encoder,
+                                 previous_generation=self.previous)
+        self.assertEqual(result["status"], "STAGED_VERIFIED")
+        self.assertEqual(set(encoder.encoded), {"300", "400"})
+        self.assertEqual(len(encoder.encoded), 2)
+        self.assertEqual(result["occurrences"], 6)
+        self.assertFalse((self.receipts / f"maxsim-ready-{doc['generation']}.json").exists())

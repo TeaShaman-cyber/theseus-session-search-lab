@@ -57,8 +57,7 @@ def prepare_plan(plan, ready_shards, bundles):
             "CLOUD_PLAN_SHARDS")
     pins = sorted((_pin(s) for s in ready_shards), key=lambda s: s["shard_id"])
     names = {p["shard_id"] for p in pins}
-    require(len(names) == len(pins) and names == set(bundles)
-            and len({p["provider"] for p in pins}) == 1, "CLOUD_PLAN_SHARDS")
+    require(len(names) == len(pins) and names == set(bundles), "CLOUD_PLAN_SHARDS")
     validate_source_receipt(plan.receipt(), plan.keys)
     assigned: set[str] = set()
     occurrences = set()
@@ -127,8 +126,7 @@ def validate_plan(doc, expected_sha):
                 and len(assigned) + len(keys) <= MAX_DOCUMENTS, "CLOUD_PLAN_ROSTER")
         assigned.update((key, name) for key in keys)
         pins[name] = pin
-    require(list(pins) == sorted(pins) and len({p["provider"] for p in pins.values()}) == 1,
-            "CLOUD_PLAN_SHARDS")
+    require(list(pins) == sorted(pins), "CLOUD_PLAN_SHARDS")
     require(isinstance(doc["source"], dict), "CLOUD_PLAN_SOURCE")
     plan = BoundPlan(dict(doc["source"]), tuple(sorted(assigned)))
     validate_source_receipt(plan.source, plan.keys)

@@ -43,33 +43,16 @@ def _sql_result(body):
         raise ValueError("SOURCE_SQL_RESPONSE") from None
 
 
-class NeonTextSource:
-    """Read through the existing restricted Neon serving role and SQL function."""
+class PinnedTextSource:
+    """Common bounded readback validation for an explicitly pinned shard."""
 
-    def __init__(self, connection, *, shard_id, generation, provider, opener=None):
-        self.url = _sql_endpoint(connection)
+    def __init__(self, *, shard_id, generation, provider):
         require(_sha(generation) and isinstance(shard_id, str) and shard_id
                 and isinstance(provider, str) and provider, "SOURCE_PIN")
-        self._connection = connection
         self.pin = {"shard_id": shard_id, "generation_id": generation, "provider": provider}
-        self._opener = opener or build_opener(_NoRedirect())
 
     def _request(self, keys):
-        body = {"queries": [{
-            "query": "SELECT session_search.lookup_generation_texts_v1($1,$2::text[],$3) AS result",
-            "params": [self.pin["generation_id"], "{" + ",".join(keys) + "}", "256"],
-        }]}
-        request = Request(self.url, data=_wire_json(body, "SOURCE_REQUEST", 4096),
-                          headers={"Neon-Connection-String": self._connection,
-                                   "Neon-Raw-Text-Output": "true", "Neon-Array-Mode": "true",
-                                   "Neon-Batch-Read-Only": "true",
-                                   "Content-Type": "application/json"}, method="POST")
-        try:
-            return _sql_result(_request_json(self._opener, request, 30, "SOURCE_HTTP"))
-        except HTTPError as exc:
-            raise RuntimeError(f"SOURCE_HTTP_{exc.code}") from None
-        except (URLError, OSError, TimeoutError):
-            raise RuntimeError("SOURCE_HTTP_TRANSPORT") from None
+        raise NotImplementedError
 
     def _groups(self, result, keys):
         require(isinstance(result, dict) and result.get("status") == "OK"
@@ -106,3 +89,30 @@ class NeonTextSource:
             texts.update(found)
             remaining = remaining[len(found):]
         return texts
+
+
+class NeonTextSource(PinnedTextSource):
+    """Read through the existing restricted Neon serving role and SQL function."""
+
+    def __init__(self, connection, *, shard_id, generation, provider, opener=None):
+        self.url = _sql_endpoint(connection)
+        super().__init__(shard_id=shard_id, generation=generation, provider=provider)
+        self._connection = connection
+        self._opener = opener or build_opener(_NoRedirect())
+
+    def _request(self, keys):
+        body = {"queries": [{
+            "query": "SELECT session_search.lookup_generation_texts_v1($1,$2::text[],$3) AS result",
+            "params": [self.pin["generation_id"], "{" + ",".join(keys) + "}", "256"],
+        }]}
+        request = Request(self.url, data=_wire_json(body, "SOURCE_REQUEST", 4096),
+                          headers={"Neon-Connection-String": self._connection,
+                                   "Neon-Raw-Text-Output": "true", "Neon-Array-Mode": "true",
+                                   "Neon-Batch-Read-Only": "true",
+                                   "Content-Type": "application/json"}, method="POST")
+        try:
+            return _sql_result(_request_json(self._opener, request, 30, "SOURCE_HTTP"))
+        except HTTPError as exc:
+            raise RuntimeError(f"SOURCE_HTTP_{exc.code}") from None
+        except (URLError, OSError, TimeoutError):
+            raise RuntimeError("SOURCE_HTTP_TRANSPORT") from None

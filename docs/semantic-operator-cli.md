@@ -891,3 +891,23 @@ Plan creation also rejects a text that cannot fit the existing complete-group
 Neon lookup in any selected shard (256 occurrences, conservative serialized
 group budget). This avoids discovering an unrepairable plan midway through
 staging. It uses no new shard function or wider privileges.
+
+### Provider-neutral source boundary (#540)
+
+The metadata plan can cover multiple providers. Its ordered distinct roster
+deduplicates across all selected shards; all pins and occurrence counts remain
+bound to the accepted source. A single-provider plan is not whole-corpus
+coverage. The existing per-shard bundle checks still require exact accepted
+set identity. Historical unchanged provider generations require independent
+projection equivalence evidence before inclusion in a new accepted plan.
+
+The logical router reader client is a candidate transport, not a deployed
+endpoint. It accepts a configured HTTPS /index-source endpoint, separate
+indexer capability, exact plan digest, shard/provider/generation pin and
+bounded text hashes. It reuses original text and occurrence validation;
+stale or mismatched bindings fail closed. No per-shard connection string is
+needed by this client. Server-side authorization against the approved plan,
+current catalog routing, deployment and live acceptance are pending. Do not
+substitute existing App or shard authorization for this capability. Existing
+direct Neon CLI remains the previous qualified route; no automatic fallback
+from a rejected logical-source request. No live authority changed.
