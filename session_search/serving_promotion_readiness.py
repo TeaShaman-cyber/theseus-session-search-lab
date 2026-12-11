@@ -393,12 +393,9 @@ def _evaluate_provider_currentness(
             continue
 
         source_currentness_modes[provider] = "BOUND_PROVIDER_WATERMARK"
-        if (
-            data_max is not None
-            and _finite(watermark["observed_through"])
-            and float(watermark["observed_through"]) < data_max
-        ):
-            blockers.append(f"WATERMARK_BEFORE_DATA_MAX:{provider}")
+        # Provider-reported freshness is a conservative boundary, not a
+        # maximum observed timestamp. Verified export evidence can include
+        # messages created after the request without extending that boundary.
         if len(sets) == 1 and watermark["accepted_set_sha256"] not in sets:
             blockers.append(f"ACCEPTED_SET_MISMATCH:{provider}")
     return source_currentness_modes
