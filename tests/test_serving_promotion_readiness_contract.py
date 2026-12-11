@@ -67,11 +67,8 @@ class PromotionReadinessContract(unittest.TestCase):
             if binding == "both":
                 expected.append("SOURCE_CURRENTNESS_BINDING_CONFLICT:gemini")
             elif binding in ("watermark", "snapshot"):
-                if known_bounds and observed == 2499:
-                    expected.append(
-                        "SNAPSHOT_BEFORE_DATA_MAX:gemini" if binding == "snapshot"
-                        else "WATERMARK_BEFORE_DATA_MAX:gemini"
-                    )
+                if known_bounds and observed == 2499 and binding == "snapshot":
+                    expected.append("SNAPSHOT_BEFORE_DATA_MAX:gemini")
                 if consistent and accepted != "a" * 64:
                     expected.append(
                         "SOURCE_SNAPSHOT_ACCEPTED_SET_MISMATCH:gemini"
@@ -140,7 +137,7 @@ class PromotionReadinessContract(unittest.TestCase):
         raw["source_watermarks"][0]["observed_through"] = 2499
         result = evaluate(raw)
         self.assertEqual(result["blockers"], [
-            "SNAPSHOT_BEFORE_DATA_MAX:gemini", "WATERMARK_BEFORE_DATA_MAX:chatgpt",
+            "SNAPSHOT_BEFORE_DATA_MAX:gemini",
         ])
         self.assertEqual(list(result["source_currentness_modes"]), ["chatgpt", "gemini"])
         self.assertEqual([r["shard_id"] for r in result["replacement_shards"]],

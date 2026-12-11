@@ -415,6 +415,13 @@ def _convert_node_messages(node_id: str, node: dict, order: int) -> tuple[list[d
         "chatgpt_source_metadata": source_metadata,
     }
 
+    # Preserve the provider lifecycle for ordinary final assistant text.
+    # Older children lack these fields; do not infer status from their text.
+    if role == "assistant" and content_type == "text" and raw.get("channel") == "final":
+        base_metadata["chatgpt_source_lifecycle"] = {
+            key: raw[key] for key in ("status", "end_turn", "channel", "recipient") if key in raw
+        }
+
     if content_type == "multimodal_text" and role in {"user", "assistant"}:
         text_parts, trace_parts = _multimodal_parts(content)
         converted: list[dict] = []

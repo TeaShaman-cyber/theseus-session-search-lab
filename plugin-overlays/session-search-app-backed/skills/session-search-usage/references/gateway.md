@@ -41,7 +41,9 @@ The Arcade gateway itself exposes the Session Search domain capability. The Chat
 
 The invariant is that the existing App-backed host can discover and execute `TheseusSessionSearch.session_search` through the Arcade surface while preserving web/mobile compatibility.
 
-For retrieval-policy capable deployments, fresh discovery must expose `search_mode` with `strict`, `recall`, and `auto` (default `strict`). The stable `session_search` tool returns exact-text result groups by default, preserving all matched occurrences/provenance under each group. `auto` must return a `retrieval` receipt that distinguishes requested from effective mode; a strict grouped miss may escalate to recall, while `PARTIAL` must remain visible and must not be hidden by retry.
+An already-open ChatGPT conversation may retain an older installed-skill snapshot after a plugin release. Before requiring a new conversation, use an **explicit App invocation** of the existing Session Search App and re-read both the installed skill and Arcade discovery. The terminal #500 acceptance observed this refresh path in-place. If the expected release/schema remains stale after explicit App invocation, use a fresh existing App conversation as the fallback; never create a replacement App/Gateway merely to refresh host state.
+
+For the current production pilot, fresh discovery must expose `search_mode` with `strict`, `recall`, `auto`, and opt-in `semantic` while keeping lexical `strict` as the default. The stable `session_search` identity is unchanged. Lexical modes return exact-text result groups; `auto` must return a `retrieval` receipt that distinguishes requested from effective mode, and `PARTIAL` must remain visible. The semantic pilot is separately bounded (query up to 512 JS code units, limit 1–20, no provider/scope/session/time filters), reports `coverage=PARTIAL_PROJECTION` with `indexed_distinct` and `source_shards`, and requires one `semantic_pilot_assessment/v1` feedback record after every successful semantic request with a request_ref.
 
 The authorized coverage rollout established five intentional consumer tools by adding only TheseusSessionSearch.session_coverage; the prior four identities remain present. Fresh host discovery must execute a bounded coverage preflight and observe status=OBSERVED, a valid coverage.window_fit, and one defined source-currentness state. Provider-reporting exports use VERIFIED_TO_PROVIDER_REPORTED_WATERMARK / STALE_AFTER_PROVIDER_REPORTED_WATERMARK; accepted bounded provider snapshots use VERIFIED_TO_BOUNDED_PROVIDER_EXPORT_SNAPSHOT / STALE_AFTER_BOUNDED_PROVIDER_EXPORT_SNAPSHOT; missing or conflicting evidence fails closed to UNKNOWN_WITHOUT_SOURCE_WATERMARK. The preflight remains metadata-only; none of these states certifies complete raw account history or SOURCE_COMPLETE.
 
@@ -163,6 +165,8 @@ A fresh host acceptance must:
 7. preserve returned shard/generation provenance;
 8. require no unavailable shards before declaring the serving path healthy;
 9. for an auto acceptance probe, require a retrieval receipt with requested_mode, effective_mode, strict_group_count, and returned_group_count consistent with the observed bounded policy.
+10. when semantic is enabled, confirm the same `session_search` schema exposes semantic without creating a sibling tool identity; run one bounded semantic request and require request_ref, feedback_required=true, PARTIAL_PROJECTION, finite indexed_distinct and non-empty source_shards;
+11. record mandatory semantic feedback using operator semantic_pilot_assessment/v1 and exact allowed usefulness/failure categories, then read the returned feedback_ref back through session_feedback_get; feedback failure is reported separately rather than changing the read-only search result.
 
 The live shard catalog is runtime evidence and may evolve. Compare observed provenance with current deployment/project evidence when shard topology matters.
 

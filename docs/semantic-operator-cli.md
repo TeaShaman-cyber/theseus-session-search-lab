@@ -232,8 +232,13 @@ from merely accepting a larger request. Scope and provenance, complete window
 rosters, immutable digests, verified source and authorization are invariants.
 No test sample size is an enduring production policy. Before activation review
 these budgets against measured service capacity, and retain explicit refusal
-or truncation rather than silently dropping data. The pilot issue remains open
-until actual consumer/feedback acceptance; no additional governance system.
+or truncation rather than silently dropping data. The first agent-facing
+consumer/feedback pilot was accepted under #500 on 2026-12-05. That
+acceptance is a dated serving checkpoint, not approval of a new semantic
+default or complete historical coverage. Further retrieval-quality, scale,
+paging and hybrid work remains research under #390 and related issues. See
+`docs/semantic-pilot-rollout-retrospective.md` before changing the production
+path again.
 
 ## Configuration
 

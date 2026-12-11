@@ -86,6 +86,14 @@ The same rollout re-confirmed that a control-plane completed router deployment i
 
 This is dated runtime evidence. The live catalog remains runtime state rather than a permanent constant, and the Gemini snapshot contract does not claim complete lifetime Gemini history.
 
+## Verified semantic pilot checkpoint — 2026-12-05 / issue #500
+
+The existing App/Gateway identity was preserved while production `ssrouter2` advanced to deployment #36 and the existing Arcade worker discovery was refreshed in place. Fresh ChatGPT host discovery exposed the same five consumer tools and expanded the stable `TheseusSessionSearch.session_search` schema to `strict|recall|auto|semantic`, with lexical strict still the default.
+
+A real App-backed semantic request returned `FOUND` with a real request_ref, `feedback_required=true`, `coverage=PARTIAL_PROJECTION`, `indexed_distinct=108`, and source_shards pinned to the qualified chatgpt-0002/chatgpt-0003 pilot generations. The returned matches were honestly low relevance, so the agent recorded `semantic_pilot_assessment/v1` feedback with `failure_class=low_relevance`, `outcome=unknown`, `usefulness: unhelpful`; exact `session_feedback_get` readback returned the same baseline request_ref. This verifies the bounded pilot path and the mandatory per-request feedback round trip, not complete historical semantic coverage.
+
+The semantic pilot remains opt-in. Current bounds are query up to 512 JS code units, limit 1–20, and no provider/scope/session/time filters. Its projection receipt is distinct from lexical queried_shards/unavailable_shards receipts. Skill/source overlay and installed plugin remain separate states, so a guarded existing-plugin release plus independent installed-skill readback is still required whenever this guidance changes.
+
 ## Historical public-source / installed-App checkpoint — 2026-11-19
 
 The source overlay contains two complementary agent skills:
@@ -167,13 +175,16 @@ Standalone remote-MCP packages are diagnostic/desktop-only for this project. Pro
 
 Host acceptance is runtime/catalog-aware, not tied to one historical shard pair.
 
-A fresh ChatGPT runtime must:
+Host acceptance must use current App/skill state. After a plugin release, first explicitly invoke/select the existing Session Search App and re-read the installed skill plus Arcade discovery in the current conversation. If the expected release/schema remains stale, retry from a fresh existing ChatGPT App conversation; do not create a replacement identity merely to refresh host state.
+
+The accepted host surface must:
 1. use the existing App-backed Session Search plugin;
 2. discover the Session Search domain tool through the Arcade host surface;
 3. execute a bounded read-only query;
 4. receive a contract-valid terminal status with explicit `queried_shards` and `unavailable_shards`;
-5. preserve shard/generation provenance where returned.
+5. preserve shard/generation provenance where returned;
+6. when issue #500 semantic pilot is enabled, discover `strict|recall|auto|semantic` on the same stable search tool, execute a bounded semantic request with explicit `PARTIAL_PROJECTION` / source_shards receipt, then record and read back the mandatory `semantic_pilot_assessment/v1` feedback.
 
-`FOUND` and `NO_SIGNAL` are both healthy terminal query outcomes when all selected shards responded. `PARTIAL` proves the host path executed but means serving is degraded and must not be reported as fully healthy.
+`FOUND` and `NO_SIGNAL` are healthy lexical terminal query outcomes when all selected shards responded. `PARTIAL` proves the lexical host path executed but means serving is degraded and must not be reported as fully healthy. A semantic `FOUND` proves only the qualified semantic projection returned candidates; it is not a completeness claim.
 
 The historical #64 synthetic `chatgpt-0001 + hermes-0001` smoke remains point-in-time evidence only. Current acceptance uses the live shard catalog and current deployment evidence.
