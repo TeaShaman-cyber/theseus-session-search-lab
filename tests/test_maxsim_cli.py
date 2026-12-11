@@ -124,6 +124,25 @@ class CLITest(unittest.TestCase):
                                             generation=pin["generation_id"], provider=pin["provider"])
         self.assertFalse(list(self.fixture.receipts.glob("maxsim-ready-*.json")))
 
+    def test_neon_job_cli_needs_no_local_receipt_directory(self):
+        from unittest.mock import Mock
+        os.environ.pop("SESSION_SEARCH_CORPUS")
+        os.environ.pop("SESSION_SEARCH_MAXSIM_RECEIPT_DIR")
+        os.environ["SESSION_SEARCH_MAXSIM_METADATA_URI"] = "synthetic-uri"
+        os.environ["SESSION_SEARCH_MAXSIM_METADATA_DATABASE"] = "synthetic_db"
+        os.environ["SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION"] = "c" * 64
+        store = Mock()
+        with (
+            patch("session_search.maxsim_cli.NeonMetadata", return_value=store),
+            patch("session_search.maxsim_cli.run_job", return_value={"status": "BUILDING"}) as job,
+        ):
+            code, out, err = self.invoke(["cloud-stage-neon", "--generation", "a" * 64,
+                                          "--plan-sha256", "b" * 64, "--max-batches", "2"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out), {"status": "BUILDING"})
+        self.assertEqual(job.call_args.args[:3], (store, "a" * 64, "b" * 64))
+        self.assertEqual(job.call_args.kwargs, {"previous_generation": "c" * 64, "max_batches": 2})
+
     def test_bad_query_not_encoded(self):
         for query in ("", " " * 3, "x" * 8193):
             code, out, err = self.invoke(["search"], query)

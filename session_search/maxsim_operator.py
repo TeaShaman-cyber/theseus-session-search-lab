@@ -131,7 +131,7 @@ def _pairs(plan, start=0, end=None, *, read_text=None):
     return zip(keys, plan.texts[start:end], strict=True)
 
 
-def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, read_text=None):
+def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, read_text=None, persist=None):
     generation = generation_id(plan)
     expected = {}
     resumed = {}
@@ -152,8 +152,10 @@ def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, rea
                 generation, _pairs(plan, start, end, read_text=read_text), index, encoder, known,
                 read_text=read_text
             )
-            _publish_immutable_record(directory, path, _checkpoint_record(generation, start, batch),
-                                      _read, max_bytes=MAX_BYTES)
+            record = _checkpoint_record(generation, start, batch)
+            _publish_immutable_record(directory, path, record, _read, max_bytes=MAX_BYTES)
+            if persist is not None:
+                persist(path.name, record)
             encoded += new
             reused += old
             batches += 1

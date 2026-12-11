@@ -14,15 +14,15 @@ def _sha(value):
     return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
 
-def _sql_endpoint(connection):
+def _sql_endpoint(connection, *, role="session_search_serving", database="neondb"):
     require(isinstance(connection, str) and re.fullmatch(r"[!-~]{1,4096}", connection)
             is not None, "SOURCE_CONNECTION")
     try:
         parts = urlsplit(connection)
         host = parts.hostname or ""
         require(parts.scheme in ("postgres", "postgresql")
-                and parts.username == "session_search_serving" and bool(parts.password)
-                and parts.port in (None, 5432) and parts.path == "/neondb"
+                and parts.username == role and bool(parts.password)
+                and parts.port in (None, 5432) and parts.path == "/" + database
                 and not parts.fragment
                 and re.fullmatch(r"ep-[a-z0-9-]+(?:\.[a-z0-9-]+)+\.neon\.tech", host)
                 is not None, "SOURCE_CONNECTION")

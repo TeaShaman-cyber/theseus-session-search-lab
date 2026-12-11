@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 import hashlib
+import json
+from collections import Counter
 from pathlib import Path
 import re
 
@@ -21,6 +23,8 @@ from .shard_bundle import _verified_bundle_rows
 
 SCHEMA = "theseus.session-search-maxsim-cloud-plan.v1"
 PIN_FIELDS = ("provider", "shard_id", "generation_id", "source_manifest_sha256")
+LOOKUP_MAX_OCCURRENCES = 256
+LOOKUP_MAX_BYTES = 262144
 
 
 @dataclass(frozen=True)
@@ -60,22 +64,43 @@ def prepare_plan(plan, ready_shards, bundles):
     occurrences = set()
     shards = []
     for pin in pins:
-        manifest, _, messages = _verified_bundle_rows(Path(bundles[pin["shard_id"]]))
+        manifest, sessions, messages = _verified_bundle_rows(Path(bundles[pin["shard_id"]]))
         require(_pin(manifest) == pin
                 and manifest["accepted_set_sha256"] == plan.receipt()["accepted_set_sha256"],
                 "CLOUD_PLAN_SOURCE")
-        keys = set()
-        for sid, _ordinal, mid, _role, search_class, _created, text in messages:
+        session_meta = {sid: (title, coverage) for sid, title, coverage, *_ in sessions}
+        counts: Counter[str] = Counter()
+        group_sizes: dict[str, int] = {}
+        for sid, ordinal, mid, role, search_class, created, text in messages:
             if search_class not in ("dialogue", "evidence") or not text.strip():
                 continue
             identity = (sid, mid)
             require(identity not in occurrences, "CLOUD_PLAN_OCCURRENCE")
             occurrences.add(identity)
-            keys.add(hashlib.sha256(text.encode("utf-8")).hexdigest())
+            key = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            counts[key] += 1
+            if key not in group_sizes:
+                group_sizes[key] = len(json.dumps(
+                    [{"text_sha": key, "text": text, "occurrences": []}],
+                    ensure_ascii=False,
+                ).encode("utf-8"))
+            title, coverage = session_meta[sid]
+            # Upper bound on the SQL JSONB group representation. Allow for
+            # expanded float8 exponent notation and array separators.
+            occurrence = {
+                "shard_id": pin["shard_id"], "generation_id": pin["generation_id"],
+                "session_id": sid, "message_id": mid, "ordinal": ordinal,
+                "provider": pin["provider"], "session_title": title,
+                "session_coverage": coverage, "role": role, "search_class": search_class,
+                "create_time": None if created is None else "0" * 350,
+            }
+            group_sizes[key] += len(json.dumps(occurrence, ensure_ascii=False).encode("utf-8")) + 2
+        keys = {key for key, count in counts.items()
+                if count <= LOOKUP_MAX_OCCURRENCES and group_sizes[key] <= LOOKUP_MAX_BYTES}
         shards.append({**pin, "keys": sorted(keys - assigned)})
         assigned.update(keys)
-    require(assigned == set(plan.keys) and len(occurrences) == plan.receipt()["occurrences"],
-            "CLOUD_PLAN_INCOMPLETE")
+    require(len(occurrences) == plan.receipt()["occurrences"], "CLOUD_PLAN_INCOMPLETE")
+    require(assigned == set(plan.keys), "CLOUD_PLAN_LOOKUP_LIMIT")
     body = {"schema": SCHEMA, "source": plan.receipt(), "generation": generation_id(plan),
             "shards": shards}
     return {**body, "plan_sha256": _digest(body)}
@@ -112,7 +137,7 @@ def validate_plan(doc, expected_sha):
 
 
 def stage_from_neon(doc, expected_sha, readers, input_dir, receipt_dir, index, encoder,
-                    *, previous_generation=None, max_batches=None):
+                    *, previous_generation=None, max_batches=None, persist=None):
     """Use canonical checkpoints; never activate serving or claim source READY.
 
     The caller must provide durable private POSIX custody and one writer across
@@ -144,6 +169,7 @@ def stage_from_neon(doc, expected_sha, readers, input_dir, receipt_dir, index, e
         else:
             expected, encoded, reused = _stage_resumable(
                 directory, plan, index, encoder, known, max_batches, read_text=read_text,
+                persist=persist,
             )
         result = {"staged": len(expected), "distinct": len(plan.keys), "encoded": encoded,
                   "reused": reused, "occurrences": plan.source["occurrences"]}
@@ -154,5 +180,8 @@ def stage_from_neon(doc, expected_sha, readers, input_dir, receipt_dir, index, e
         if _exists(ready):
             require(_read(ready) == _ready_record(manifest), "READY_RECEIPT_MISMATCH")
         require(index.members(expected, manifest["generation"]) == len(expected), "MEMBERSHIP_MISMATCH")
-        _publish_immutable_record(directory, _path(directory, plan), manifest, _read, max_bytes=MAX_BYTES)
+        path = _path(directory, plan)
+        _publish_immutable_record(directory, path, manifest, _read, max_bytes=MAX_BYTES)
+        if persist is not None:
+            persist(path.name, manifest)
         return {"status": "STAGED_VERIFIED", **result}

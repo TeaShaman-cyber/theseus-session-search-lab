@@ -831,3 +831,57 @@ POSIX lock and atomic no-overwrite publication; an ephemeral container
 filesystem alone is insufficient. Cross-runtime single-writer handover,
 durable metadata transport and live Azure Job acceptance remain explicit
 deployment requirements, not properties of this code-only change.
+
+### Existing Neon as the durable metadata boundary
+
+For an ephemeral Azure Job, the optional separate
+`sql/semantic_refresh/001_metadata_v1.sql` schema stores canonical private
+metadata records only. Do not apply it to corpus shards. Select an existing
+private database with adequate quota, then separately approve and enroll the
+dedicated login and `002_worker_grants.sql`. The latter grants only metadata
+SELECT and claim/append/release functions, not feedback, corpus writes, owner
+membership or activation. Do not reuse the feedback writer or broaden source
+permissions. The enrolled serving-role source credentials permit more
+read operations than this adapter uses; verify their effective grants and
+current target authorization before reenrollment.
+
+The accepted-source operator seeds the validated plan
+`maxsim-plan-<generation>.json`, prior encoded/READY pair, and any recovered
+checkpoint records, using canonical_body and SHA-256 of exact ASCII bytes.
+No private plan, checkpoint or locator is committed to public Git. Confirm
+independent readback before assigning writer ownership to Azure.
+
+    python -m session_search.maxsim_cli cloud-stage-neon \
+      --generation "$TARGET_GENERATION" \
+      --plan-sha256 "$EXPECTED_PRIVATE_PLAN_SHA" \
+      --max-batches 4
+
+This command requires the explicitly selected metadata database name and
+connection via `SESSION_SEARCH_MAXSIM_METADATA_DATABASE` and
+`SESSION_SEARCH_MAXSIM_METADATA_URI`. The restricted source and index
+credentials remain runtime configuration. It restores only metadata into a
+private temporary directory; each newly completed checkpoint is durably
+appended and independently read back before another batch begins. No
+persistent mounted volume or copied SQLite corpus is needed. The existing
+SQL/HTTPS transport remains bounded: large records are read in 500,000 ASCII
+character chunks and checkpoint pages are limited. The 48 MiB request cap
+is below Neon's documented 64 MB HTTP request cap
+(https://neon.com/docs/serverless/serverless-driver). Actual runtime sizes
+and quota must still be qualified.
+
+The singleton writer claim is **per collection/database**, not per
+generation. A successful bounded execution releases it; any exception after
+acquisition retains it, including a lost response. No expiry or automatic
+takeover. Recovery requires independently proving the earlier execution has
+terminated, reconciling ambiguous remote operations, and explicitly clearing
+its exact claim as the owner. Never run the legacy file-lock-only operator
+concurrently with this Job. Neither a claim nor the encoded roster grants
+authority to activate a generation. Existing accepted-source READY and live
+serving promotion gates are unchanged. Bound execution duration including
+final matrix verification against the actual Job timeout before enabling a
+recurring trigger.
+
+Plan creation also rejects a text that cannot fit the existing complete-group
+Neon lookup in any selected shard (256 occurrences, conservative serialized
+group budget). This avoids discovering an unrepairable plan midway through
+staging. It uses no new shard function or wider privileges.

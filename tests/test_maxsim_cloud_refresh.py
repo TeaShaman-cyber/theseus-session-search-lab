@@ -104,3 +104,41 @@ class CloudRefreshTest(unittest.TestCase):
             self.stage(encoder)
         self.assertEqual(encoder.encoded, [])
         self.assertFalse((self.receipts / f"maxsim-encoded-{self.doc['generation']}.json").exists())
+
+    def test_cloud_repairs_missing_checkpoint_after_reader_failure(self):
+        from session_search.maxsim_matrix import matrix_point_id
+        from session_search.maxsim_manifest import _read
+        with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
+            self.assertEqual(self.stage(Encoder(), max_batches=1)["status"], "BUILDING")
+            checkpoint = next(self.receipts.glob(f"maxsim-stage-{self.doc['generation']}-*.json"))
+            row = _read(checkpoint)["rows"][0]
+            key = row["text_sha"]
+            self.transport.points.pop(matrix_point_id(key))
+            reader = self.readers["chatgpt-0001"]
+            original = reader.read
+
+            def unavailable(keys):
+                if key in keys:
+                    raise RuntimeError("SOURCE_UNAVAILABLE")
+                return original(keys)
+
+            with patch.object(reader, "read", side_effect=unavailable):
+                with self.assertRaisesRegex(RuntimeError, "SOURCE_UNAVAILABLE"):
+                    self.stage(Encoder())
+            manifest = self.receipts / f"maxsim-encoded-{self.doc['generation']}.json"
+            self.assertFalse(manifest.exists())
+            result = self.stage(Encoder())
+            self.assertEqual(result["status"], "STAGED_VERIFIED")
+            self.assertIn(key, reader.read_keys)
+            self.assertIn(row, _read(manifest)["rows"])
+            self.assertFalse((self.receipts / f"maxsim-ready-{self.doc['generation']}.json").exists())
+
+    def test_prepare_rejects_hash_that_cannot_fit_existing_neon_lookup(self):
+        self.ingest("many", ["repeated"] * 257)
+        plan, _ = capture_bound_generation(self.corpus, provider="chatgpt")
+        bundle = self.inputs / "many.zip"
+        manifest = build_bundle(self.corpus, provider="chatgpt", shard_id="chatgpt-0001", output_path=bundle)
+        pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        with self.assertRaisesRegex(ValueError, "CLOUD_PLAN_LOOKUP_LIMIT"):
+            prepare_plan(plan, [pin], {"chatgpt-0001": bundle})

@@ -13,6 +13,8 @@ from .local_semantic import require
 from .maxsim_index import MaxSimIndex
 from .maxsim_cloud_refresh import stage_from_neon, validate_plan
 from .maxsim_manifest import _read
+from .maxsim_neon_job import run_job
+from .maxsim_neon_metadata import NeonMetadata
 from .neon_text_source import NeonTextSource
 from .maxsim_operator import refresh, search, _ready_expected
 from .semantic_generation import capture_bound_generation, locked_recheck_generation
@@ -74,23 +76,44 @@ def status(corpus, receipt_dir, index, *, provider=None):
             }
 
 
-def _cloud_stage(args, receipt_dir):
-    require(args.corpus is None, "CLOUD_STAGE_NO_CORPUS")
-    require(os.environ.get("SESSION_SEARCH_EMBEDDING_MODE", "local") == "local",
-            "CLOUD_STAGE_LOCAL_ENCODER_REQUIRED")
-    path = Path(args.source_plan).expanduser().absolute()
-    doc = _read(path)
-    _, pins, _ = validate_plan(doc, args.plan_sha256)
-    readers = {
+def _cloud_readers(pins):
+    return {
         name: NeonTextSource(
             _env("SESSION_SEARCH_NEON_SOURCE_" + name.upper().replace("-", "_")),
             shard_id=name, generation=pin["generation_id"], provider=pin["provider"],
         )
         for name, pin in pins.items()
     }
+
+
+def _require_cloud_encoder(args):
+    require(args.corpus is None, "CLOUD_STAGE_NO_CORPUS")
+    require(os.environ.get("SESSION_SEARCH_EMBEDDING_MODE", "local") == "local",
+            "CLOUD_STAGE_LOCAL_ENCODER_REQUIRED")
+
+
+def _cloud_stage(args, receipt_dir):
+    _require_cloud_encoder(args)
+    path = Path(args.source_plan).expanduser().absolute()
+    doc = _read(path)
+    _, pins, _ = validate_plan(doc, args.plan_sha256)
     return stage_from_neon(
-        doc, args.plan_sha256, readers, path.parent, receipt_dir,
+        doc, args.plan_sha256, _cloud_readers(pins), path.parent, receipt_dir,
         _index_from_env(), _encoder_from_env(),
+        previous_generation=os.environ.get("SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION") or None,
+        max_batches=args.max_batches,
+    )
+
+
+def _neon_job(args):
+    _require_cloud_encoder(args)
+    store = NeonMetadata(
+        _env("SESSION_SEARCH_MAXSIM_METADATA_URI"),
+        _env("SESSION_SEARCH_MAXSIM_METADATA_DATABASE"),
+    )
+    return run_job(
+        store, args.generation, args.plan_sha256, _cloud_readers,
+        _index_from_env, _encoder_from_env,
         previous_generation=os.environ.get("SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION") or None,
         max_batches=args.max_batches,
     )
@@ -113,12 +136,19 @@ def main(argv=None):
     cloud_parser.add_argument("--source-plan", required=True)
     cloud_parser.add_argument("--plan-sha256", required=True)
     cloud_parser.add_argument("--max-batches", type=int)
+    job_parser = sub.add_parser("cloud-stage-neon")
+    job_parser.add_argument("--generation", required=True)
+    job_parser.add_argument("--plan-sha256", required=True)
+    job_parser.add_argument("--max-batches", required=True, type=int)
     args = parser.parse_args(argv)
     try:
-        receipt_dir = _env("SESSION_SEARCH_MAXSIM_RECEIPT_DIR")
-        if args.command == "cloud-stage":
+        if args.command == "cloud-stage-neon":
+            result = _neon_job(args)
+        elif args.command == "cloud-stage":
+            receipt_dir = _env("SESSION_SEARCH_MAXSIM_RECEIPT_DIR")
             result = _cloud_stage(args, receipt_dir)
         else:
+            receipt_dir = _env("SESSION_SEARCH_MAXSIM_RECEIPT_DIR")
             corpus = resolve_corpus_root(args.corpus)
             if args.command == "search":
                 query = sys.stdin.read(8193)
