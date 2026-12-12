@@ -1,0 +1,82 @@
+{
+  "POINT_DIAGNOSIS": {
+    "component_count": 384,
+    "cosine": 0.9999999999998884,
+    "different_components": 358,
+    "identity_equal": false,
+    "l2_delta": 4.7642113335933526e-07,
+    "max_abs_delta": 6.705522537231445e-08,
+    "member_count": 1,
+    "memberships": [
+      "previous_partial"
+    ],
+    "old_self_verified": true,
+    "position_zero_based": 23929,
+    "status": "POINT_DIAGNOSIS"
+  },
+  "READ_ONLY_DIAGNOSIS": {
+    "anomalies": [
+      {
+        "category": "uncheckpointed_existing_conflict",
+        "position_zero_based": 23929,
+        "windows": 1
+      }
+    ],
+    "counts": {
+      "new_absent_expected": 41,
+      "prior_present_exact": 22,
+      "uncheckpointed_existing_conflict": 1
+    },
+    "positions": 64,
+    "start": 23872,
+    "status": "READ_ONLY_DIAGNOSIS"
+  },
+  "TAIL_DIAGNOSIS": {
+    "counts": {
+      "absent": 3,
+      "known_exact": 56,
+      "old_uncommitted_conflict": 5
+    },
+    "in_target": 64,
+    "old_tail_positions": 64,
+    "status": "TAIL_DIAGNOSIS",
+    "uncommitted_positions": [
+      {
+        "exact_new_identity": false,
+        "old_position_zero_based": 11076,
+        "target_position_zero_based": 23929
+      },
+      {
+        "exact_new_identity": false,
+        "old_position_zero_based": 11086,
+        "target_position_zero_based": 23958
+      },
+      {
+        "exact_new_identity": false,
+        "old_position_zero_based": 11100,
+        "target_position_zero_based": 23987
+      },
+      {
+        "exact_new_identity": false,
+        "old_position_zero_based": 11107,
+        "target_position_zero_based": 24002
+      },
+      {
+        "exact_new_identity": false,
+        "old_position_zero_based": 11111,
+        "target_position_zero_based": 24008
+      }
+    ]
+  },
+  "independent_neon": {
+    "current_checkpoints": 373,
+    "current_positions": 23872,
+    "five_keys_have_committed_identity": false,
+    "prior_partial_checkpoints": 173,
+    "prior_partial_exact_live_match": true,
+    "prior_partial_positions": 11072,
+    "prior_ready_exact_live_match": true,
+    "writer_acquired_at": "2026-12-12T16:09:19.843Z",
+    "writer_count": 1
+  }
+}

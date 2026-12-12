@@ -230,3 +230,35 @@ and a six-hour termination ceiling (not a duration prediction).
 Run-specific status remains separate from this code; no completion or READY
 claim follows from launching it. Four focused offline guard/observer tests
 were red before implementation and green afterward.
+
+## Interrupted previous-generation tail, not a corrupted committed matrix
+
+Actual first failed current checkpoint at zero-based start 23872: 22 exact
+historical matrices, 41 absent new points, one conflicting existing
+uncheckpointed point at 23929. Its stored vector and payload digest verify;
+only member is previous_partial, old plan position 11076 beyond immutable
+prefix 11072. Fresh canonical two-thread encoder gives 358/384 different
+float32 components, max abs delta 6.7055e-8, L2 delta 4.7642e-7, cosine
+0.9999999999998884. This is numerical non-reproducibility, not evidence of
+storage corruption. Previous partial tail [11072,11136): 56 known exact,
+3 absent, 5 conflicting old-only uncommitted points. All five are absent
+from all durable checkpoint/encoded identity records in independent Neon
+SQL. Exact aggregate of canonical SHA256 bodies of the local historical
+READY and previous plan/checkpoint records matches live Neon (2 and 174
+records respectively). Current writer retained from the terminated run;
+no running local container/session or Azure Job execution observed.
+
+orphan_recovery.py is deliberately separate from canonical staging. It
+requires independent owner proof of the committed set and exclusive
+custody, verifies exact abandoned-only membership and original matrix
+self-integrity, validates newly computed complete matrix identities,
+durably archives the old rows before any replacement, rereads to reject
+change, writes only the selected proven uncommitted points, and verifies
+complete readback. Never use to recover a missing/conflicting committed
+matrix or to weaken exact verification. Five isolated tests cover valid
+replacement, committed identity, other membership, corrupt old bytes and
+archive failure. No production code change; no READY/serving promotion.
+The probes were actual read-only runs; first diagnostic attempt failed
+because the container user cache environment was incomplete, corrected
+with existing USER/TORCHINDUCTOR_CACHE_DIR settings. No private hashes,
+texts, vectors or credentials are included in Git.
