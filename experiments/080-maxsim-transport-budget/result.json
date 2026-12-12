@@ -1,0 +1,69 @@
+{
+  "comparison": {
+    "docs": 1024,
+    "parity": "exact ledger records, matrices, membership, encoded text order",
+    "partial_new": 64,
+    "partial_staged": 256,
+    "prior_ready": 384,
+    "stats": {
+      "ephemeral_4_batches": {
+        "append_calls": 17,
+        "body_rx": 1521396,
+        "body_tx": 365113,
+        "checkpoint_lists": 8,
+        "encoded": 576,
+        "invocations": 4,
+        "qdrant": {
+          "calls": 4112,
+          "rx": 5254507,
+          "tx": 1464854,
+          "vector_reads": 2240,
+          "vector_writes": 576
+        },
+        "read_calls": 41,
+        "status": "STAGED_VERIFIED"
+      },
+      "mirror_4_batches": {
+        "append_calls": 17,
+        "body_rx": 585234,
+        "body_tx": 365113,
+        "descriptor_calls": 49,
+        "descriptor_rx": 13101,
+        "encoded": 576,
+        "invocations": 4,
+        "qdrant": {
+          "calls": 4112,
+          "rx": 5254507,
+          "tx": 1464854,
+          "vector_reads": 2240,
+          "vector_writes": 576
+        },
+        "read_calls": 25,
+        "status": "STAGED_VERIFIED"
+      },
+      "single_invocation": {
+        "append_calls": 17,
+        "body_rx": 585234,
+        "body_tx": 365113,
+        "checkpoint_lists": 2,
+        "encoded": 576,
+        "invocations": 1,
+        "qdrant": {
+          "calls": 4105,
+          "rx": 3699066,
+          "tx": 1434614,
+          "vector_reads": 1472,
+          "vector_writes": 576
+        },
+        "read_calls": 23,
+        "status": "STAGED_VERIFIED"
+      }
+    }
+  },
+  "recovery": [
+    "tampered cached checkpoint: rejected, no index mutation",
+    "missing authoritative checkpoint: rejected, no index mutation",
+    "lost append response: no second writer; explicit test reconciliation resumes",
+    "missing matrix: canonical repair on final verification"
+  ]
+}

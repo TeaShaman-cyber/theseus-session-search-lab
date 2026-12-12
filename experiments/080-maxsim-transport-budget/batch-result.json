@@ -1,0 +1,22 @@
+{
+  "batch": {
+    "calls": 8,
+    "rx": 448824,
+    "tx": 151010,
+    "vector_reads": 96,
+    "vector_writes": 32
+  },
+  "corrupt_prior": "MATRIX_DIGEST",
+  "exact_points_equal": true,
+  "lost_write_reply": "SIMULATED_LOST_REPLY",
+  "missing_prior": "MISSING_MATRIX",
+  "missing_readback": "MISSING_MATRIX",
+  "scope": "64 synthetic documents, 1/2/5 windows; same matrix verification",
+  "single": {
+    "calls": 258,
+    "rx": 464058,
+    "tx": 159005,
+    "vector_reads": 96,
+    "vector_writes": 32
+  }
+}
