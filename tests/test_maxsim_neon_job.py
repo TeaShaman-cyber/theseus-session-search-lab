@@ -208,6 +208,24 @@ class NeonJobTest(unittest.TestCase):
         self.assertEqual(len(f.transport.calls), before)
         self.assertNotIn(f"maxsim-encoded-{self.gen}.json", self.ledger.records)
 
+    def test_local_source_duplicate_occurrence_rejected_with_unchanged_keys(self):
+        from session_search.semantic_generation import capture_generation
+
+        f = self.fixture
+        original = capture_generation(f.corpus)
+        f.ingest("duplicate-occurrence", ["100"])
+        changed = capture_generation(f.corpus)
+        self.assertEqual(changed.keys, original.keys)
+        self.assertNotEqual(changed.receipt(), original.receipt())
+        before = len(f.transport.calls)
+        with self.assertRaisesRegex(ValueError, "LOCAL_SOURCE_PLAN"):
+            run_job(self.ledger, self.gen, f.doc["plan_sha256"],
+                    lambda _: self.fail("unexpected remote reader"), lambda: f.index, Encoder,
+                    previous_generation=f.previous, max_batches=4, local_corpus=f.corpus)
+        self.assertIsNone(self.ledger.writer)
+        self.assertEqual(len(f.transport.calls), before)
+        self.assertNotIn(f"maxsim-encoded-{self.gen}.json", self.ledger.records)
+
     def test_explicit_local_source_keeps_remote_single_writer_contract(self):
         f = self.fixture
         self.ledger.writer = (self.gen, "synthetic-other-owner")
