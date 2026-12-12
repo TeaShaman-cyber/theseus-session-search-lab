@@ -1,0 +1,53 @@
+{
+  "comparison": {
+    "additional_neon_body_bytes_vs_first": 202148,
+    "documents_per_second_ratio": 5.1396,
+    "eight_batch_interface_bytes": 35543487,
+    "first_run_interface_bytes": 27206167,
+    "network_bytes_per_document_reduction_factor": 6.1235
+  },
+  "cpu_limit": 2,
+  "independent_metadata_readback": {
+    "active_writers": 0,
+    "checkpoints": 58,
+    "positions": 3712,
+    "roster": 113708
+  },
+  "max_batches": 8,
+  "memory_limit_mib": 2560,
+  "meter": {
+    "elapsed_s": 115.692,
+    "exit": 0,
+    "http": {
+      "CLOUD_METADATA_HTTP": {
+        "elapsed_seconds": 50.80983090400696,
+        "request_body_bytes": 125286,
+        "requests": 76,
+        "response_body_bytes": 24624226
+      },
+      "QDRANT_HTTP": {
+        "elapsed_seconds": 1.7160666587296873,
+        "request_body_bytes": 3170785,
+        "requests": 48,
+        "response_body_bytes": 5858371
+      }
+    },
+    "meter": "SS540_PILOT",
+    "network": {
+      "rx_bytes": 31733227,
+      "tx_bytes": 3810260
+    },
+    "peak_rss_kib": 1049052
+  },
+  "runtime_image": "sha256:9540fb3627bb8a763479eea9c6c1da9fe753260d0896f0c5ad1abe8558faffa4",
+  "runtime_source_main": "1dd5f923c825ceadb36a4c1ef02d11134f4697b9",
+  "scope": "existing authorized staging generation and collection only; local accepted corpus; no READY or serving promotion",
+  "stage": {
+    "distinct": 113708,
+    "encoded": 267,
+    "occurrences": 216819,
+    "reused": 245,
+    "staged": 3712,
+    "status": "BUILDING"
+  }
+}

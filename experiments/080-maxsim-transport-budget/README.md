@@ -188,3 +188,25 @@ matrix is absent or conflicting; this selected batch passed exact reuse
 verification. One live batch does not establish a guaranteed full ETA,
 all-matrix availability, storage amplification or billed headroom.
 No unattended restart or serving activation.
+
+## Eight-checkpoint live comparison
+
+Same accepted main, image, two-thread encoder, scoped metadata worker and
+collection binding, local accepted snapshot, 2 CPU /2560 MiB. The existing
+live_pilot_meter.py was copied to scratch with only the fixed max-batches
+literal changed from 1 to 8. No other instrumentation or production
+code change. Before run: 3200 staged, 50 checkpoints, no writer.
+Result: 3712 staged, 58 checkpoints, 267 new/245 reused, exit 0 BUILDING,
+independent Neon readback zero writers. Total 115.692 s, peak 1049052 KiB.
+Neon 76 requests, 125286 TX +24624226 RX body bytes, 50.8098 s.
+Qdrant 48 requests, 3170785 TX +5858371 RX body bytes, 1.7161 s.
+Interface RX 31733227 + TX 3810260 B. Compared to the prior one-checkpoint
+run: 8x positions, 5.14x observed throughput, 6.12x less interface bytes
+per position, only 202148 extra Neon HTTP body bytes. Not a controlled
+identical-text speed benchmark; workloads differ. Do not extrapolate
+repeated hydration to all remaining batches. No source-text network
+retrieval. Measured provider counters may lag (Neon 379636897 B before
+and immediately after; Qdrant disk 193343488 B before/after). These are
+not proof of zero billed use. Existing compute and storage budgets and
+fail-closed historical-identity verification remain applicable; 109996
+positions remain. No serving promotion or unattended full run.
