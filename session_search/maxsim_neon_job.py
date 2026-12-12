@@ -5,7 +5,7 @@ import tempfile
 import uuid
 
 from .local_semantic import require
-from .maxsim_cloud_refresh import stage_from_neon, validate_plan
+from .maxsim_cloud_refresh import local_plan_readers, stage_from_neon, validate_plan
 from .maxsim_manifest import MAX_BYTES, _read
 from . import maxsim_operator
 from .maxsim_operator import _previous_expected
@@ -48,7 +48,7 @@ def _partial_expected(store, directory, selector, target_plan):
 
 
 def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder_factory,
-            *, previous_generation=None, max_batches, reuse_checkpoint=None):
+            *, previous_generation=None, max_batches, reuse_checkpoint=None, local_corpus=None):
     """The store is the durable metadata boundary, not the source authority.
 
     Successful bounded invocations release their claim. An exception after
@@ -58,7 +58,7 @@ def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder
     checked_key(generation)
     require(type(max_batches) is int and max_batches > 0, "STAGE_BATCH_LIMIT")
     doc = store.read(f"maxsim-plan-{generation}.json")
-    plan, pins, _ = validate_plan(doc, plan_sha)
+    plan, pins, assigned = validate_plan(doc, plan_sha)
     require(doc["generation"] == generation, "CLOUD_PLAN_GENERATION")
     with tempfile.TemporaryDirectory(prefix="maxsim-job-") as tmp:
         root = Path(tmp)
@@ -78,7 +78,8 @@ def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder
             if previous_generation is not None:
                 _, previous = _previous_expected(receipts, previous_generation)
                 maxsim_operator._merge_known(previous, reuse)
-        readers = readers_factory(pins)
+        readers = (readers_factory(pins) if local_corpus is None else
+                   local_plan_readers(plan, pins, assigned, local_corpus))
         token = uuid.uuid4().hex
         require(store.claim(generation, token) is True, "CLOUD_WRITER_BUSY")
         expected_names = {
