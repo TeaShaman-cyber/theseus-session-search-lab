@@ -125,3 +125,24 @@ counter 4.62 GB, not reconciled billing or storage/compute guarantee.
 Qdrant disk/RAM limits separate from network transfer
 (https://qdrant.tech/documentation/cloud/getting-started/).
 No changes to live stores or writer, no new paid resources.
+
+## Historical reconstruction counterexample
+
+reconstruct_probe.py runs in the same pinned offline USER2 container with
+the existing read-only corpus and target plan mounts, plus the previously
+accepted prior plan at /prior-plan.json and private historical receipt
+directory at /receipts (both read-only). It validates the saved READY and
+partial checkpoint records, checks the complete captured source receipt and
+roster, then selects 16 READY and 8 partial-only identities by deterministic
+midpoint token-count strata. Both 1.5 and 2 CPU with the original two-thread
+encoder reconstruct identically across these two containers (compared
+ordered digest aggregate locally), but all 24 matrix digests differ from
+historical receipts, despite exact matching DocumentSpec. The published
+JSON contains counts and parity only, not text, vector data or identity
+digests. 29 windows total. This is a counterexample to assuming historical
+reconstruction parity from model/recipe identity alone, not evidence that
+stored vectors are wrong. Cause (historical runtime, floating-point kernel
+or another numerical detail) is not established. Continue exact reuse of
+existing matrices; missing historical identities must fail closed rather
+than overwrite or weaken digest verification. No corpus-wide reconstruction
+or live vector read performed. No universal cross-hardware parity claim.

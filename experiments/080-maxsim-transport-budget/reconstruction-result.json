@@ -1,0 +1,45 @@
+{
+  "1.5cpu": {
+    "cohorts": {
+      "partial_only": {
+        "documents": 8,
+        "elapsed_s": 0.8515,
+        "mismatches": 8,
+        "windows": 9
+      },
+      "ready": {
+        "documents": 16,
+        "elapsed_s": 1.963,
+        "mismatches": 16,
+        "windows": 20
+      }
+    },
+    "model_load_s": 3.9373,
+    "peak_rss_kib": 726772,
+    "selection": "midpoint strata by token count; 16 READY and 8 partial-only",
+    "status": "HISTORICAL_MISMATCH",
+    "threads": 2
+  },
+  "2cpu": {
+    "cohorts": {
+      "partial_only": {
+        "documents": 8,
+        "elapsed_s": 0.5538,
+        "mismatches": 8,
+        "windows": 9
+      },
+      "ready": {
+        "documents": 16,
+        "elapsed_s": 1.4074,
+        "mismatches": 16,
+        "windows": 20
+      }
+    },
+    "model_load_s": 5.4321,
+    "peak_rss_kib": 725980,
+    "selection": "midpoint strata by token count; 16 READY and 8 partial-only",
+    "status": "HISTORICAL_MISMATCH",
+    "threads": 2
+  },
+  "cpu_cap_exact_aggregate_parity": true
+}
