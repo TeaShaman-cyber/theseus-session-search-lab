@@ -82,7 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("paths", nargs="*", type=pathlib.Path)
     args = parser.parse_args(argv)
 
-    paths = args.paths or sorted(DEFAULT_SQL_DIR.glob("*.sql"))
+    paths = args.paths or sorted((*DEFAULT_SQL_DIR.glob("*.sql"),
+                                  *(ROOT / "sql" / "semantic_refresh").glob("*.sql")))
     if not paths:
         raise SystemExit("SQL syntax gate: no SQL files found")
     files_checked, functions_checked = check_paths(paths)

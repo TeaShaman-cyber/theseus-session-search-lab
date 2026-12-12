@@ -90,6 +90,68 @@ class CLITest(unittest.TestCase):
         self.assertEqual(json.loads(out)["provider"], "chatgpt")
         self.model.assert_not_called()
 
+    def test_cloud_stage_uses_pinned_neon_without_corpus(self):
+        from session_search.maxsim_cloud_refresh import prepare_plan
+        from session_search.semantic_generation import capture_bound_generation
+        from session_search.shard_bundle import build_bundle
+        from test_maxsim_cloud_refresh import Reader
+        import hashlib
+
+        root = self.fixture.root
+        inputs = root / "cloud-inputs"
+        inputs.mkdir(mode=0o700)
+        bundle = inputs / "source.zip"
+        manifest = build_bundle(self.fixture.corpus, provider="chatgpt",
+                                shard_id="chatgpt-0001", output_path=bundle)
+        pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        plan, _ = capture_bound_generation(self.fixture.corpus, provider="chatgpt")
+        doc = prepare_plan(plan, [pin], {"chatgpt-0001": bundle})
+        path = inputs / "plan.json"
+        path.write_text(json.dumps(doc))
+        path.chmod(0o600)
+        os.environ.pop("SESSION_SEARCH_CORPUS")
+        os.environ["SESSION_SEARCH_NEON_SOURCE_CHATGPT_0001"] = "synthetic-connection"
+        reader = Reader(pin, ["100", "200"])
+        with patch("session_search.maxsim_cli.NeonTextSource", return_value=reader) as build_reader:
+            code, out, err = self.invoke(["cloud-stage", "--source-plan", str(path),
+                                          "--plan-sha256", doc["plan_sha256"]])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["status"], "STAGED_VERIFIED")
+        self.assertEqual(set(reader.read_keys), {hashlib.sha256(t.encode()).hexdigest() for t in ("100", "200")})
+        self.assertNotIn("synthetic-connection", out)
+        build_reader.assert_called_once_with("synthetic-connection", shard_id=pin["shard_id"],
+                                            generation=pin["generation_id"], provider=pin["provider"])
+        self.assertFalse(list(self.fixture.receipts.glob("maxsim-ready-*.json")))
+
+    def test_neon_job_cli_needs_no_local_receipt_directory(self):
+        from unittest.mock import Mock
+        os.environ.pop("SESSION_SEARCH_CORPUS")
+        os.environ.pop("SESSION_SEARCH_MAXSIM_RECEIPT_DIR")
+        os.environ["SESSION_SEARCH_MAXSIM_METADATA_URI"] = "synthetic-uri"
+        os.environ["SESSION_SEARCH_MAXSIM_METADATA_DATABASE"] = "synthetic_db"
+        os.environ["SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION"] = "c" * 64
+        store = Mock()
+        with (
+            patch("session_search.maxsim_cli.NeonMetadata", return_value=store),
+            patch("session_search.maxsim_cli.run_job", return_value={"status": "BUILDING"}) as job,
+        ):
+            code, out, err = self.invoke(["cloud-stage-neon", "--generation", "a" * 64,
+                                          "--plan-sha256", "b" * 64, "--max-batches", "2"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out), {"status": "BUILDING"})
+        self.assertEqual(job.call_args.args[:3], (store, "a" * 64, "b" * 64))
+        self.assertEqual(job.call_args.kwargs, {"previous_generation": "c" * 64, "max_batches": 2})
+        os.environ["SESSION_SEARCH_INDEX_SOURCE_URL"] = "https://router.example/index-source"
+        os.environ["SESSION_SEARCH_INDEX_SOURCE_TOKEN"] = "synthetic-token"
+        pins = {name: {"generation_id": "d" * 64, "provider": name.split("-")[0]}
+                for name in ("future-0001", "gemini-0001")}
+        readers = job.call_args.args[3](pins)
+        self.assertEqual(set(readers), set(pins))
+        self.assertTrue(all(reader.url == "https://router.example/index-source" for reader in readers.values()))
+        self.assertTrue(all(reader.pin["generation_id"] == "d" * 64 for reader in readers.values()))
+
+
     def test_bad_query_not_encoded(self):
         for query in ("", " " * 3, "x" * 8193):
             code, out, err = self.invoke(["search"], query)

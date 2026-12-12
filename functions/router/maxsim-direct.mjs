@@ -75,10 +75,10 @@ const OCCURRENCE_KEYS = ['shard_id', 'generation_id', 'session_id', 'message_id'
   'provider', 'session_title', 'session_coverage', 'role', 'search_class', 'create_time'];
 const boundedString = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
 
-function verifyOccurrence(value, shard, seen) {
+function verifyOccurrence(value, shard, seen, maxIdLength) {
   check(keysAre(value, OCCURRENCE_KEYS) && value.shard_id === shard.shard_id
     && value.generation_id === shard.generation_id && value.provider === shard.provider
-    && boundedString(value.session_id, 512) && boundedString(value.message_id, 512)
+    && boundedString(value.session_id, maxIdLength) && boundedString(value.message_id, maxIdLength)
     && Number.isInteger(value.ordinal) && value.ordinal >= 0 && value.ordinal <= 2147483647
     && boundedString(value.provider, 128) && boundedString(value.session_coverage, 128)
     && (value.session_title === null || typeof value.session_title === 'string')
@@ -89,7 +89,7 @@ function verifyOccurrence(value, shard, seen) {
   seen.add(identity);
 }
 
-function mergeSourceReply(results, hashes, shard, body, seen) {
+export function mergeSourceReply(results, hashes, shard, body, seen, {maxIdLength=512}={}) {
   check(body?.status === 'OK' && body.generation_binding === 'router_pinned_v1'
     && body.shard_id === shard.shard_id && body.provider === shard.provider
     && body.generation_id === shard.generation_id && keysAre(body.counts, hashes)
@@ -117,7 +117,7 @@ function mergeSourceReply(results, hashes, shard, body, seen) {
     check(result.text === null || result.text === group.text, 'SOURCE');
     result.text = group.text;
     for (const value of group.occurrences) {
-      verifyOccurrence(value, shard, seen);
+      verifyOccurrence(value, shard, seen, maxIdLength);
       result.occurrences.push(value);
     }
   }

@@ -52,6 +52,17 @@ python -m qa.crap.postgres_encoding_reference sql > "$socket_root/encoding.sql"
 docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres < "$socket_root/encoding.sql" > "$socket_root/encoding.jsonl"
 python -m qa.crap.postgres_encoding_reference verify < "$socket_root/encoding.jsonl" > "$OUT/postgres-encoding-reference.json"
 docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres < qa/crap/sealed_lifecycle_reference.sql > "$OUT/sealed-lifecycle-reference.json"
+# Test the opt-in metadata schema separately, only in this disposable database.
+{
+    printf '%s\n' 'CREATE ROLE session_search_semantic_worker NOLOGIN;'
+    cat sql/semantic_refresh/001_metadata_v1.sql sql/semantic_refresh/002_worker_grants.sql
+    printf '%s\n' 'CREATE ROLE session_search_index_source_reader NOLOGIN;'
+    cat sql/semantic_refresh/003_index_source_v1.sql sql/semantic_refresh/004_index_source_reader_grants.sql
+    cat sql/semantic_refresh/005_metadata_hardening.sql
+    cat qa/crap/semantic-refresh-smoke.sql qa/crap/index-source-smoke.sql
+} | docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres > "$OUT/semantic-refresh-smoke.log"
+grep -Fx SEMANTIC_REFRESH_SQL_PASS "$OUT/semantic-refresh-smoke.log"
+grep -Fx INDEX_SOURCE_SQL_PASS "$OUT/semantic-refresh-smoke.log"
 docker rm -fv "$name" >/dev/null
 remaining_volumes=$(docker volume ls -q)
 if printf '%s\n' "$remaining_volumes" | grep -Fxq "$data_volume"; then

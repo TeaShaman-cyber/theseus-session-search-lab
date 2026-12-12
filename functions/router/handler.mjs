@@ -25,6 +25,7 @@ function json(value, status = 200) {
 function routeFor(request, url) {
   if (request.method === 'GET' && url.pathname === '/health') return 'health';
   if (request.method === 'POST' && url.pathname === '/search') return 'search';
+  if (request.method === 'POST' && url.pathname === '/index-source') return 'index_source';
   if (request.method === 'POST' && url.pathname === '/coverage') return 'coverage';
   if (request.method === 'POST' && url.pathname === '/mcp') return 'mcp';
   if (request.method === 'POST' && url.pathname === '/internal/grouped-search') return 'grouped_search_canary';
@@ -49,12 +50,20 @@ export function makeRouterHandler({
   semanticJournal = null,
   semanticJournalTimeoutMs = 5000,
   semanticEvidenceLimits,
+  indexSource = null,
+  indexSourceToken = null,
 }) {
   if (typeof authToken !== 'string' || authToken.length === 0) {
     throw new Error('HTTP_AUTH_TOKEN_MISSING');
   }
   if (typeof shardAuthToken !== 'string' || shardAuthToken.length === 0) {
     throw new Error('SHARD_AUTH_TOKEN_MISSING');
+  }
+  if ((indexSource === null) !== (indexSourceToken === null)
+    || (indexSource !== null && (typeof indexSource !== 'function'
+      || typeof indexSourceToken !== 'string' || !/^[!-~]{32,512}$/.test(indexSourceToken)
+      || [authToken, shardAuthToken].includes(indexSourceToken)))) {
+    throw new Error('INDEX_SOURCE_CONFIG');
   }
   if (!Number.isFinite(shardTimeoutMs) || shardTimeoutMs <= 0) {
     throw new Error('SHARD_TIMEOUT_OUT_OF_BOUNDS');
@@ -345,6 +354,16 @@ export function makeRouterHandler({
   return {
     async fetch(request) {
       const url = new URL(request.url);
+      if (request.method === 'POST' && url.pathname === '/index-source') {
+        if (indexSource === null) return json({error: 'NOT_FOUND'},404);
+        if (!hasValidBearerToken(request,indexSourceToken)) return json({error: 'UNAUTHORIZED'},401);
+        return telemetry.withRequest(request, 'index_source', async observation => {
+          const result = await indexSource(request);
+          observation.setResult({resultStatus: result.ok ? 'OK' : 'ERROR'});
+          if (!result.ok) observation.setErrorClass(result.status >= 500 ? 'upstream' : 'validation');
+          return result;
+        });
+      }
       const groupedCanaryRoute = request.method === 'POST' && url.pathname === '/internal/grouped-search';
       const protectedRoute = request.method === 'POST'
         && (url.pathname === '/search' || url.pathname === '/mcp' || url.pathname === '/coverage'

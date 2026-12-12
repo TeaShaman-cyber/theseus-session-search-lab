@@ -98,6 +98,20 @@ def validate_saved_manifest(doc, generation):
         "MANIFEST_SCHEMA",
     )
     source = doc["source"]
+    rows = doc["rows"]
+    require(
+        len(rows) <= MAX_DOCUMENTS and all(isinstance(row, dict) for row in rows),
+        "MANIFEST_ROSTER",
+    )
+    keys = [checked_key(row.get("text_sha")) for row in rows]
+    validate_source_receipt(source, keys)
+    require(_generation_id(source) == generation, "MANIFEST_GENERATION")
+    return _validate_manifest(source, keys, doc)
+
+
+def validate_source_receipt(source, keys):
+    """Check a captured generation identity against its ordered content roster."""
+    require(isinstance(source, dict), "MANIFEST_SOURCE")
     fields = {
         "schema",
         "status",
@@ -127,16 +141,14 @@ def validate_saved_manifest(doc, generation):
         "content_sha256",
     ):
         checked_key(source[key])
-    rows = doc["rows"]
     require(
         type(source["distinct"]) is int
         and type(source["occurrences"]) is int
-        and 0 <= source["distinct"] == len(rows) <= MAX_DOCUMENTS
-        and source["occurrences"] >= len(rows),
+        and 0 <= source["distinct"] == len(keys) <= MAX_DOCUMENTS
+        and source["occurrences"] >= len(keys),
         "MANIFEST_ROSTER",
     )
-    require(all(isinstance(row, dict) for row in rows), "MANIFEST_ROSTER")
-    keys = [checked_key(row.get("text_sha")) for row in rows]
+    keys = [checked_key(key) for key in keys]
     require(
         keys == sorted(set(keys)) and _digest(keys) == source["content_sha256"],
         "MANIFEST_ROSTER",
@@ -154,11 +166,9 @@ def validate_saved_manifest(doc, generation):
         )
     }
     require(
-        _digest(source_identity) == source["generation"]
-        and _generation_id(source) == generation,
+        _digest(source_identity) == source["generation"],
         "MANIFEST_GENERATION",
     )
-    return _validate_manifest(source, keys, doc)
 
 
 def _path(directory, plan):

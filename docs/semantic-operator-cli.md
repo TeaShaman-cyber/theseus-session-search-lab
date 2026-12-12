@@ -765,3 +765,202 @@ promotion or proof of coverage/currentness. A new accepted source generation
 may reuse the explicitly selected previous READY manifest. Do not publish a
 router descriptor for BUILDING or for source generations not matched to the
 actual serving catalog.
+
+### Direct worker source reader
+
+Use the existing restricted Neon `session_search_serving` database role
+and its existing `lookup_generation_texts_v1` SQL function. The native
+connection URI is obtained through the authorized Neon connection API.
+`NeonTextSource` reads the explicitly assigned 1–50 hashes from one pinned
+READY shard via the Neon SQL/HTTPS protocol. It uses a parameterized,
+read-only transaction, verifies generation/provider/shard identity, counts
+and original SHA-256, and continues a truncated suffix. It refuses missing
+or unfit groups and malformed responses. No new SQL function, role, bearer,
+shard handler or source store is needed.
+
+The controller owns source assignment and final READY publication. Enroll
+existing serving-role connection strings in the intended private worker
+using the provider's supported secret management; never put the strings
+in command arguments, logs, source control or model-visible output. The
+Qdrant writer is separate. This adapter does not grant authorization or
+publish READY. Keep one writer for the same generation. Authenticated
+Azure source access and full worker integration require separate runtime
+acceptance before moving an active writer.
+
+## Cloud staging from pinned Neon source (#527, #540)
+
+The existing local refresh and cloud staging use the same content-addressed
+matrix identities, generation ID, checkpoint format, membership verification
+and prior READY manifest. Cloud staging does not require the SQLite corpus or
+call the remote HTTP encoder.
+
+At the existing accepted-source/verified-bundle boundary, call
+`maxsim_cloud_refresh.prepare_plan(plan, ready_shards, bundles)` with the
+canonical captured provider plan, exact independently observed READY pins
+and verified bundle paths. It derives a private, metadata-only plan mapping
+each distinct text hash to one exact source shard; it checks accepted-set,
+generation, source-manifest, occurrence count and complete content roster.
+The producer must already have independently verified the source bundles
+against the accepted corpus.
+For a full mixed-provider refresh, use
+`maxsim_cloud_refresh.prepare_plan_from_corpus(corpus_root, ready_shards, bundles)`.
+It captures the full accepted projection, checks that the supplied shard roster
+equals the canonical allocation, and independently compares each verified
+bundle with the current materialized projection under the same cooperative
+source lock. Unchanged historical READY generations remain admissible when
+only global accepted-set binding changed; the entire projection identity
+(including exact session/message content digest and materializer contract)
+must match. Matching counts or distinct text sets alone are insufficient.
+The historical source generation pins are retained, not rewritten. The plan
+remains private and metadata-only; it does not certify fresh live READY,
+authorize a new reader, or activate serving. The digest is an integrity pin, not
+authorization. Neither the plan nor checkpoints belong in public Git/logs.
+
+In the existing USER2 Job image (after source acceptance and image rebuild),
+with an independently authorized, private durable receipt directory:
+
+    python -m session_search.maxsim_cli cloud-stage \
+      --source-plan /private-input/plan.json \
+      --plan-sha256 "$EXPECTED_PRIVATE_PLAN_SHA" \
+      --max-batches 4
+
+The input directory is separate from the receipt directory. Reuse
+`SESSION_SEARCH_MAXSIM_RECEIPT_DIR`, `SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION`,
+`SESSION_SEARCH_MAXSIM_COLLECTION_URL`, `SESSION_SEARCH_MAXSIM_API_KEY` and
+the local model path. The legacy file-based diagnostic command binds the restricted Neon reader
+for each exact shard via `SESSION_SEARCH_NEON_SOURCE_CHATGPT_0001` (and the
+corresponding 0002/0003 names). Keep real credentials in existing authorized
+runtime secret references. No new reader permissions are implied.
+
+Cloud staging reads an original only when an independently expected matrix
+cannot be reused. It uses the existing checkpoint replay and checks the
+complete exact membership before persisting the encoded roster.
+`STAGED_VERIFIED` is deliberately not READY: the existing promotion authority
+must independently recheck the accepted source and current catalog before
+publishing READY/serving binding. `BUILDING` can be resumed on the same
+receipt directory. The private filesystem must actually support the existing
+POSIX lock and atomic no-overwrite publication; an ephemeral container
+filesystem alone is insufficient. Cross-runtime single-writer handover,
+durable metadata transport and live Azure Job acceptance remain explicit
+deployment requirements, not properties of this code-only change.
+
+### Existing Neon as the durable metadata boundary
+
+For an ephemeral Azure Job, the optional separate
+`sql/semantic_refresh/001_metadata_v1.sql` schema stores canonical private
+metadata records only. Do not apply it to corpus shards. Select an existing
+private database with adequate quota, then separately approve and enroll the
+dedicated login and `002_worker_grants.sql`. The latter grants only metadata
+SELECT and claim/append/release functions, not feedback, corpus writes, owner
+membership or activation. Do not reuse the feedback writer or broaden source
+permissions. The logical source route described below replaces the per-shard credential
+binding for recurring Azure Job execution.
+
+The accepted-source operator seeds the validated plan
+`maxsim-plan-<generation>.json`, prior encoded/READY pair, and any recovered
+checkpoint records, using canonical_body and SHA-256 of exact ASCII bytes.
+No private plan, checkpoint or locator is committed to public Git. Confirm
+independent readback before assigning writer ownership to Azure.
+The owner sets the single `semantic_refresh.target_v1` row to the approved
+generation and exact plan body digest only when no writer is active. The
+database rejects claims and appends outside that approved binding. Never
+change the binding while an execution is active. The worker has no rights on
+the target table; matrix and manifest identity checks still belong to the
+canonical operator and independent promotion authority.
+
+    python -m session_search.maxsim_cli cloud-stage-neon \
+      --generation "$TARGET_GENERATION" \
+      --plan-sha256 "$EXPECTED_PRIVATE_PLAN_SHA" \
+      --max-batches 4
+
+This command requires the explicitly selected metadata database name and
+connection via `SESSION_SEARCH_MAXSIM_METADATA_DATABASE` and
+`SESSION_SEARCH_MAXSIM_METADATA_URI`. The restricted source and index
+credentials remain runtime configuration. It restores only metadata into a
+private temporary directory; each newly completed checkpoint is durably
+appended and independently read back before another batch begins. No
+persistent mounted volume or copied SQLite corpus is needed. The existing
+SQL/HTTPS transport remains bounded: large records are read in 500,000 ASCII
+character chunks and checkpoint pages are limited. The 48 MiB request cap
+is below Neon's documented 64 MB HTTP request cap
+(https://neon.com/docs/serverless/serverless-driver). Actual runtime sizes
+and quota must still be qualified.
+
+The singleton writer claim is **per collection/database**, not per
+generation. A successful bounded execution releases it; any exception after
+acquisition retains it, including a lost response. No expiry or automatic
+takeover. Recovery requires independently proving the earlier execution has
+terminated, reconciling ambiguous remote operations, and explicitly clearing
+its exact claim as the owner. Never run the legacy file-lock-only operator
+concurrently with this Job. Neither a claim nor the encoded roster grants
+authority to activate a generation. Existing accepted-source READY and live
+serving promotion gates are unchanged. Bound execution duration including
+final matrix verification against the actual Job timeout before enabling a
+recurring trigger.
+
+Plan creation also rejects a text that cannot fit the existing complete-group
+Neon lookup in any selected shard (256 occurrences, conservative serialized
+group budget). This avoids discovering an unrepairable plan midway through
+staging. It uses no new shard function or wider privileges.
+
+### Provider-neutral source boundary (#540)
+
+The metadata plan can cover multiple providers. Its ordered distinct roster
+deduplicates across all selected shards; all pins and occurrence counts remain
+bound to the accepted source. A single-provider plan is not whole-corpus
+coverage. The existing per-shard bundle checks still require exact accepted
+set identity. Historical unchanged provider generations require independent
+projection equivalence evidence before inclusion in a new accepted plan.
+
+The logical router reader and server are implemented, tested candidate
+transports, not yet deployed. They reuse original text and occurrence
+validation; stale or mismatched bindings fail closed. Do not substitute
+existing App or shard authorization for this capability. The direct Neon
+file-based CLI remains a diagnostic route; no automatic fallback from a
+rejected logical-source request. No live authority changed.
+
+The recurring `cloud-stage-neon` path uses only
+`SESSION_SEARCH_INDEX_SOURCE_URL` (the trusted Router /index-source endpoint)
+and `SESSION_SEARCH_INDEX_SOURCE_TOKEN` for source transport. It does not
+read per-shard database credentials. The normal serving catalog resolves
+physical source endpoints and exact READY generation pins. The Router
+route is disabled by default; enabling it requires a distinct worker bearer,
+`SESSION_SEARCH_INDEX_SOURCE_ENABLED=true` and the explicitly enrolled
+`SESSION_SEARCH_INDEX_SOURCE_DATABASE_URL` for the dedicated
+session_search_index_source_reader login in the existing metadata DB.
+The Router and Job must agree on SESSION_SEARCH_MAXSIM_METADATA_DATABASE;
+the connection URI must name that exact database.
+No feedback role or App bearer is reused.
+
+Apply 003_index_source_v1.sql and the additive 005_metadata_hardening.sql
+as owner after independent review; enroll the
+reader separately using 004_index_source_reader_grants.sql and exact database
+CONNECT only. With no writer active, the owner invokes
+semantic_refresh.bind_index_source_v1() on the approved target to derive
+the indexed authorization roster from the immutable plan. Verify the count
+and exact plan binding. The reader can execute only a boolean authorization
+function, not select the roster, metadata, feedback, or change writer/target
+state. Requests require an active claim, current approved plan, exact READY
+catalog pin and a bounded subset of assigned hashes. No request chooses an
+upstream URL. Returned source bodies are verified by the shared semantic
+lookup validator; only the original text, hash, counts and minimal source
+pin per occurrence leave this internal route. A future shard or provider
+changes the catalog and approved plan, not the Job secret list.
+
+For explicitly selected, previously checkpointed (not READY) generation reuse,
+pass both --reuse-generation and --reuse-plan-sha256 to cloud-stage-neon.
+The prior immutable plan and contiguous checkpoint roster are checked before
+claiming the writer. Shared expected identities must agree with the prior
+READY manifest; only target keys are retained. The existing MaxSim index
+verifies the live matrix and target membership before reuse. These receipts
+do not promote either generation to READY.
+
+A missing or stale plan binding, failed authority check, wrong source reply,
+or ambiguous remote mutation fails closed. All changes to live authorization,
+target binding, runtime image and serving activation remain independently
+qualified deployment steps.
+
+Before recurring deployment, define bounded owner-only retirement of obsolete
+derived authorization rosters after rollback retention; do not delete the
+immutable source plans, receipts, or current/rollback bindings. Qualify actual
+cloud transport latency and Job duration independently of local SQL timing.
