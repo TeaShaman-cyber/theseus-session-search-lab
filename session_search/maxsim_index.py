@@ -75,48 +75,72 @@ class MaxSimIndex(QdrantClient):
 
     def stage(self, identity, generation, *, point=None, traceparent=None):
         """One matrix, no blind overwrite; no READY assertion."""
+        return self.stage_batch(
+            [(identity, point)], generation, traceparent=traceparent
+        )[identity.spec.text_sha]
+
+    def stage_batch(self, items, generation, *, repair=None, traceparent=None):
+        """Validate one bounded batch before mutation; verify every matrix after it.
+
+        Optional repair supplies a missing point for an independently trusted
+        identity. Never repair corrupt or conflicting existing bytes. Caller
+        retains the single-writer claim and must not checkpoint a failed batch.
+        """
         generation = checked_generation(generation)
-        key = identity.spec.text_sha
-        if point is not None:
-            verify_matrix(point, identity, generation)
-            require(
-                point["payload"]["generations"] == [generation], "GENERATION_ROSTER"
-            )
+        require(0 < len(items) <= MAX_BATCH, "KEY_BATCH")
+        expected = {identity.spec.text_sha: identity for identity, _ in items}
+        require(len(expected) == len(items), "KEY_DUPLICATE")
+        require(sum(len(i.spec.intervals) for i in expected.values())
+                <= MAX_STREAM_WINDOWS, "WINDOW_REQUEST_BUDGET")
+        for identity, point in items:
+            if point is not None:
+                self._validate_new(point, identity, generation)
         with self._observe("maxsim_stage", traceparent):
             self._check_collection()
-            old = self._read([key]).get(key)
-            if old is None:
-                require(point is not None, "MISSING_MATRIX")
-                self._completed(
-                    "PUT", "/points?wait=true&ordering=strong", {"points": [point]}
-                )
-                generations = [generation]
-                status = "INSERTED"
-            else:
-                payload = old.get("payload")
-                require(isinstance(payload, dict), "POINT_SCHEMA")
-                members = payload.get("generations")
-                require(isinstance(members, list) and members, "GENERATION_ROSTER")
-                verify_matrix(old, identity, members[0])
-                generations = sorted(set(members + [generation]))
-                require(len(generations) <= MAX_GENERATIONS, "GENERATION_ROSTER")
-                if generations != members:
-                    self._completed(
-                        "POST",
-                        "/points/payload?wait=true&ordering=strong",
-                        {
-                            "points": [matrix_point_id(key)],
-                            "payload": {"generations": generations},
-                        },
-                    )
-                status = "REUSED"
-            observed = self._read([key]).get(key)
-            require(observed is not None, "MISSING_MATRIX")
-            verify_matrix(observed, identity, generation)
-            require(
-                observed["payload"]["generations"] == generations, "MEMBERSHIP_READBACK"
-            )
+            old = self._read(list(expected))
+            inserted = []
+            groups: dict[tuple[str, ...], list[str]] = {}
+            membership = {}
+            status = {}
+            for identity, point in items:
+                key = identity.spec.text_sha
+                if key not in old:
+                    if point is None and repair is not None:
+                        point = repair(identity)
+                        self._validate_new(point, identity, generation)
+                    require(point is not None, "MISSING_MATRIX")
+                    inserted.append(point)
+                    membership[key] = [generation]
+                    status[key] = "INSERTED"
+                else:
+                    payload = old[key].get("payload")
+                    require(isinstance(payload, dict), "POINT_SCHEMA")
+                    members = payload.get("generations")
+                    require(isinstance(members, list) and members, "GENERATION_ROSTER")
+                    verify_matrix(old[key], identity, members[0])
+                    generations = sorted(set(members + [generation]))
+                    require(len(generations) <= MAX_GENERATIONS, "GENERATION_ROSTER")
+                    membership[key] = generations
+                    if generations != members:
+                        groups.setdefault(tuple(generations), []).append(matrix_point_id(key))
+                    status[key] = "REUSED"
+            if inserted:
+                self._completed("PUT", "/points?wait=true&ordering=strong", {"points": inserted})
+            for generations_tuple, ids in groups.items():
+                self._completed("POST", "/points/payload?wait=true&ordering=strong",
+                                {"points": ids, "payload": {"generations": list(generations_tuple)}})
+            observed = self._read(list(expected))
+            require(set(observed) == set(expected), "MISSING_MATRIX")
+            for key, identity in expected.items():
+                verify_matrix(observed[key], identity, generation)
+                require(observed[key]["payload"]["generations"] == membership[key],
+                        "MEMBERSHIP_READBACK")
             return status
+
+    @staticmethod
+    def _validate_new(point, identity, generation):
+        verify_matrix(point, identity, generation)
+        require(point["payload"]["generations"] == [generation], "GENERATION_ROSTER")
 
     def verify_staged(self, expected, generation):
         """Read completed checkpoint matrices in bounded batches; report absent keys."""

@@ -154,6 +154,36 @@ class OperatorTest(unittest.TestCase):
                 self.refresh()
         self.assertFalse(self.transport.points)
 
+    def test_batched_operator_splits_long_documents_and_preserves_canonical_identity(self):
+        import hashlib
+        from session_search.maxsim_operator import _stage, _stage_batched
+        from test_user2_windows import source
+
+        texts = [source(80500), source(81000), "300"]
+        pairs = [(hashlib.sha256(text.encode()).hexdigest(), text) for text in texts]
+        previous, _, _ = _stage("old", pairs[:1], self.index, Encoder(), {})
+        before = dict(self.transport.points)
+        self.transport.calls.clear()
+        encoded = Encoder()
+        expected, new, reused = _stage_batched("new", pairs, self.index, encoded, previous)
+        self.assertEqual((new, reused), (2, 1))
+        self.assertEqual(encoded.encoded, texts[1:])
+        self.assertEqual(list(expected), [key for key, _ in pairs])
+        counts = {p["id"]: len(p["vector"]) for p in self.transport.points.values()}
+        reads = [c[2]["ids"] for c in self.transport.calls
+                 if c[1] == "/points?consistency=all"]
+        self.assertEqual(len(reads), 4)
+        self.assertTrue(all(sum(counts[i] for i in ids) <= 256 for ids in reads))
+        for pid, row in before.items():
+            self.assertEqual(self.transport.points[pid]["vector"], row["vector"])
+        independent = FakeMaxSim()
+        index = MaxSimIndex(independent, NoOpTracerProvider().get_tracer("test"),
+                            NoOpMeterProvider().get_meter("test"))
+        reference, _, _ = _stage("new", pairs, index, Encoder(), {})
+        self.assertEqual(expected, reference)
+        self.assertEqual(index.members(reference, "new"), 3)
+        self.assertEqual(self.index.members(expected, "new"), 3)
+
     def test_operator_supports_index_candidate_ceiling(self):
         from session_search.qdrant_index import MAX_SEARCH_CANDIDATES
 

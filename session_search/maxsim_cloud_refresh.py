@@ -16,7 +16,7 @@ from .maxsim_manifest import (
 )
 from .maxsim_operator import (
     _exists, _load_expected, _merge_known, _pairs, _previous_expected,
-    _ready_path, _ready_record, _stage, _stage_resumable,
+    _ready_path, _ready_record, _stage_batched, _stage_resumable,
 )
 from .qdrant_index import checked_key
 from .neon_materializer import _capture_locked_snapshot, _source_connection
@@ -259,14 +259,14 @@ def stage_from_neon(doc, expected_sha, readers, input_dir, receipt_dir, index, e
         if reuse_expected is not None:
             _merge_known(known, reuse_expected)
         if _exists(_path(directory, plan)):
-            expected, encoded, reused = _stage(
+            expected, encoded, reused = _stage_batched(
                 generation_id(plan), _pairs(plan, read_text=read_text), index, encoder, known,
                 read_text=read_text,
             )
         else:
             expected, encoded, reused = _stage_resumable(
                 directory, plan, index, encoder, known, max_batches, read_text=read_text,
-                persist=persist, read_many=read_many,
+                persist=persist, read_many=read_many, stage=_stage_batched,
             )
         result = {"staged": len(expected), "distinct": len(plan.keys), "encoded": encoded,
                   "reused": reused, "occurrences": plan.source["occurrences"]}
