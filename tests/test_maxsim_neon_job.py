@@ -145,6 +145,54 @@ class NeonJobTest(unittest.TestCase):
             self.assertNotIn(f"maxsim-ready-{prior}.json", self.ledger.records)
             self.assertNotIn(f"maxsim-ready-{gen}.json", self.ledger.records)
 
+    def test_explicit_local_source_matches_canonical_stage_without_router(self):
+        f = self.fixture
+        encoder = Encoder()
+        def unexpected_router(_):
+            self.fail("remote reader used for explicit local source")
+        result = run_job(self.ledger, self.gen, f.doc["plan_sha256"],
+                         unexpected_router, lambda: f.index, lambda: encoder,
+                         previous_generation=f.previous, max_batches=4,
+                         local_corpus=f.corpus)
+        self.assertEqual(result["status"], "STAGED_VERIFIED")
+        self.assertEqual(result["distinct"], 3)
+        self.assertEqual(encoder.encoded, ["300"])
+        self.assertIsNone(self.ledger.writer)
+        self.assertNotIn(f"maxsim-ready-{self.gen}.json", self.ledger.records)
+        self.assertEqual(f.readers["chatgpt-0001"].read_keys, [])
+        # Independent parity with the canonical local refresh, including the
+        # exact encoded manifest, rather than only equal document counts.
+        from session_search.maxsim_operator import refresh
+        from session_search.maxsim_manifest import _read
+        local = refresh(f.corpus, f.receipts, f.index, Encoder(),
+                        previous_generation=f.previous)
+        self.assertEqual(local["status"], "READY")
+        name = f"maxsim-encoded-{self.gen}.json"
+        self.assertEqual(self.ledger.records[name], _read(f.receipts / name))
+
+    def test_local_source_changed_after_accepted_plan_rejected_before_claim(self):
+        f = self.fixture
+        f.ingest("changed", ["400"])
+        before = len(f.transport.calls)
+        with self.assertRaisesRegex(ValueError, "LOCAL_SOURCE_PLAN"):
+            run_job(self.ledger, self.gen, f.doc["plan_sha256"],
+                    lambda _: self.fail("unexpected remote reader"), lambda: f.index, Encoder,
+                    previous_generation=f.previous, max_batches=4, local_corpus=f.corpus)
+        self.assertIsNone(self.ledger.writer)
+        self.assertEqual(len(f.transport.calls), before)
+        self.assertNotIn(f"maxsim-encoded-{self.gen}.json", self.ledger.records)
+
+    def test_explicit_local_source_keeps_remote_single_writer_contract(self):
+        f = self.fixture
+        self.ledger.writer = (self.gen, "synthetic-other-owner")
+        before = len(f.transport.calls)
+        with self.assertRaisesRegex(ValueError, "CLOUD_WRITER_BUSY"):
+            run_job(self.ledger, self.gen, f.doc["plan_sha256"],
+                    lambda _: self.fail("unexpected remote reader"), lambda: f.index, Encoder,
+                    previous_generation=f.previous, max_batches=4, local_corpus=f.corpus)
+        self.assertEqual(self.ledger.writer, (self.gen, "synthetic-other-owner"))
+        self.assertEqual(len(f.transport.calls), before)
+
     def test_partial_prior_plan_digest_rejected_before_claim(self):
         f = self.fixture
         with self.assertRaisesRegex(ValueError, "CLOUD_PLAN"):

@@ -112,11 +112,14 @@ def _neon_job(args):
         _env("SESSION_SEARCH_MAXSIM_METADATA_URI"),
         _env("SESSION_SEARCH_MAXSIM_METADATA_DATABASE"),
     )
-    reuse = {}
+    reuse: dict = {}
     if args.reuse_generation is not None or args.reuse_plan_sha256 is not None:
         require(args.reuse_generation is not None and args.reuse_plan_sha256 is not None,
                 "CLOUD_REUSE_SELECTOR")
         reuse["reuse_checkpoint"] = (args.reuse_generation, args.reuse_plan_sha256)
+
+    if args.local_source_corpus is not None:
+        reuse["local_corpus"] = Path(args.local_source_corpus).expanduser().resolve(strict=True)
 
     def readers(pins):
         endpoint = _env("SESSION_SEARCH_INDEX_SOURCE_URL")
@@ -159,6 +162,7 @@ def main(argv=None):
     job_parser.add_argument("--max-batches", required=True, type=int)
     job_parser.add_argument("--reuse-generation")
     job_parser.add_argument("--reuse-plan-sha256")
+    job_parser.add_argument("--local-source-corpus", help="Explicit accepted local corpus matching the full bound plan")
     args = parser.parse_args(argv)
     try:
         if args.command == "cloud-stage-neon":

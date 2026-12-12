@@ -1,4 +1,4 @@
-"""Stage the same MaxSim generation from pinned Neon originals, without SQLite."""
+"""Stage a MaxSim generation from an explicitly bound source plan."""
 
 from contextlib import closing
 from dataclasses import dataclass
@@ -20,7 +20,7 @@ from .maxsim_operator import (
 )
 from .qdrant_index import checked_key
 from .neon_materializer import _capture_locked_snapshot, _source_connection
-from .semantic_generation import _capture_generation_locked, _digest, _initialized_paths
+from .semantic_generation import _capture_generation_locked, _digest, _initialized_paths, capture_generation
 from .semantic_operator import _private_dir, _publish_immutable_record, _refresh_lock
 from .shard_allocation import allocate_sessions, load_session_rows
 from .shard_bundle import _verified_bundle_rows
@@ -185,6 +185,36 @@ def validate_plan(doc, expected_sha):
     validate_source_receipt(plan.source, plan.keys)
     require(generation_id(plan) == doc["generation"], "CLOUD_PLAN_GENERATION")
     return plan, pins, assigned
+
+
+class _LocalPlanReader:
+    """Immutable original texts assigned to one exact approved shard."""
+
+    def __init__(self, pin, texts: dict[str, str]):
+        self.pin = {k: pin[k] for k in ("shard_id", "generation_id", "provider")}
+        self._texts = texts
+
+    def read(self, keys):
+        require(isinstance(keys, (list, tuple)) and 1 <= len(keys) <= 50
+                and all(isinstance(k, str) and k in self._texts for k in keys)
+                and len(set(keys)) == len(keys), "LOCAL_SOURCE_KEYS")
+        return {key: self._texts[key] for key in keys}
+
+
+def local_plan_readers(plan, pins, assigned, corpus):
+    """Capture a verified accepted local snapshot matching the trusted plan.
+
+    The canonical occurrence receipt and complete key roster must agree.
+    Each reader is limited to the approved plan's shard assignment. This
+    chooses a source transport only; it confers no writer or serving authority.
+    """
+    snapshot = capture_generation(Path(corpus))
+    require(snapshot.receipt() == plan.receipt()
+            and snapshot.keys == plan.keys, "LOCAL_SOURCE_PLAN")
+    grouped: dict[str, dict[str, str]] = {name: {} for name in pins}
+    for key, text in zip(snapshot.keys, snapshot.texts, strict=True):
+        grouped[assigned[key]][key] = text
+    return {name: _LocalPlanReader(pin, grouped[name]) for name, pin in pins.items()}
 
 
 def stage_from_neon(doc, expected_sha, readers, input_dir, receipt_dir, index, encoder,

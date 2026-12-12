@@ -964,3 +964,28 @@ Before recurring deployment, define bounded owner-only retirement of obsolete
 derived authorization rosters after rollback retention; do not delete the
 immutable source plans, receipts, or current/rollback bindings. Qualify actual
 cloud transport latency and Job duration independently of local SQL timing.
+
+### Explicit accepted local source for a persistent operator (#540)
+
+The existing bounded `cloud-stage-neon` command also accepts
+`--local-source-corpus /private/path/to/accepted-corpus`. This is explicit
+operator mode, never an automatic fallback after a rejected Router request.
+Use the exact already accepted local snapshot matching the complete
+Neon-bound source receipt, generation and key roster. The canonical capture
+takes the corpus mutation lock (the private directory must permit the lock)
+and validates the accepted ledger/projection. Immutable original text is
+captured once into memory; the readers serve only the approved plan's exact
+shard-assigned keys, in bounded batches. Mismatch fails before acquiring the
+remote writer claim. This path does not require the Router worker bearer
+or per-shard credentials. It does not change remote writer/append/readback,
+checkpoint/manifest, model/recipe or serving acceptance contracts.
+No automatic fallback to local or remote sources. Do not mount or disclose
+private corpus files outside their authorized runtime.
+
+For an accepted persistent runtime, select a bounded continuous invocation
+according to the measured compute, memory, disk and network budget; do not
+replay hundreds of small ephemeral jobs. Each durable checkpoint still
+uses the existing Neon append/readback, and ambiguous failures retain the
+claim for explicit reconciliation. Currentness against the live accepted
+catalog, READY and promotion remain separate checks. This source option is
+not itself a deployment, performance or quota acceptance.

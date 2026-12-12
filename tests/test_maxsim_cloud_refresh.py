@@ -219,6 +219,19 @@ class CloudRefreshTest(unittest.TestCase):
         self.assertEqual(set(observed), set(bundles))
         self.assertEqual(len(assigned), 4)
         self.assertEqual(doc, prepare_plan(plan, list(reversed(pins)), bundles))
+        from session_search.maxsim_cloud_refresh import local_plan_readers
+        local_readers = local_plan_readers(bound, observed, assigned, self.corpus)
+        self.assertEqual(set(local_readers), set(readers))
+        for name, local in local_readers.items():
+            keys = [k for k in bound.keys if assigned[k] == name]
+            self.assertEqual(local.pin, readers[name].pin)
+            self.assertEqual(local.read(keys), readers[name].read(keys))
+            foreign = next(k for k in bound.keys if assigned[k] != name)
+            with self.assertRaisesRegex(ValueError, "LOCAL_SOURCE_KEYS"):
+                local.read([foreign])
+            with self.assertRaisesRegex(ValueError, "LOCAL_SOURCE_KEYS"):
+                local.read([keys[0], keys[0]])
+
         encoder = Encoder()
         result = stage_from_neon(doc, doc["plan_sha256"], readers, self.inputs,
                                  self.receipts, self.index, encoder,

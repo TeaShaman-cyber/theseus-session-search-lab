@@ -152,6 +152,41 @@ class CLITest(unittest.TestCase):
         self.assertTrue(all(reader.pin["generation_id"] == "d" * 64 for reader in readers.values()))
 
 
+    def test_neon_job_local_source_uses_bound_corpus_without_router_config(self):
+        from session_search.maxsim_cloud_refresh import prepare_plan_from_corpus
+        from session_search.shard_bundle import build_bundle
+        from test_maxsim_neon_job import MemoryLedger
+
+        f = self.fixture
+        bundle = f.root / "source.zip"
+        manifest = build_bundle(f.corpus, provider="chatgpt",
+                                shard_id="chatgpt-0001", output_path=bundle)
+        pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        doc = prepare_plan_from_corpus(f.corpus, [pin], {"chatgpt-0001": bundle})
+        gen = doc["generation"]
+        store = MemoryLedger()
+        store.records[f"maxsim-plan-{gen}.json"] = doc
+        os.environ.pop("SESSION_SEARCH_CORPUS")
+        os.environ.pop("SESSION_SEARCH_MAXSIM_RECEIPT_DIR")
+        os.environ["SESSION_SEARCH_MAXSIM_METADATA_URI"] = "synthetic-uri"
+        os.environ["SESSION_SEARCH_MAXSIM_METADATA_DATABASE"] = "synthetic_db"
+        with (
+            patch("session_search.maxsim_cli.NeonMetadata", return_value=store),
+            patch("session_search.maxsim_cli.RouterTextSource") as router,
+        ):
+            code, out, err = self.invoke(["cloud-stage-neon", "--generation", gen,
+                                          "--plan-sha256", doc["plan_sha256"],
+                                          "--max-batches", "2",
+                                          "--local-source-corpus", str(f.corpus)])
+        self.assertEqual((code, err), (0, ""))
+        result = json.loads(out)
+        self.assertEqual((result["status"], result["encoded"]), ("STAGED_VERIFIED", 2))
+        self.assertIsNone(store.writer)
+        self.assertIn(f"maxsim-encoded-{gen}.json", store.records)
+        self.assertNotIn(f"maxsim-ready-{gen}.json", store.records)
+        router.assert_not_called()
+
     def test_bad_query_not_encoded(self):
         for query in ("", " " * 3, "x" * 8193):
             code, out, err = self.invoke(["search"], query)
