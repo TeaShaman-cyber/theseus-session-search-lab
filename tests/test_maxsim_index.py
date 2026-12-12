@@ -78,6 +78,57 @@ class IndexTest(unittest.TestCase):
             result["candidates"][0]["winning_window"], {"start": 473, "end": 978}
         )
 
+    def test_stage_batch_preserves_reuse_insert_and_memberships(self):
+        old, a = point("a", 2, "g1")
+        new, b = point("b", 1, "g2")
+        self.index.stage(a, "g1", point=old)
+        self.transport.calls.clear()
+        result = self.index.stage_batch([(a, None), (b, new)], "g2")
+        self.assertEqual(result, {a.spec.text_sha: "REUSED", b.spec.text_sha: "INSERTED"})
+        self.assertEqual(len([c for c in self.transport.calls if c[1] == "/points?consistency=all"]), 2)
+        self.assertEqual(self.transport.points[old["id"]]["payload"]["generations"], ["g1", "g2"])
+        self.assertEqual(self.transport.points[old["id"]]["vector"], old["vector"])
+        self.assertEqual(self.transport.points[new["id"]], new)
+        self.assertEqual(self.index.members({a.spec.text_sha: a, b.spec.text_sha: b}, "g2"), 2)
+
+    def test_stage_batch_rejects_over_budget_or_duplicate_before_transport(self):
+        a, ai = point("long-a", 170, "g2")
+        b, bi = point("long-b", 170, "g2")
+        for items in ([(ai, a), (bi, b)], [(ai, a), (ai, a)], []):
+            with self.assertRaises(ValueError):
+                self.index.stage_batch(items, "g2")
+        self.assertEqual(self.transport.calls, [])
+        self.assertEqual(self.transport.points, {})
+
+    def test_stage_batch_rejects_corrupt_prior_without_partial_new_write(self):
+        old, a = point("a", 2, "g1")
+        new, b = point("b", 1, "g2")
+        self.index.stage(a, "g1", point=old)
+        self.transport.points[old["id"]]["vector"][0] = basis(3)
+        before = copy.deepcopy(self.transport.points)
+        with self.assertRaisesRegex(ValueError, "MATRIX_DIGEST"):
+            self.index.stage_batch([(b, new), (a, None)], "g2")
+        self.assertEqual(self.transport.points, before)
+
+    def test_stage_batch_repairs_only_missing_prior_with_exact_identity(self):
+        a, ai = point("a", 2, "g2")
+        old, bi = point("b", 1, "g1")
+        self.index.stage(bi, "g1", point=old)
+        repaired = []
+        def repair(identity):
+            repaired.append(identity)
+            return a
+        self.index.stage_batch([(ai, None), (bi, None)], "g2", repair=repair)
+        self.assertEqual(repaired, [ai])
+        self.assertEqual(self.transport.points[a["id"]], a)
+
+    def test_stage_batch_rejects_repair_with_changed_digest(self):
+        _, ai = point("a", 2, "g2")
+        altered, _ = point("a", 2, "g2", 1)
+        with self.assertRaisesRegex(ValueError, "MATRIX_DIGEST"):
+            self.index.stage_batch([(ai, None)], "g2", repair=lambda _: altered)
+        self.assertFalse(self.transport.points)
+
     def test_missing_and_conflicting_matrix_never_written(self):
         p, a = point("a", 2, "g1", 1)
         with self.assertRaisesRegex(ValueError, "MISSING_MATRIX"):

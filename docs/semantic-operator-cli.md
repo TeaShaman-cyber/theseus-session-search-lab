@@ -989,3 +989,19 @@ uses the existing Neon append/readback, and ambiguous failures retain the
 claim for explicit reconciliation. Currentness against the live accepted
 catalog, READY and promotion remain separate checks. This source option is
 not itself a deployment, performance or quota acceptance.
+
+### Bounded Qdrant transport within canonical cloud checkpoints
+
+Cloud staging groups matrices for transport (at most 256 windows and
+128 document keys per request group), with the original 64-document
+checkpoint boundaries unchanged. Each matrix is encoded by the unchanged
+per-document stream. Existing vectors are fully verified before membership
+updates; missing trusted matrices may be reconstructed only if the
+computed identity agrees. No batch checkpoint is committed until every
+group has completed and passed full matrix and membership readback.
+A partial write or ambiguous response is not a completed checkpoint;
+the existing fail-closed remote writer claim is retained. The next
+authorized recovery must reconcile ownership and resume the canonical
+checkpoint protocol. The existing per-request JSON size/response guards
+remain in force. This reduces round trips, not the underlying vector
+byte volume. No recipe, source authority, or serving promotion change.

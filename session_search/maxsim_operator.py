@@ -6,7 +6,7 @@ import re
 import uuid
 
 from .local_semantic import require
-from .qdrant_index import MAX_SEARCH_CANDIDATES
+from .qdrant_index import MAX_BATCH, MAX_SEARCH_CANDIDATES
 from .maxsim_manifest import (
     MAX_BYTES,
     MAX_DOCUMENTS,
@@ -29,7 +29,7 @@ from .semantic_operator import (
     _refresh_lock,
     _search_result,
 )
-from .user2_windows import WINDOW_RECIPE
+from .user2_windows import MAX_STREAM_WINDOWS, WINDOW_RECIPE
 
 MAX_QUERY_CHARS = 8192
 STAGE_BATCH_SIZE = 64
@@ -65,6 +65,17 @@ def _load_expected(directory, plan):
     return validate_manifest(plan, _read(path))
 
 
+def _encode_point(key, text, generation, encoder, prior=None):
+    require(isinstance(text, str) and hashlib.sha256(text.encode("utf-8")).hexdigest() == key,
+            "SOURCE_READBACK")
+    spec = DocumentSpec.from_text(encoder.tokenizer, text)
+    require(spec.text_sha == key, "SOURCE_READBACK")
+    recipe, windows = encoder.encode_window_stream(text)
+    point, identity = build_point(spec, windows, generation, recipe=recipe)
+    require(prior is None or prior == identity, "MATRIX_DIGEST")
+    return point, identity
+
+
 def _stage(generation, pairs, index, encoder, known, *, read_text=None):
     expected: dict[str, MatrixIdentity] = {}
     encoded = reused = 0
@@ -82,16 +93,56 @@ def _stage(generation, pairs, index, encoder, known, *, read_text=None):
                 continue
         if read_text is not None:
             text = read_text(key)
-        require(isinstance(text, str) and hashlib.sha256(text.encode("utf-8")).hexdigest() == key, "SOURCE_READBACK")
-        spec = DocumentSpec.from_text(encoder.tokenizer, text)
-        require(spec.text_sha == key, "SOURCE_READBACK")
-        recipe, windows = encoder.encode_window_stream(text)
-        point, identity = build_point(spec, windows, generation, recipe=recipe)
-        require(prior is None or prior == identity, "MATRIX_DIGEST")
+        point, identity = _encode_point(key, text, generation, encoder, prior)
         index.stage(identity, generation, point=point)
         del point
         encoded += 1
         expected[key] = identity
+    return expected, encoded, reused
+
+
+def _stage_batched(generation, pairs, index, encoder, known, *, read_text=None):
+    """Bound Qdrant transport without changing the per-document encoder recipe."""
+    expected: dict[str, MatrixIdentity] = {}
+    pending: list[tuple[MatrixIdentity, dict | None]] = []
+    pending_texts: dict[str, str | None] = {}
+    encoded = reused = weight = 0
+
+    def repair(identity):
+        nonlocal encoded
+        key = identity.spec.text_sha
+        text = read_text(key) if read_text is not None else pending_texts[key]
+        point, _ = _encode_point(key, text, generation, encoder, identity)
+        encoded += 1
+        return point
+
+    def flush():
+        nonlocal weight, reused
+        if not pending:
+            return
+        before = encoded
+        index.stage_batch(pending, generation, repair=repair)
+        reused += sum(point is None for _, point in pending) - (encoded - before)
+        expected.update((identity.spec.text_sha, identity) for identity, _ in pending)
+        pending.clear()
+        pending_texts.clear()
+        weight = 0
+
+    for key, text in pairs:
+        identity = known.get(key)
+        point = None
+        if identity is None:
+            if read_text is not None:
+                text = read_text(key)
+            point, identity = _encode_point(key, text, generation, encoder)
+            encoded += 1
+        count = len(identity.spec.intervals)
+        if pending and (weight + count > MAX_STREAM_WINDOWS or len(pending) >= MAX_BATCH):
+            flush()
+        pending.append((identity, point))
+        pending_texts[key] = text
+        weight += count
+    flush()
     return expected, encoded, reused
 
 
@@ -131,7 +182,7 @@ def _pairs(plan, start=0, end=None, *, read_text=None):
     return zip(keys, plan.texts[start:end], strict=True)
 
 
-def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, read_text=None, read_many=None, persist=None):
+def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, read_text=None, read_many=None, persist=None, stage=_stage):
     generation = generation_id(plan)
     expected = {}
     resumed = {}
@@ -164,7 +215,7 @@ def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, rea
                                 "SOURCE_READBACK")
                     return cached[key] if key in cached else read_text(key)
 
-            batch, new, old = _stage(
+            batch, new, old = stage(
                 generation, _pairs(plan, start, end, read_text=read_text), index, encoder, known,
                 read_text=stage_read_text
             )
@@ -180,7 +231,7 @@ def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, rea
         missing = set(index.verify_staged(resumed, generation))
         require(missing.issubset(resumed), "CHECKPOINT_ROSTER")
         pairs = ((key, text) for key, text in _pairs(plan, read_text=read_text) if key in missing)
-        _, new, old = _stage(generation, pairs, index, encoder, resumed, read_text=read_text)
+        _, new, old = stage(generation, pairs, index, encoder, resumed, read_text=read_text)
         encoded += new
         reused += old + len(resumed) - len(missing)
     return expected, encoded, reused

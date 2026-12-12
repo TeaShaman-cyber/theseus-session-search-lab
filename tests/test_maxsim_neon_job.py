@@ -103,6 +103,32 @@ class NeonJobTest(unittest.TestCase):
         self.assertEqual(len(self.ledger.checkpoints(self.gen)), 1)
         self.assertNotIn(f"maxsim-encoded-{self.gen}.json", self.ledger.records)
 
+    def test_cloud_checkpoint_uses_bounded_batched_qdrant_readback(self):
+        f = self.fixture
+        f.transport.calls.clear()
+        result = self.run_stage(Encoder())
+        self.assertEqual(result["status"], "STAGED_VERIFIED")
+        reads = [c[2]["ids"] for c in f.transport.calls if c[1] == "/points?consistency=all"]
+        self.assertEqual(len(reads), 2)
+        self.assertEqual([len(ids) for ids in reads], [3, 3])
+        self.assertEqual(len(self.ledger.checkpoints(self.gen)), 1)
+        self.assertIsNone(self.ledger.writer)
+
+    def test_incomplete_batch_readback_never_commits_checkpoint(self):
+        f = self.fixture
+        original = f.transport
+        def incomplete(method, path, body):
+            rows = original(method, path, body)
+            if path == "/points?consistency=all" and len(rows) == 3:
+                return rows[:-1]
+            return rows
+        f.index.transport = incomplete
+        with self.assertRaisesRegex(ValueError, "MISSING_MATRIX"):
+            self.run_stage(Encoder())
+        self.assertEqual(self.ledger.checkpoints(self.gen), {})
+        self.assertIsNotNone(self.ledger.writer)
+        self.assertNotIn(f"maxsim-encoded-{self.gen}.json", self.ledger.records)
+
     def test_missing_plan_fails_before_claim(self):
         self.ledger.records.pop(f"maxsim-plan-{self.gen}.json")
         before = len(self.fixture.transport.calls)
