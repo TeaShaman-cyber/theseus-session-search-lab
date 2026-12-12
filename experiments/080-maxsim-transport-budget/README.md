@@ -210,3 +210,23 @@ and immediately after; Qdrant disk 193343488 B before/after). These are
 not proof of zero billed use. Existing compute and storage budgets and
 fail-closed historical-identity verification remain applicable; 109996
 positions remain. No serving promotion or unattended full run.
+
+## Bounded continuous operational invocation
+
+The accepted main and pinned USER2 runtime are unchanged. The separate
+continuous_job_meter.py extends the observed live meter with a fixed maximum
+of 1719 remaining 64-document checkpoints (from 3712/113708), per-service
+HTTP body ceilings of 200 MiB metadata and 7 GiB vectors, and an 8 GiB
+container-interface ceiling. These are engineering stop thresholds, not
+provider quota/billing guarantees. A response can cross a threshold before
+the guard sees received bytes; the operator stops fail closed, without
+automatic claim clearing or retry. Existing strict response and request
+limits remain active. Each emitted checkpoint event follows the original
+persist callback's durable append and exact readback. The wrapper does not
+modify source, recipe, matrices, checkpoint contents, or serving authority.
+The operator is invoked once, not as a restart loop. The host launcher uses
+the established scoped worker/collection binding, 2 CPU, 2560 MiB memory,
+and a six-hour termination ceiling (not a duration prediction).
+Run-specific status remains separate from this code; no completion or READY
+claim follows from launching it. Four focused offline guard/observer tests
+were red before implementation and green afterward.
