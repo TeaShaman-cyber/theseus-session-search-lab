@@ -1,0 +1,14 @@
+{
+  "batch_s": 8.3036,
+  "matrix_digest_mismatches": 17,
+  "max_component_abs_error": 8.940696716308594e-08,
+  "model_input_tokens": 10431,
+  "model_load_s": 5.0274,
+  "peak_rss_kib": 749948,
+  "sample_documents": 32,
+  "selection": "32 equal-count strata of UTF-8 length, midpoint",
+  "single_s": 6.9151,
+  "status": "PASS",
+  "vector_digest_mismatches": 17,
+  "windows": 44
+}

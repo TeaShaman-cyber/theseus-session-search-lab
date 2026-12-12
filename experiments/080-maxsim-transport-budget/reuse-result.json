@@ -1,0 +1,17 @@
+{
+  "additional_reuse": 1593,
+  "documents_without_prior_identity": 67328,
+  "historical_checkpoints": 173,
+  "historical_partial_positions": 11072,
+  "historical_ready_intersection": 44787,
+  "known_windows": 60275,
+  "raw_bytes_without_prior_identity": 148114944,
+  "remaining_without_historical_or_staged_identity": 65644,
+  "scope": "local validated prior READY + historical partial receipts; no live Qdrant verification",
+  "status": "PASS",
+  "stopped_prefix_count": 3136,
+  "stopped_prefix_new_identity": 1684,
+  "stopped_prefix_overlap_known": 1452,
+  "total_known_identity": 46380,
+  "windows_without_prior_identity": 96429
+}
