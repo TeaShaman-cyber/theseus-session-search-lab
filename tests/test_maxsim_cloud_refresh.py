@@ -184,6 +184,17 @@ class CloudRefreshTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CLOUD_PLAN_LOOKUP_LIMIT"):
             prepare_plan(oversized, [pin], {"chatgpt-0001": large})
 
+    def test_local_reader_exact_batch_limits(self):
+        from session_search.maxsim_cloud_refresh import _LocalPlanReader
+        texts = {hashlib.sha256(str(i).encode()).hexdigest(): str(i) for i in range(51)}
+        pin = self.doc["shards"][0]
+        reader = _LocalPlanReader(pin, texts)
+        keys = list(texts)
+        self.assertEqual(reader.read(keys[:50]), {k: texts[k] for k in keys[:50]})
+        for invalid in ([], keys):
+            with self.assertRaisesRegex(ValueError, "LOCAL_SOURCE_KEYS"):
+                reader.read(invalid)
+
     def test_multi_provider_plan_reuses_shared_text_without_losing_source_pins(self):
         from session_search.deepseek_export import materialize_export
         from session_search.maxsim_cloud_refresh import validate_plan
