@@ -1,0 +1,47 @@
+{
+  "container_removed": true,
+  "cpu_limit": 2,
+  "independent_metadata_readback": {
+    "active_writers": 0,
+    "checkpoints": 50,
+    "positions": 3200,
+    "roster": 113708
+  },
+  "max_batches": 1,
+  "memory_limit_mib": 2560,
+  "meter": {
+    "elapsed_s": 74.326,
+    "exit": 0,
+    "http": {
+      "CLOUD_METADATA_HTTP": {
+        "elapsed_seconds": 44.2219098135829,
+        "request_body_bytes": 35545,
+        "requests": 62,
+        "response_body_bytes": 24511819
+      },
+      "QDRANT_HTTP": {
+        "elapsed_seconds": 0.7268282629083842,
+        "request_body_bytes": 512748,
+        "requests": 6,
+        "response_body_bytes": 835964
+      }
+    },
+    "meter": "SS540_PILOT",
+    "network": {
+      "rx_bytes": 26234123,
+      "tx_bytes": 972044
+    },
+    "peak_rss_kib": 1045772
+  },
+  "runtime_image": "sha256:9540fb3627bb8a763479eea9c6c1da9fe753260d0896f0c5ad1abe8558faffa4",
+  "runtime_source_main": "1dd5f923c825ceadb36a4c1ef02d11134f4697b9",
+  "scope": "existing authorized staging generation and collection only; local accepted corpus; no READY or serving promotion",
+  "stage": {
+    "distinct": 113708,
+    "encoded": 30,
+    "occurrences": 216819,
+    "reused": 34,
+    "staged": 3200,
+    "status": "BUILDING"
+  }
+}

@@ -146,3 +146,45 @@ or another numerical detail) is not established. Continue exact reuse of
 existing matrices; missing historical identities must fail closed rather
 than overwrite or weaken digest verification. No corpus-wide reconstruction
 or live vector read performed. No universal cross-hardware parity claim.
+
+## First measured live pilot after acceptance of #541/#542
+
+Accepted main 1dd5f923c825ceadb36a4c1ef02d11134f4697b9, identical tree
+to reviewed #542 head ed750b1. One invocation on the existing exe.dev VM,
+existing USER2 image sha256:9540fb3627bb8a763479eea9c6c1da9fe753260d0896f0c5ad1abe8558faffa4,
+2 CPU / 2560 MiB, max-batches=1. Read-only accepted code mount;
+private accepted corpus explicitly mounted for local capture (writable
+directory required for the corpus mutation lock, no source modification
+requested). Existing authorized metadata worker and collection binding,
+checked against previously accepted target and prior plans. No Router
+source credential, external model inference, new deployment or resource.
+No change to the original stopped controller.
+
+live_pilot_meter.py is an observation-only wrapper around the canonical
+CLI and existing bounded HTTP reader, counting request/response body bytes,
+calls, elapsed time and container network-interface deltas. It emits no
+request headers, credentials, texts, point identities or vector contents.
+For a future authorized invocation, use the same validated operator
+selectors and scoped runtime bindings, mount the exact accepted code
+and local corpus at /accepted-corpus, and invoke the meter as Python
+entrypoint. This particular meter deliberately fixes max-batches to 1.
+The successful experiment used the existing role and collection, not a
+disposable substitute. Do not treat this script as a credential bootstrap
+or an unattended full-backfill controller.
+
+Observed 3136 -> 3200 staged positions, 30 new/34 reused, BUILDING.
+Independent Neon readback: 50 checkpoints, 3200 positions, 113708 roster,
+0 active writers. Container removed and verified absent. No READY or
+serving promotion. 74.326 seconds total, peak RSS 1045772 KiB.
+Neon 62 requests, 35545 request and 24511819 response body bytes,
+44.2219 s; Qdrant 6 requests, 512748 request and 835964 response body
+bytes, 0.7268 s. Interface RX 26234123, TX 972044 bytes.
+HTTP measurements exclude headers/TLS; interface deltas include overhead
+and incidental network traffic, not provider-billed quota. Most Neon
+cost in this short run is one-time hydration; do not multiply this
+per-invocation total by the remaining checkpoint count. The historical
+reconstruction mismatch remains a fail-closed condition if a prior
+matrix is absent or conflicting; this selected batch passed exact reuse
+verification. One live batch does not establish a guaranteed full ETA,
+all-matrix availability, storage amplification or billed headroom.
+No unattended restart or serving activation.
