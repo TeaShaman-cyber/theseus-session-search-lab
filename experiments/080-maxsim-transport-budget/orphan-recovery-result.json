@@ -1,0 +1,35 @@
+{
+  "after_release": {
+    "checkpoints": 373,
+    "positions": 23872,
+    "writer_count": 0
+  },
+  "events": [
+    {
+      "bytes": 81763,
+      "count": 5,
+      "sha256": "6d5719d7f9d49d79d36d2e549ee2b5aa1d50f917367aa8f3ad627514af0472f2",
+      "status": "ARCHIVE_VERIFIED"
+    },
+    {
+      "count": 5,
+      "double_encoding_exact": true,
+      "positions": [
+        23929,
+        23958,
+        23987,
+        24002,
+        24008
+      ],
+      "status": "REPLACEMENT_VERIFIED"
+    }
+  ],
+  "independent_matrix_readback": 5,
+  "max_batches": 1404,
+  "neon_transfer_counter_before_resume": 457835896,
+  "qdrant_disk_before_resume": 229748736,
+  "ready_or_serving_promoted": false,
+  "released_exact_terminated_claim": true,
+  "resumed_at": "2026-12-12T21:37:46.692140706Z",
+  "resumed_run": "ss540-continuous-resume-20261212"
+}

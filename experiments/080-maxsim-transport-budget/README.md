@@ -262,3 +262,31 @@ The probes were actual read-only runs; first diagnostic attempt failed
 because the container user cache environment was incomplete, corrected
 with existing USER/TORCHINDUCTOR_CACHE_DIR settings. No private hashes,
 texts, vectors or credentials are included in Git.
+
+## Exact five-point recovery and resume
+
+The operator preserved the exact original five self-valid old-only matrices
+and their newly computed replacements in one private mode-0600 81763-byte
+archive, fsync plus exact readback, within the existing private state directory
+ss540-orphan-recovery-20261212. The archive is not published. Recovery used
+the exact accepted source plan, committed roster, and pinned image; all five
+fresh identities were computed twice with exact equality. One bounded
+replacement of exactly five points, each with target-only membership; no
+committed matrix, checkpoint, prior READY or serving authority changed.
+Separate read-only container verified 5/5 full replacement digests and
+payloads. Azure execution list terminal; old local process absent and lock
+available. Existing release_v1 called only for the exact terminated claim
+acquired 2026-12-12 16:09:19.843737+00. The first millisecond-rounded
+timestamp comparison matched no row; exact microsecond readback then
+released true. Independent Neon state zero writers, 373 checkpoints,
+23872 positions, roster 113708. No blanket writer clear or retry loop.
+
+resumed run ss540-continuous-resume-20261212 uses the exact previous one-shot
+launcher and meter, with only run directory and remaining max-batches=1404
+changed. Same source tree/image, resource ceilings and 6-hour termination
+bound. Container START observed 21:37:46 UTC. No new resource. This is
+resume evidence, not completion or READY; future failures remain fail
+closed. The diagnostic/recovery scripts are research/operation artifacts,
+not production changes or automatic repair authority. Focused helper
+tests 5/5 and Ruff PASS; full canonical CI not rerun for this isolated
+operator action.
