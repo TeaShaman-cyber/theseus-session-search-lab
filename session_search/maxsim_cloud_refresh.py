@@ -206,6 +206,20 @@ def stage_from_neon(doc, expected_sha, readers, input_dir, receipt_dir, index, e
         require(isinstance(texts, dict) and set(texts) == {key}, "SOURCE_READBACK")
         return texts[key]
 
+    def read_many(keys):
+        groups: dict[str, list[str]] = {}
+        for key in keys:
+            groups.setdefault(assigned[key], []).append(key)
+        texts = {}
+        for name, hashes in groups.items():
+            for offset in range(0, len(hashes), 50):
+                batch = hashes[offset:offset + 50]
+                found = readers[name].read(batch)
+                require(isinstance(found, dict) and set(found) == set(batch), "SOURCE_READBACK")
+                texts.update(found)
+        require(set(texts) == set(keys), "SOURCE_READBACK")
+        return texts
+
     directory = _private_dir(receipt_dir, input_dir)
     with _refresh_lock(directory):
         known = _load_expected(directory, plan)
@@ -222,7 +236,7 @@ def stage_from_neon(doc, expected_sha, readers, input_dir, receipt_dir, index, e
         else:
             expected, encoded, reused = _stage_resumable(
                 directory, plan, index, encoder, known, max_batches, read_text=read_text,
-                persist=persist,
+                persist=persist, read_many=read_many,
             )
         result = {"staged": len(expected), "distinct": len(plan.keys), "encoded": encoded,
                   "reused": reused, "occurrences": plan.source["occurrences"]}

@@ -25,8 +25,10 @@ class Reader:
         self.pin = {k: pin[k] for k in ("shard_id", "generation_id", "provider")}
         self.texts = {hashlib.sha256(t.encode()).hexdigest(): t for t in texts}
         self.read_keys = []
+        self.read_batches = []
 
     def read(self, keys):
+        self.read_batches.append(tuple(keys))
         self.read_keys.extend(keys)
         return {key: self.texts[key] for key in keys}
 
@@ -85,6 +87,27 @@ class CloudRefreshTest(unittest.TestCase):
         local = refresh(self.corpus, self.receipts, self.index, Encoder(), provider="chatgpt")
         self.assertEqual(local["status"], "READY")
         self.assertEqual(local["encoded"], 0)
+
+    def test_cloud_stage_batches_only_missing_source_texts(self):
+        fresh = [str(400 + i) for i in range(55)]
+        self.ingest("batch", fresh)
+        plan, _ = capture_bound_generation(self.corpus, provider="chatgpt")
+        bundle = self.inputs / "batch-source.zip"
+        manifest = build_bundle(self.corpus, provider="chatgpt", shard_id="chatgpt-0001", output_path=bundle)
+        pin = {k: manifest[k] for k in ("shard_id", "provider", "generation_id", "source_manifest_sha256")}
+        pin["state"] = "READY"
+        doc = prepare_plan(plan, [pin], {"chatgpt-0001": bundle})
+        reader = Reader(pin, ["100", "200", "300", *fresh])
+        encoder = Encoder()
+        with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 64):
+            result = stage_from_neon(doc, doc["plan_sha256"], {"chatgpt-0001": reader},
+                                     self.inputs, self.receipts, self.index, encoder,
+                                     previous_generation=self.previous, max_batches=1)
+        self.assertEqual(result["status"], "STAGED_VERIFIED")
+        self.assertEqual(result["distinct"], 58)
+        self.assertEqual(len(encoder.encoded), 56)
+        self.assertEqual([len(batch) for batch in reader.read_batches], [50, 6])
+        self.assertEqual(len(reader.read_keys), 56)
 
     def test_wrong_trusted_digest_or_pin_fails_before_index_mutation(self):
         before = len(self.transport.calls)

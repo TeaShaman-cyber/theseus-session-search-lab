@@ -131,7 +131,7 @@ def _pairs(plan, start=0, end=None, *, read_text=None):
     return zip(keys, plan.texts[start:end], strict=True)
 
 
-def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, read_text=None, persist=None):
+def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, read_text=None, read_many=None, persist=None):
     generation = generation_id(plan)
     expected = {}
     resumed = {}
@@ -148,9 +148,25 @@ def _stage_resumable(directory, plan, index, encoder, known, max_batches, *, rea
         else:
             if max_batches is not None and batches >= max_batches:
                 break
+            stage_read_text = read_text
+            if read_many is not None:
+                # Fetch only genuinely new identities in up to one shard-grouped
+                # batch per source; a missing prior matrix still falls back to
+                # its original single-key readback.
+                missing_keys = [key for key in keys if key not in known]
+                cached = None
+
+                def stage_read_text(key, batch_keys=tuple(missing_keys)):
+                    nonlocal cached
+                    if cached is None:
+                        cached = read_many(batch_keys)
+                        require(isinstance(cached, dict) and set(cached) == set(batch_keys),
+                                "SOURCE_READBACK")
+                    return cached[key] if key in cached else read_text(key)
+
             batch, new, old = _stage(
                 generation, _pairs(plan, start, end, read_text=read_text), index, encoder, known,
-                read_text=read_text
+                read_text=stage_read_text
             )
             record = _checkpoint_record(generation, start, batch)
             _publish_immutable_record(directory, path, record, _read, max_bytes=MAX_BYTES)
