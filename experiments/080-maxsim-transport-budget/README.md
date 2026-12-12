@@ -66,3 +66,62 @@ Historical receipt union: exact prior READY manifest and matching READY receipt 
 Real encoder comparison: deterministic 32 midpoint strata of UTF-8 byte length, 44 windows, 10431 input tokens. After warmup, current per-document window stream 6.9151 s vs across-document groups of 8 via existing encode_windows 8.3036 s; model load 5.0274 s. 17/32 exact matrix digests differ, 17/44 vector digests differ; max component absolute difference 8.940696716308594e-08. This cross-document batching variant is rejected as a compatible optimization (slower here and violates exact matrix identity), not an assessment of retrieval-quality tolerance. No claim that sample is an unbiased runtime estimate; long-tail documents, warmup/cache behavior and different hardware matter. CPU model fell back to noncompiled mode as previously observed. Initial probe environment failures (script module path, read-only tempdir and unmapped uid in torch cache) were corrected without changing the model or source data; successful measurements use actual pinned model. No live vector data read or written.
 
 Control-plane observations from prior read-only step: metadata Neon project Free, 379635757 public-transfer-counter bytes Dec 1-Jan 1; provider counter is not independently reconciled billing headroom. Qdrant cluster disk ~193 MB of 4 GiB, RAM ~155 MB of 1 GiB at observation; not a storage forecast. Guest 14 GB free disk, ~2.8 GiB available memory. Do not equate raw vector bytes with total storage, or project usage counters with confirmed current plan-wide quota. Actual remaining provider quotas, live storage amplification, final full verification JSON bytes and model throughput on any alternative runtime are not yet qualified. No resume.
+
+## Wire and CPU qualification; one-pass budget
+
+The wire probe uses the same previously qualified private source mounts and
+offline USER2 image as the window probe above, replacing the probe script
+with wire_probe.py. Run with CPU caps 1.5 and 2, 2.5 GiB memory, two threads
+as the canonical baseline; the script also compares one thread and repeats
+two threads. No vectors, source text or per-document identities are emitted.
+64 midpoint length strata, 94 windows, 24325 input tokens: actual canonical
+float32 bytes 144384, client PUT JSON 784695, response-shaped JSON 784721,
+gzip PUT 345380, gzip float32 134599. Exact JSON/binary reconstruction
+verified. Compression is local only; no provider compression or gRPC
+compatibility is claimed. 1.5 CPU two-thread runs 18.33/18.22 s; 2 CPU
+10.57/12.68 s. One-thread variant changes 1/64 digests under both caps;
+two-thread repeats have no mismatches within each container. Cross-container
+digest parity was not independently measured; identical serialized sizes
+are not proof. Samples are not full-job ETA guarantees.
+
+Real isolated Qdrant 1.20.2 probe (local image
+sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac),
+64 synthetic points, 32 reused/32 new, 1/2/5 windows. Actual REST payloads:
+single 258 calls, 0.2757 s, 718454 request +1317533 response bytes; batch
+8 calls, 0.0770 s, 710459 request +1245883 response bytes. Same final points
+and exact digest/membership checks. Both 96 vector reads and 32 writes.
+Independent readback outside timing passes. Additional 256-window batch
+(170+86) succeeds with actual PUT request total 2059597 bytes and largest
+response 1202629 bytes, both under existing 4 MB ceilings. Test-only
+loopback HTTP adapter uses canonical serializer and strict bounded parsing;
+no live TLS/auth qualification, cloud latency or production batch integration
+claimed. Reproduce in a disposable network-none Qdrant container with
+tmpfs storage, no published ports, 0.5 CPU /768 MiB; run Python client in
+same isolated network namespace using existing USER2 image, repo experiment
+and tests mounted read-only, PYTHONPATH=/app:/research:/tests. Remove the
+exact test container at completion. Actual container removal verified.
+
+Budget: reproduce with budget_probe.py using same private target/prior
+plans, receipt directory and window-result.json/wire-2cpu.json, specifying
+the previous observed stop prefix 3136 and prior READY count 44788.
+Result JSON independently reproduced. One uninterrupted invocation restores
+21089158 canonical bytes of fixed metadata plus <=575682 current
+checkpoints, new checkpoints <=20300506 and final roster <=20468464:
+<=62433810 logical read bytes and <=40768970 logical write bytes. The
+bounds use the measured maximum token-count digit width; not HTTP or billing
+bytes, exclude envelopes, concurrent use and retries. Known remaining
+windows 58398, missing new identities <=94745 windows /65644 docs. For
+Qdrant planning, 8349 bytes/window from client sample (not a universal
+maximum), includes independent extra full verification: nominal
+3895234299 B; conservative all-matrix-repair scenario 5233286784 B,
+with 25% contingency 6541608480 B. Variable payload/control overhead and
+unbounded retries are not covered by this estimate. No new transport
+protocol needed for this estimate; budget actual wire bytes before scale.
+Local source eliminates remote text retrieval if explicitly bound to exact
+accepted snapshot. Neon current Free pricing states 5 GB public egress per
+project/month (https://neon.com/pricing); actual metadata project counter
+379635757 bytes, period Dec1-Jan1. Approximate available egress from that
+counter 4.62 GB, not reconciled billing or storage/compute guarantee.
+Qdrant disk/RAM limits separate from network transfer
+(https://qdrant.tech/documentation/cloud/getting-started/).
+No changes to live stores or writer, no new paid resources.

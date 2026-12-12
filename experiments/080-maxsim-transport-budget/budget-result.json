@@ -1,0 +1,21 @@
+{
+  "documents_remaining": 110572,
+  "known_remaining_windows": 58398,
+  "metadata_current_checkpoint_upper_bytes": 575682,
+  "metadata_final_manifest_upper_bytes": 20468464,
+  "metadata_fixed_restore_bytes": 21089158,
+  "metadata_logical_rx_upper_bytes": 62433810,
+  "metadata_logical_tx_upper_bytes": 40768970,
+  "metadata_new_checkpoints_upper_bytes": 20300506,
+  "new_remaining_documents": 65644,
+  "new_remaining_windows_upper": 94745,
+  "qdrant_all_repair_plus_25pct": 6541608480,
+  "qdrant_all_repair_scenario_vector_body_bytes": 5233286784,
+  "qdrant_nominal_vector_body_bytes": 3895234299,
+  "qdrant_planning_bytes_per_window": 8349,
+  "qdrant_scope": "sample-derived, includes full extra verification, excludes variable control/payload overhead and retries; reserve is not a hard bound",
+  "scope": "one continuous run; planning arithmetic, not billed bytes",
+  "source_note": "only if explicitly bound accepted local snapshot is used",
+  "source_remote_text_bytes": 0,
+  "status": "PASS"
+}

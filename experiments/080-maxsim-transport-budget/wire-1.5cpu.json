@@ -1,0 +1,21 @@
+{
+  "documents": 64,
+  "float32_bytes": 144384,
+  "gzip_float32_bytes": 134599,
+  "gzip_put_bytes": 345380,
+  "gzip_read_bytes": 345428,
+  "input_tokens": 24325,
+  "json_and_binary_roundtrip_verified": true,
+  "model_load_s": 5.9693,
+  "one_thread_matrix_mismatches": 1,
+  "one_thread_s": 17.5808,
+  "peak_rss_kib": 786488,
+  "put_json_bytes": 784695,
+  "read_json_bytes": 784721,
+  "status": "PASS",
+  "two_thread_repeat_mismatches": 0,
+  "two_threads_repeat_s": 18.221,
+  "two_threads_s": 18.3327,
+  "vector_json_bytes": 759664,
+  "windows": 94
+}

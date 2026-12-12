@@ -1,0 +1,38 @@
+{
+  "exact_points_equal": true,
+  "max_window_batch": {
+    "calls": 6,
+    "largest_response": 1202629,
+    "request_body_bytes": 2059597,
+    "response_body_bytes": 1205508,
+    "vector_reads": 2,
+    "vector_writes": 2,
+    "windows": 256,
+    "windows_read": 256
+  },
+  "measurements": {
+    "ss540_batch": {
+      "calls": 8,
+      "elapsed_s": 0.077,
+      "largest_response": 817858,
+      "request_body_bytes": 710459,
+      "response_body_bytes": 1245883,
+      "vector_reads": 96,
+      "vector_writes": 32,
+      "windows_read": 252
+    },
+    "ss540_single": {
+      "calls": 258,
+      "elapsed_s": 0.2757,
+      "largest_response": 23984,
+      "request_body_bytes": 718454,
+      "response_body_bytes": 1317533,
+      "vector_reads": 96,
+      "vector_writes": 32,
+      "windows_read": 252
+    }
+  },
+  "scope": "real local Qdrant; REST body bytes only; no TLS or network WAN, no live cloud",
+  "status": "PASS",
+  "synthetic_documents": 64
+}
