@@ -1044,6 +1044,36 @@ derived authorization rosters after rollback retention; do not delete the
 immutable source plans, receipts, or current/rollback bindings. Qualify actual
 cloud transport latency and Job duration independently of local SQL timing.
 
+### Explicit READY replay guard (#540)
+
+For an already qualified target, the owner-controlled bounded worker may
+opt in to `cloud-stage-neon --skip-ready` (all normal required generation,
+plan digest and max-batches arguments still apply). The worker validates
+the immutable target plan and, if its READY record exists, validates the
+complete encoded roster against that plan and compares the exact READY
+record to the canonical receipt. It then returns READY_RECEIPT_PRESENT
+with verification_level=plan_metadata_only. No source-reader, encoder,
+Qdrant, checkpoint replay, writer claim, or mutation occurs on this branch.
+If READY is absent, the original bounded staging path runs unchanged; an
+inconsistent READY/manifest fails closed. Without the opt-in flag the
+original full verification/staging behavior is preserved.
+
+This is a defense against expensive accidental replay, not an activation,
+health, source-freshness or current-target attestation. Before dispatching
+or skipping a job, the owner must still check the accepted source plan,
+current target binding, unresolved writer state and actual live serving
+evidence. Do not clear an abandoned writer on the strength of this receipt,
+or interpret missing READY as permission to bind a new target. This guard
+does not replace the cheaper owner-side cloud-plan-delta decision.
+
+On 2026-12-13 a restricted read-only invocation against the existing
+accepted metadata store returned READY_RECEIPT_PRESENT for all 113708
+documents, with 58 read-only metadata calls, 27804385 canonical metadata
+bytes and 48.396 seconds elapsed. A read-only adapter denied writer claims,
+append/release, checkpoint replay and all backend factories. This is a
+dated observation, not a cheap polling recommendation or proof of active
+serving. No new cloud job was started or worker image deployed.
+
 ### Explicit accepted local source for a persistent operator (#540)
 
 The existing bounded `cloud-stage-neon` command also accepts

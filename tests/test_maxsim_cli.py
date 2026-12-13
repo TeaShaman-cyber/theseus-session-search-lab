@@ -152,6 +152,23 @@ class CLITest(unittest.TestCase):
         self.assertTrue(all(reader.pin["generation_id"] == "d" * 64 for reader in readers.values()))
 
 
+    def test_neon_job_cli_opt_in_ready_replay(self):
+        from unittest.mock import Mock
+
+        os.environ.pop("SESSION_SEARCH_CORPUS")
+        os.environ["SESSION_SEARCH_MAXSIM_METADATA_URI"] = "synthetic-uri"
+        os.environ["SESSION_SEARCH_MAXSIM_METADATA_DATABASE"] = "synthetic_db"
+        with (
+            patch("session_search.maxsim_cli.NeonMetadata", return_value=Mock()),
+            patch("session_search.maxsim_cli.run_job", return_value={"status": "READY_RECEIPT_PRESENT"}) as job,
+        ):
+            code, out, err = self.invoke(["cloud-stage-neon", "--generation", "a" * 64,
+                                          "--plan-sha256", "b" * 64, "--max-batches", "1",
+                                          "--skip-ready"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["status"], "READY_RECEIPT_PRESENT")
+        self.assertIs(job.call_args.kwargs["skip_ready"], True)
+
     def test_neon_job_local_source_uses_bound_corpus_without_router_config(self):
         from session_search.maxsim_cloud_refresh import prepare_plan_from_corpus
         from session_search.shard_bundle import build_bundle
