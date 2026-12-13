@@ -11,15 +11,17 @@ from opentelemetry import metrics, trace
 from .corpus_store import resolve_corpus_root
 from .local_semantic import require
 from .maxsim_index import MaxSimIndex
-from .maxsim_cloud_refresh import compare_plans, stage_from_neon, validate_plan
-from .maxsim_manifest import _read
+from .maxsim_cloud_refresh import compare_plans, prepare_plan_from_corpus, stage_from_neon, validate_plan
+from .maxsim_manifest import MAX_BYTES, _read
 from .maxsim_neon_job import run_job
 from .maxsim_neon_metadata import NeonMetadata
 from .neon_text_source import NeonTextSource
 from .router_text_source import RouterTextSource
 from .maxsim_operator import refresh, search, _ready_expected
-from .semantic_generation import capture_bound_generation, locked_recheck_generation
-from .semantic_operator import _env, _existing_private_dir, _refresh_lock, _safe_error
+from .semantic_generation import _digest, capture_bound_generation, locked_recheck_generation
+from .semantic_operator import (
+    _env, _existing_private_dir, _private_dir, _publish_immutable_record, _refresh_lock, _safe_error,
+)
 from .semantic_transport import QdrantHTTPTransport
 
 SCOPE = "session_search.maxsim_operator"
@@ -106,6 +108,32 @@ def _cloud_stage(args, receipt_dir):
     )
 
 
+def _prepare_cloud_plan(args):
+    """Owner-side preparation only: no backend connection or dispatch."""
+    require(bool(args.corpus), "CLOUD_PREPARE_EXPLICIT_CORPUS")
+    corpus = resolve_corpus_root(args.corpus)
+    catalog = _read(Path(args.ready_catalog).expanduser().absolute())
+    require(isinstance(catalog, dict) and set(catalog) == {"shards"}
+            and isinstance(catalog["shards"], list), "CLOUD_PREPARE_CATALOG")
+    require(_digest(catalog) == args.catalog_sha256, "CLOUD_PREPARE_CATALOG_DIGEST")
+    previous = _read(Path(args.previous_plan).expanduser().absolute())
+    validate_plan(previous, args.previous_plan_sha256)
+    bundles = {}
+    for value in args.bundle:
+        shard, sep, path = value.partition("=")
+        require(bool(shard and sep and path) and shard not in bundles, "CLOUD_PREPARE_BUNDLE")
+        bundles[shard] = Path(path).expanduser().absolute()
+    doc = prepare_plan_from_corpus(corpus, catalog["shards"], bundles)
+    delta = compare_plans(doc, doc["plan_sha256"], previous, args.previous_plan_sha256)
+    directory = _private_dir(args.output_dir, corpus)
+    destination = directory / f"maxsim-plan-{doc['generation']}.json"
+    created = _publish_immutable_record(directory, destination, doc, _read, max_bytes=MAX_BYTES)
+    return {
+        **delta, "generation": doc["generation"], "plan_sha256": doc["plan_sha256"],
+        "previous_generation": previous["generation"], "plan_created": created,
+    }
+
+
 def _neon_job(args):
     _require_cloud_encoder(args)
     store = NeonMetadata(
@@ -161,6 +189,13 @@ def main(argv=None):
     delta_parser.add_argument("--plan-sha256", required=True)
     delta_parser.add_argument("--previous-plan", required=True)
     delta_parser.add_argument("--previous-plan-sha256", required=True)
+    prepare_parser = sub.add_parser("cloud-plan-prepare")
+    prepare_parser.add_argument("--ready-catalog", required=True)
+    prepare_parser.add_argument("--catalog-sha256", required=True)
+    prepare_parser.add_argument("--bundle", action="append", required=True, metavar="SHARD=PATH")
+    prepare_parser.add_argument("--previous-plan", required=True)
+    prepare_parser.add_argument("--previous-plan-sha256", required=True)
+    prepare_parser.add_argument("--output-dir", required=True)
     job_parser = sub.add_parser("cloud-stage-neon")
     job_parser.add_argument("--generation", required=True)
     job_parser.add_argument("--plan-sha256", required=True)
@@ -170,7 +205,9 @@ def main(argv=None):
     job_parser.add_argument("--local-source-corpus", help="Explicit accepted local corpus matching the full bound plan")
     args = parser.parse_args(argv)
     try:
-        if args.command == "cloud-plan-delta":
+        if args.command == "cloud-plan-prepare":
+            result = _prepare_cloud_plan(args)
+        elif args.command == "cloud-plan-delta":
             require(args.corpus is None, "CLOUD_STAGE_NO_CORPUS")
             result = compare_plans(
                 _read(Path(args.source_plan).expanduser().absolute()), args.plan_sha256,
