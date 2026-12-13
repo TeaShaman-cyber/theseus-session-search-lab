@@ -138,3 +138,48 @@ test('duplicate text across pinned shards returns one body and every occurrence'
   const partial=fixture({'https://other.test/text-lookup':{...response,groups:[],truncated:true}},qualified,[...catalog,second]);
   assert.equal((await partial.search({query:'synthetic',limit:1},context)).status,'TRUNCATED');
 });
+
+test('semantic phases correlate owned HTTP calls without exporting request content', async t => {
+  const {createTelemetryRuntime} = await import('../telemetry.mjs');
+  const {InMemorySpanExporter} = await import('@opentelemetry/sdk-trace');
+  const {InMemoryMetricExporter} = await import('@opentelemetry/sdk-metrics');
+  const {makeRouterHandler} = await import('../router/handler.mjs');
+  const spanExporter = new InMemorySpanExporter();
+  const telemetry = createTelemetryRuntime({serviceName:'router-test',
+    traceExporter:spanExporter,metricExporter:new InMemoryMetricExporter()});
+  t.after(() => telemetry.shutdown());
+  const {search,calls} = fixture();
+  const journal = [];
+  const handler = makeRouterHandler({catalog, telemetry, authToken:'router-test',
+    shardAuthToken:'synthetic-shard-token', feedbackWriter:async()=>({status:'RECORDED'}),
+    semanticSearch:search, semanticJournal:{
+      admit:async()=>journal.push('admit'), finish:async()=>journal.push('finish'),
+    }});
+  const response = await handler.fetch(new Request('https://router.test/mcp', {method:'POST',
+    headers:{authorization:'Bearer router-test',baggage:'private=PRIVATE_SENTINEL'},
+    body:JSON.stringify({id:1,method:'tools/call',params:{name:'session_search',
+      arguments:{query:'PRIVATE_SENTINEL',search_mode:'semantic',limit:1}}})}));
+  const result = (await response.json()).result.structuredContent;
+  assert.equal(result.status,'FOUND');
+  assert.deepEqual(journal,['admit','finish']);
+  const spans = spanExporter.getFinishedSpans();
+  const root = spans.find(s=>s.name==='session_search.mcp');
+  const phases = spans.filter(s=>s.name.startsWith('session_search.semantic.'));
+  assert.deepEqual(phases.map(s=>s.name.split('.').at(-1)),
+    ['journal_admit','embedding','rank','matrix_readback','source_lookup','journal_finish']);
+  for (const phase of phases) {
+    assert.equal(phase.spanContext().traceId,root.spanContext().traceId);
+    assert.equal(phase.parentSpanContext.spanId,root.spanContext().spanId);
+    assert.equal(phase.attributes['session_search.request_ref'],result.request_ref);
+  }
+  for(const [url,name] of [[endpoint,'embedding'],['https://shard.test/text-lookup','source_lookup']]){
+    const headers = new Headers(calls.find(c=>c.url===url).init.headers);
+    const phase=phases.find(s=>s.name.endsWith('.'+name));
+    assert.equal(headers.get('traceparent'),
+      '00-'+root.spanContext().traceId+'-'+phase.spanContext().spanId+'-01');
+    assert.equal(headers.get('baggage'),null);
+    assert.equal(headers.get('tracestate'),null);
+  }
+  assert.ok(calls.filter(c=>c.url.startsWith(collection)).every(c=>!new Headers(c.init.headers).has('traceparent')));
+  assert.equal(JSON.stringify(spans.map(s=>s.attributes)).includes('PRIVATE_SENTINEL'),false);
+});

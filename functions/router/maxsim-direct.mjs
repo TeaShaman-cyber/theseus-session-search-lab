@@ -123,11 +123,11 @@ export function mergeSourceReply(results, hashes, shard, body, seen, {maxIdLengt
   }
 }
 
-async function resolveSources(read, shards, hashes, token) {
+async function resolveSources(read, shards, hashes, token, traceHeaders) {
   const results = new Map(hashes.map(key => [key, { count: 0, text: null, occurrences: [] }]));
   const replies = await Promise.all(shards.map(async shard => ({
     shard,
-    body: await read(shard.lookupUrl, { authorization: 'Bearer ' + token },
+    body: await read(shard.lookupUrl, { ...traceHeaders, authorization: 'Bearer ' + token },
       { generation_id: shard.generation_id, text_hashes: hashes, limit: 256 }),
   })));
   const seen = new Set();
@@ -216,28 +216,34 @@ async function readSelectedMatrices(request, selected, vector, generation, candi
   if (batch.length > 0) await flush();
 }
 
-async function rankCandidates(read, request, { embed, embeddingToken, generation, distinct, query, limit }) {
+async function rankCandidates(read, request, withPhase, { embed, embeddingToken, generation, distinct, query, limit }) {
   const filter = { must: [{ key: 'generations', match: { value: generation } }] };
   const candidates = [];
   if (distinct === 0) return candidates;
-  const response = await read(embed, { authorization: 'Bearer ' + embeddingToken }, { recipe: RECIPE, kind: 'query', texts: [query] });
-  check(keysAre(response, ['recipe', 'vectors']) && response.recipe === RECIPE
-    && Array.isArray(response.vectors) && response.vectors.length === 1, 'ENCODER');
-  const vector = fp32(response.vectors[0]);
-  const ranked = await request('/points/query?consistency=all', {
-    query: [vector], filter, limit, params: { exact: true, quantization: { ignore: true } },
-    with_payload: true, with_vector: false,
+  const vector = await withPhase('embedding', async traceHeaders => {
+    const response = await read(embed, { ...traceHeaders, authorization: 'Bearer ' + embeddingToken },
+      { recipe: RECIPE, kind: 'query', texts: [query] });
+    check(keysAre(response, ['recipe', 'vectors']) && response.recipe === RECIPE
+      && Array.isArray(response.vectors) && response.vectors.length === 1, 'ENCODER');
+    return fp32(response.vectors[0]);
   });
-  check(Array.isArray(ranked?.points) && ranked.points.length === Math.min(limit, distinct), 'RANK');
-  const selected = new Map();
-  let previous = Infinity;
-  for (const row of ranked.points) {
-    const e = checkedPoint(row, generation);
-    check(!selected.has(e.id) && Number.isFinite(row.score) && row.score <= previous && row.vector == null, 'RANK');
-    selected.set(e.id, {row, identity: e});
-    previous = row.score;
-  }
-  await readSelectedMatrices(request, selected, vector, generation, candidates);
+  const selected = await withPhase('rank', async () => {
+    const ranked = await request('/points/query?consistency=all', {
+      query: [vector], filter, limit, params: { exact: true, quantization: { ignore: true } },
+      with_payload: true, with_vector: false,
+    });
+    check(Array.isArray(ranked?.points) && ranked.points.length === Math.min(limit, distinct), 'RANK');
+    const points = new Map();
+    let previous = Infinity;
+    for (const row of ranked.points) {
+      const e = checkedPoint(row, generation);
+      check(!points.has(e.id) && Number.isFinite(row.score) && row.score <= previous && row.vector == null, 'RANK');
+      points.set(e.id, {row, identity: e});
+      previous = row.score;
+    }
+    return points;
+  });
+  await withPhase('matrix_readback', () => readSelectedMatrices(request, selected, vector, generation, candidates));
   return candidates;
 }
 
@@ -252,7 +258,7 @@ export function makeDirectSearch({ embeddingEndpoint, embeddingToken, collection
   const shards = qualifiedShards(ready, catalog);
   const {generation, distinct, coverage} = ready;
 
-  return async ({ query, limit }, { requestRef, signal }) => {
+  return async ({ query, limit }, { requestRef, signal, withPhase = (_phase, execute) => execute({}) }) => {
     check(typeof query === 'string' && query.trim() && query.length <= 8192
       && Number.isSafeInteger(limit) && limit >= 1 && limit <= 50
       && typeof requestRef === 'string' && /^[0-9a-f]{32}$/.test(requestRef) && signal, 'REQUEST');
@@ -274,13 +280,14 @@ export function makeDirectSearch({ embeddingEndpoint, embeddingToken, collection
       check(reply?.status === 'ok' && Object.hasOwn(reply, 'result'), 'QDRANT');
       return reply.result;
     }
-    const candidates = await rankCandidates(read, request, {
+    const candidates = await rankCandidates(read, request, withPhase, {
       embed, embeddingToken, generation, distinct, query, limit,
     });
     const groups = [];
     let occurrenceCount = 0;
     if (candidates.length) {
-      const sources = await resolveSources(read, shards, candidates.map(c => c.text_sha), shardAuthToken);
+      const sources = await withPhase('source_lookup', traceHeaders =>
+        resolveSources(read, shards, candidates.map(c => c.text_sha), shardAuthToken, traceHeaders));
       for (const candidate of candidates) {
         const source = sources.get(candidate.text_sha);
         occurrenceCount += source.count;
