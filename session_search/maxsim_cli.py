@@ -11,7 +11,7 @@ from opentelemetry import metrics, trace
 from .corpus_store import resolve_corpus_root
 from .local_semantic import require
 from .maxsim_index import MaxSimIndex
-from .maxsim_cloud_refresh import stage_from_neon, validate_plan
+from .maxsim_cloud_refresh import compare_plans, stage_from_neon, validate_plan
 from .maxsim_manifest import _read
 from .maxsim_neon_job import run_job
 from .maxsim_neon_metadata import NeonMetadata
@@ -156,6 +156,11 @@ def main(argv=None):
     cloud_parser.add_argument("--source-plan", required=True)
     cloud_parser.add_argument("--plan-sha256", required=True)
     cloud_parser.add_argument("--max-batches", type=int)
+    delta_parser = sub.add_parser("cloud-plan-delta")
+    delta_parser.add_argument("--source-plan", required=True)
+    delta_parser.add_argument("--plan-sha256", required=True)
+    delta_parser.add_argument("--previous-plan", required=True)
+    delta_parser.add_argument("--previous-plan-sha256", required=True)
     job_parser = sub.add_parser("cloud-stage-neon")
     job_parser.add_argument("--generation", required=True)
     job_parser.add_argument("--plan-sha256", required=True)
@@ -165,7 +170,13 @@ def main(argv=None):
     job_parser.add_argument("--local-source-corpus", help="Explicit accepted local corpus matching the full bound plan")
     args = parser.parse_args(argv)
     try:
-        if args.command == "cloud-stage-neon":
+        if args.command == "cloud-plan-delta":
+            require(args.corpus is None, "CLOUD_STAGE_NO_CORPUS")
+            result = compare_plans(
+                _read(Path(args.source_plan).expanduser().absolute()), args.plan_sha256,
+                _read(Path(args.previous_plan).expanduser().absolute()), args.previous_plan_sha256,
+            )
+        elif args.command == "cloud-stage-neon":
             result = _neon_job(args)
         elif args.command == "cloud-stage":
             receipt_dir = _env("SESSION_SEARCH_MAXSIM_RECEIPT_DIR")
