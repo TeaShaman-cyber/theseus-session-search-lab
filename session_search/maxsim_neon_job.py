@@ -47,9 +47,24 @@ def _partial_expected(store, directory, selector, target_plan):
     return {key: known[key] for key in target_plan.keys if key in known}
 
 
+def _complete_receipt(store, generation, plan, *, skip_staged):
+    ready = store.read(f"maxsim-ready-{generation}.json")
+    if ready is None and not skip_staged:
+        return None
+    manifest = store.read(f"maxsim-encoded-{generation}.json")
+    if ready is None and manifest is None:
+        return None
+    expected = validate_manifest(plan, manifest)
+    if ready is not None:
+        require(ready == maxsim_operator._ready_record(manifest), "READY_RECEIPT_MISMATCH")
+    return {"status": "READY_RECEIPT_PRESENT" if ready is not None else "ENCODED_RECEIPT_PRESENT",
+            "generation": generation, "distinct": len(expected),
+            "verification_level": "plan_metadata_only"}
+
+
 def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder_factory,
             *, previous_generation=None, max_batches, reuse_checkpoint=None, local_corpus=None,
-            skip_ready=False):
+            skip_ready=False, skip_staged=False):
     """The store is the durable metadata boundary, not the source authority.
 
     Successful bounded invocations release their claim. An exception after
@@ -61,15 +76,10 @@ def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder
     doc = store.read(f"maxsim-plan-{generation}.json")
     plan, pins, assigned = validate_plan(doc, plan_sha)
     require(doc["generation"] == generation, "CLOUD_PLAN_GENERATION")
-    if skip_ready:
-        ready = store.read(f"maxsim-ready-{generation}.json")
-        if ready is not None:
-            manifest = store.read(f"maxsim-encoded-{generation}.json")
-            expected = validate_manifest(plan, manifest)
-            require(ready == maxsim_operator._ready_record(manifest), "READY_RECEIPT_MISMATCH")
-            # An immutable metadata receipt is not a live health/activation check.
-            return {"status": "READY_RECEIPT_PRESENT", "generation": generation,
-                    "distinct": len(expected), "verification_level": "plan_metadata_only"}
+    if skip_ready or skip_staged:
+        completed = _complete_receipt(store, generation, plan, skip_staged=skip_staged)
+        if completed is not None:
+            return completed
     with tempfile.TemporaryDirectory(prefix="maxsim-job-") as tmp:
         root = Path(tmp)
         inputs = root / "inputs"
@@ -92,6 +102,13 @@ def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder
                    local_plan_readers(plan, pins, assigned, local_corpus))
         token = uuid.uuid4().hex
         require(store.claim(generation, token) is True, "CLOUD_WRITER_BUSY")
+        if skip_staged:
+            # Close the race with a previous bounded worker completing and
+            # releasing its claim between the preflight and our acquisition.
+            completed = _complete_receipt(store, generation, plan, skip_staged=True)
+            if completed is not None:
+                require(store.release(token) is True, "CLOUD_WRITER_RELEASE")
+                return completed
         expected_names = {
             f"maxsim-stage-{generation}-{start}.json"
             for start in range(0, len(plan.keys), maxsim_operator.STAGE_BATCH_SIZE)

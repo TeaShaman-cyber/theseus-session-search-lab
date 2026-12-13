@@ -11,6 +11,7 @@ from opentelemetry import metrics, trace
 from .corpus_store import resolve_corpus_root
 from .local_semantic import require
 from .maxsim_index import MaxSimIndex
+from .maxsim_dispatch import dispatch_refresh
 from .maxsim_cloud_refresh import compare_plans, prepare_plan_from_corpus, stage_from_neon, validate_plan
 from .maxsim_manifest import MAX_BYTES, _read
 from .maxsim_neon_job import run_job
@@ -134,7 +135,7 @@ def _prepare_cloud_plan(args):
     }
 
 
-def _neon_job(args):
+def _neon_job(args, *, previous_generation=None):
     _require_cloud_encoder(args)
     store = NeonMetadata(
         _env("SESSION_SEARCH_MAXSIM_METADATA_URI"),
@@ -143,6 +144,8 @@ def _neon_job(args):
     reuse: dict = {}
     if args.skip_ready:
         reuse["skip_ready"] = True
+    if getattr(args, "skip_staged", False):
+        reuse["skip_staged"] = True
     if args.reuse_generation is not None or args.reuse_plan_sha256 is not None:
         require(args.reuse_generation is not None and args.reuse_plan_sha256 is not None,
                 "CLOUD_REUSE_SELECTOR")
@@ -164,9 +167,29 @@ def _neon_job(args):
     return run_job(
         store, args.generation, args.plan_sha256, readers,
         _index_from_env, _encoder_from_env,
-        previous_generation=os.environ.get("SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION") or None,
+        previous_generation=previous_generation or os.environ.get(
+            "SESSION_SEARCH_MAXSIM_PREVIOUS_GENERATION") or None,
         max_batches=args.max_batches, **reuse,
     )
+
+
+def _dispatch_refresh(args):
+    _require_cloud_encoder(args)
+    target = _read(Path(args.source_plan).expanduser().absolute())
+    previous = _read(Path(args.previous_plan).expanduser().absolute())
+    observed = _read(Path(args.owner_observation).expanduser().absolute())
+    require(_digest(observed) == args.observation_sha256, "DISPATCH_OBSERVATION_DIGEST")
+
+    def launch(generation, plan_sha, prior_generation, max_batches):
+        job = argparse.Namespace(
+            corpus=None, generation=generation, plan_sha256=plan_sha,
+            max_batches=max_batches, reuse_generation=None, reuse_plan_sha256=None,
+            local_source_corpus=args.local_source_corpus, skip_ready=True, skip_staged=True,
+        )
+        return _neon_job(job, previous_generation=prior_generation)
+
+    return dispatch_refresh(target, args.plan_sha256, previous, args.previous_plan_sha256,
+                            observed, launch, max_batches=args.max_batches)
 
 
 def main(argv=None):
@@ -198,6 +221,15 @@ def main(argv=None):
     prepare_parser.add_argument("--previous-plan", required=True)
     prepare_parser.add_argument("--previous-plan-sha256", required=True)
     prepare_parser.add_argument("--output-dir", required=True)
+    dispatch_parser = sub.add_parser("cloud-refresh-neon")
+    dispatch_parser.add_argument("--source-plan", required=True)
+    dispatch_parser.add_argument("--plan-sha256", required=True)
+    dispatch_parser.add_argument("--previous-plan", required=True)
+    dispatch_parser.add_argument("--previous-plan-sha256", required=True)
+    dispatch_parser.add_argument("--owner-observation", required=True)
+    dispatch_parser.add_argument("--observation-sha256", required=True)
+    dispatch_parser.add_argument("--max-batches", required=True, type=int)
+    dispatch_parser.add_argument("--local-source-corpus")
     job_parser = sub.add_parser("cloud-stage-neon")
     job_parser.add_argument("--generation", required=True)
     job_parser.add_argument("--plan-sha256", required=True)
@@ -217,6 +249,8 @@ def main(argv=None):
                 _read(Path(args.source_plan).expanduser().absolute()), args.plan_sha256,
                 _read(Path(args.previous_plan).expanduser().absolute()), args.previous_plan_sha256,
             )
+        elif args.command == "cloud-refresh-neon":
+            result = _dispatch_refresh(args)
         elif args.command == "cloud-stage-neon":
             result = _neon_job(args)
         elif args.command == "cloud-stage":
