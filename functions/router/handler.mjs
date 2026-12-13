@@ -111,20 +111,20 @@ export function makeRouterHandler({
     }
   }
 
-  async function accountedSemantic(input, requestRef, requestContext) {
-    await journalStep(() => semanticJournal.admit(requestRef));
+  async function accountedSemantic(input, requestRef, requestContext, withPhase) {
+    await withPhase('journal_admit', () => journalStep(() => semanticJournal.admit(requestRef)));
     let result;
     try {
-      result = validateSemanticResult(await dispatchSemantic(input, requestRef, requestContext), input.limit);
+      result = validateSemanticResult(await dispatchSemantic(input, requestRef, requestContext, withPhase), input.limit);
     } catch (error) {
-      await journalStep(() => semanticJournal.finish(requestRef, 'FAILED'));
+      await withPhase('journal_finish', () => journalStep(() => semanticJournal.finish(requestRef, 'FAILED')));
       throw error;
     }
-    await journalStep(() => semanticJournal.finish(requestRef, result.status));
+    await withPhase('journal_finish', () => journalStep(() => semanticJournal.finish(requestRef, result.status)));
     return result;
   }
 
-  async function dispatchSemantic(input, requestRef, requestContext) {
+  async function dispatchSemantic(input, requestRef, requestContext, withPhase) {
     const controller = new AbortController();
     const readSemanticEvidence = makeSemanticEvidenceReader(browseSession, evidenceLimits);
     let timer;
@@ -136,7 +136,7 @@ export function makeRouterHandler({
         }, semanticTimeoutMs);
       });
       const result = await Promise.race([
-        Promise.resolve().then(() => semanticSearch(input, { requestRef, signal: controller.signal,
+        Promise.resolve().then(() => semanticSearch(input, { requestRef, signal: controller.signal, withPhase,
           readEvidence: (locator) => readSemanticEvidence(locator, { signal: controller.signal, requestContext }),
         })),
         timeout,
@@ -476,7 +476,7 @@ export function makeRouterHandler({
             }),
             feedbackReader,
             (input) => observedCoverage(input, observation.requestRef),
-            semanticSearch === null || semanticJournal === null ? null : (input) => accountedSemantic(input, observation.requestRef, observation.context),
+            semanticSearch === null || semanticJournal === null ? null : (input) => accountedSemantic(input, observation.requestRef, observation.context, observation.withSemanticPhase),
             limits,
           );
           if (result === null) return new Response(null, { status: 202 });

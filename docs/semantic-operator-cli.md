@@ -1208,3 +1208,32 @@ It neither relaxes checkpoint validation nor substitutes metadata-only
 checks for full readback. The existing pinned worker image must be
 updated and independently qualified before a recurring cloud job can
 benefit from the change.
+
+### Semantic request phase tracing (#539)
+
+The direct MaxSim router records six fixed child spans under the MCP
+request: `session_search.semantic.journal_admit`, `embedding`, `rank`,
+`matrix_readback`, `source_lookup`, and `journal_finish` (all prefixed
+with `session_search.semantic.`). Skipped phases are absent, not
+zero-duration observations. The journal spans measure the bounded journal
+calls; embedding includes HTTP wait, body read and vector validation;
+rank includes exact Qdrant query and result validation; matrix_readback
+includes batch reads and verification; source_lookup includes parallel
+source requests and merge validation. Compare phase boundaries to the
+parent request, not the sum of all remote nested spans.
+
+Only traceparent is propagated on existing owned embedding and source
+HTTP requests. Qdrant receives no new trace headers. The fixed span
+names, request reference and outcome carry no private query, text, URL,
+credential, exception message or baggage. Existing deadlines, result
+validation and journal obligations remain unchanged. The disabled
+telemetry path executes the original operation without propagation.
+For failures, inspect the phase status and existing terminal journal;
+an abort or missing exported span is not proof of a backend result.
+
+Use Tempo's exact request_ref and parent/child identities to verify
+the actual deployed router and embedding spans. Runtime/platform ingress
+may alter parent propagation, so matching time windows alone do not
+establish exact cross-service correlation. The encoder's independent
+model-load span is a startup event and need not be a child of a request.
+Do not infer cold-start causes or alter scaling from a synthetic test.

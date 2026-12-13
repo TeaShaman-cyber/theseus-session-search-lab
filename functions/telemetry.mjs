@@ -233,6 +233,33 @@ async function observeDatabaseCall({ tracer, context, parentContext, requestRef,
   }
 }
 
+// Only fixed phase names and correlation identifiers; no query, URL or error text.
+const SEMANTIC_PHASES = new Set([
+  'journal_admit', 'embedding', 'rank', 'matrix_readback', 'source_lookup', 'journal_finish',
+]);
+
+async function observeSemanticPhase(tracer, requestContext, requestRef, phase, execute) {
+  if (!SEMANTIC_PHASES.has(phase)) return execute({});
+  const span = tracer.startSpan('session_search.semantic.' + phase, {
+    kind: SpanKind.INTERNAL,
+    attributes: { 'session_search.request_ref': requestRef },
+  }, requestContext);
+  const headers = new Headers();
+  propagator.inject(trace.setSpan(requestContext, span), headers, headerSetter);
+  // Only W3C traceparent crosses owned service boundaries, never baggage/tracestate.
+  const traceparent = headers.get('traceparent');
+  try {
+    const result = await execute(traceparent ? { traceparent } : {});
+    span.setStatus({ code: SpanStatusCode.OK });
+    return result;
+  } catch (error) {
+    span.setStatus({ code: SpanStatusCode.ERROR });
+    throw error;
+  } finally {
+    span.end();
+  }
+}
+
 export function createNoopTelemetry({ semanticEvents = NOOP_SEMANTIC_EVENTS } = {}) {
   return {
     enabled: false,
@@ -246,6 +273,7 @@ export function createNoopTelemetry({ semanticEvents = NOOP_SEMANTIC_EVENTS } = 
           withDatabaseCall: (execute) => observeDatabaseCall({
             context: parentContext, parentContext, requestRef, route, request,
           }, execute),
+          withSemanticPhase: (_phase, execute) => execute({}),
           setResult() {},
           setErrorClass() {},
           setFeedbackCorrelation() {},
@@ -303,6 +331,7 @@ async function observeRequest({ tracer, requestCount, requestDuration, forceFlus
     withDatabaseCall: (execute) => observeDatabaseCall({
       tracer, context: requestContext, parentContext, requestRef, route: routeName, request,
     }, execute),
+    withSemanticPhase: (phase, execute) => observeSemanticPhase(tracer, requestContext, requestRef, phase, execute),
     setErrorClass(value) {
       state.errorClass = safeErrorClass(value);
     },

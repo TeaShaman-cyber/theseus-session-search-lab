@@ -127,3 +127,28 @@ test('rejected exporter flush cannot replace request response or log private err
   assert.ok(log.mock.calls.some(call => JSON.parse(call.arguments[0]).event === 'session_search_telemetry_flush_failed'));
   assert.equal(JSON.stringify(log.mock.calls.map(call => call.arguments)).includes('PRIVATE_SENTINEL'), false);
 });
+
+test('semantic phase errors preserve original error and close the span without private data', async t => {
+  const { telemetry, spanExporter } = setup(t);
+  const failure = new Error('PRIVATE_SENTINEL');
+  let executions = 0;
+  await telemetry.withRequest(request(), 'mcp', async scope => {
+    await assert.rejects(scope.withSemanticPhase('embedding', async headers => {
+      executions += 1;
+      assert.match(headers.traceparent, /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);
+      throw failure;
+    }), error => error === failure);
+    assert.equal(await scope.withSemanticPhase('PRIVATE_SENTINEL', async headers => {
+      assert.deepEqual(headers, {});
+      return 7;
+    }), 7);
+    return new Response('ok');
+  });
+  assert.equal(executions, 1);
+  const spans = spanExporter.getFinishedSpans();
+  assert.equal(spans.length, 2);
+  const phase = spans.find(s => s.name === 'session_search.semantic.embedding');
+  assert.equal(phase.status.code, SpanStatusCode.ERROR);
+  assert.deepEqual(phase.events, []);
+  assert.equal(JSON.stringify(spans.map(s => [s.name, s.attributes, s.status])).includes('PRIVATE_SENTINEL'), false);
+});
