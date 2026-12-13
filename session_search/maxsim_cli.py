@@ -141,6 +141,8 @@ def _neon_job(args):
         _env("SESSION_SEARCH_MAXSIM_METADATA_DATABASE"),
     )
     reuse: dict = {}
+    if args.skip_ready:
+        reuse["skip_ready"] = True
     if args.reuse_generation is not None or args.reuse_plan_sha256 is not None:
         require(args.reuse_generation is not None and args.reuse_plan_sha256 is not None,
                 "CLOUD_REUSE_SELECTOR")
@@ -200,6 +202,8 @@ def main(argv=None):
     job_parser.add_argument("--generation", required=True)
     job_parser.add_argument("--plan-sha256", required=True)
     job_parser.add_argument("--max-batches", required=True, type=int)
+    job_parser.add_argument("--skip-ready", action="store_true",
+                            help="Return matching immutable READY receipt without restaging; not a health check")
     job_parser.add_argument("--reuse-generation")
     job_parser.add_argument("--reuse-plan-sha256")
     job_parser.add_argument("--local-source-corpus", help="Explicit accepted local corpus matching the full bound plan")

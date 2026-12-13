@@ -61,6 +61,62 @@ class NeonJobTest(unittest.TestCase):
                        lambda pins: f.readers, lambda: f.index, lambda: encoder,
                        previous_generation=f.previous, max_batches=batches)
 
+    def _finished_ready(self):
+        from session_search.maxsim_operator import _ready_record
+
+        result = self.run_stage(Encoder(), batches=4)
+        self.assertEqual(result["status"], "STAGED_VERIFIED")
+        name = f"maxsim-encoded-{self.gen}.json"
+        ready_name = f"maxsim-ready-{self.gen}.json"
+        self.ledger.records[ready_name] = _ready_record(self.ledger.records[name])
+        return name, ready_name
+
+    def _skip_ready(self):
+        from unittest.mock import Mock
+
+        reader, index, encoder = (Mock(side_effect=AssertionError("unexpected backend")) for _ in range(3))
+        with (patch.object(self.ledger, "claim") as claim,
+              patch.object(self.ledger, "release") as release,
+              patch.object(self.ledger, "append") as append,
+              patch.object(self.ledger, "checkpoints") as checkpoints):
+            try:
+                return run_job(self.ledger, self.gen, self.fixture.doc["plan_sha256"],
+                               reader, index, encoder, max_batches=1, skip_ready=True)
+            finally:
+                for method in (reader, index, encoder, claim, release, append, checkpoints):
+                    method.assert_not_called()
+
+    def test_explicit_ready_replay_does_not_stage_or_claim(self):
+        self._finished_ready()
+        before = len(self.fixture.transport.calls)
+        result = self._skip_ready()
+        self.assertEqual(result, {"status": "READY_RECEIPT_PRESENT",
+                                  "generation": self.gen,
+                                  "distinct": 3,
+                                  "verification_level": "plan_metadata_only"})
+        self.assertEqual(len(self.fixture.transport.calls), before)
+        self.assertIsNone(self.ledger.writer)
+
+    def test_ready_replay_requires_matching_complete_manifest(self):
+        encoded_name, ready_name = self._finished_ready()
+        encoded = self.ledger.records.pop(encoded_name)
+        with self.assertRaisesRegex(ValueError, "MANIFEST_SCHEMA"):
+            self._skip_ready()
+        self.ledger.records[encoded_name] = encoded
+        self.ledger.records[ready_name]["manifest_sha"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "READY_RECEIPT_MISMATCH"):
+            self._skip_ready()
+
+    def test_ready_replay_missing_ready_uses_original_staging(self):
+        f = self.fixture
+        encoder = Encoder()
+        result = run_job(self.ledger, self.gen, f.doc["plan_sha256"],
+                         lambda pins: f.readers, lambda: f.index, lambda: encoder,
+                         previous_generation=f.previous, max_batches=4, skip_ready=True)
+        self.assertEqual(result["status"], "STAGED_VERIFIED")
+        self.assertEqual(encoder.encoded, ["300"])
+        self.assertIsNone(self.ledger.writer)
+
     def test_new_execution_resumes_from_remote_checkpoint(self):
         with patch("session_search.maxsim_operator.STAGE_BATCH_SIZE", 1):
             first = self.run_stage(Encoder())

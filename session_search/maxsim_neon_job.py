@@ -6,7 +6,7 @@ import uuid
 
 from .local_semantic import require
 from .maxsim_cloud_refresh import local_plan_readers, stage_from_neon, validate_plan
-from .maxsim_manifest import MAX_BYTES, _read
+from .maxsim_manifest import MAX_BYTES, _read, validate_manifest
 from . import maxsim_operator
 from .maxsim_operator import _previous_expected
 from .qdrant_index import checked_key
@@ -48,7 +48,8 @@ def _partial_expected(store, directory, selector, target_plan):
 
 
 def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder_factory,
-            *, previous_generation=None, max_batches, reuse_checkpoint=None, local_corpus=None):
+            *, previous_generation=None, max_batches, reuse_checkpoint=None, local_corpus=None,
+            skip_ready=False):
     """The store is the durable metadata boundary, not the source authority.
 
     Successful bounded invocations release their claim. An exception after
@@ -60,6 +61,15 @@ def run_job(store, generation, plan_sha, readers_factory, index_factory, encoder
     doc = store.read(f"maxsim-plan-{generation}.json")
     plan, pins, assigned = validate_plan(doc, plan_sha)
     require(doc["generation"] == generation, "CLOUD_PLAN_GENERATION")
+    if skip_ready:
+        ready = store.read(f"maxsim-ready-{generation}.json")
+        if ready is not None:
+            manifest = store.read(f"maxsim-encoded-{generation}.json")
+            expected = validate_manifest(plan, manifest)
+            require(ready == maxsim_operator._ready_record(manifest), "READY_RECEIPT_MISMATCH")
+            # An immutable metadata receipt is not a live health/activation check.
+            return {"status": "READY_RECEIPT_PRESENT", "generation": generation,
+                    "distinct": len(expected), "verification_level": "plan_metadata_only"}
     with tempfile.TemporaryDirectory(prefix="maxsim-job-") as tmp:
         root = Path(tmp)
         inputs = root / "inputs"
