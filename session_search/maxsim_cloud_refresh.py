@@ -187,6 +187,41 @@ def validate_plan(doc, expected_sha):
     return plan, pins, assigned
 
 
+def compare_plans(target_doc, target_sha, previous_doc, previous_sha):
+    """Compare two independently qualified plan identities, without backend I/O.
+
+    Shared keys are prospective reuse candidates, not live matrix proof.
+    A same-generation change in source bindings cannot be staged over the
+    immutable generation's existing plan/checkpoint names.
+    """
+    target, target_pins, target_assigned = validate_plan(target_doc, target_sha)
+    previous, previous_pins, previous_assigned = validate_plan(previous_doc, previous_sha)
+    unchanged = target_doc == previous_doc
+    require(unchanged or target_doc["generation"] != previous_doc["generation"],
+            "CLOUD_DELTA_GENERATION_CONFLICT")
+    old_keys, new_keys = set(previous.keys), set(target.keys)
+    shared = old_keys & new_keys
+    common_pins = set(previous_pins) & set(target_pins)
+    changed_pins = sum(previous_pins[name] != target_pins[name] for name in common_pins)
+    return {
+        "status": "UNCHANGED_PLAN" if unchanged else "REFRESH_REQUIRED",
+        "verification_level": "plan_metadata_only",
+        "previous_distinct": len(old_keys),
+        "target_distinct": len(new_keys),
+        "shared": len(shared),
+        "new": len(new_keys - old_keys),
+        "retired": len(old_keys - new_keys),
+        "occurrence_delta": target.source["occurrences"] - previous.source["occurrences"],
+        "occurrence_changed": target.source["occurrence_sha256"] != previous.source["occurrence_sha256"],
+        "accepted_set_changed": target.source["accepted_set_sha256"] != previous.source["accepted_set_sha256"],
+        "shards_added": len(set(target_pins) - set(previous_pins)),
+        "shards_removed": len(set(previous_pins) - set(target_pins)),
+        "shards_changed": changed_pins,
+        "shards_unchanged": len(common_pins) - changed_pins,
+        "shared_reassigned": sum(target_assigned[key] != previous_assigned[key] for key in shared),
+    }
+
+
 class _LocalPlanReader:
     """Immutable original texts assigned to one exact approved shard."""
 

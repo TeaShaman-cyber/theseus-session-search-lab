@@ -903,6 +903,41 @@ Neon lookup in any selected shard (256 occurrences, conservative serialized
 group budget). This avoids discovering an unrepairable plan midway through
 staging. It uses no new shard function or wider privileges.
 
+### Metadata-only incremental preflight (#540)
+
+Before scheduling an indexing Job, compare the newly qualified plan against
+the independently accepted previous plan. Both inputs must be private files
+with trusted plan digests, not arbitrary manifests or self-asserted live state.
+
+    python -m session_search.maxsim_cli cloud-plan-delta \
+      --source-plan "$TARGET_PRIVATE_PLAN" --plan-sha256 "$TARGET_PLAN_SHA" \
+      --previous-plan "$PREVIOUS_PRIVATE_PLAN" --previous-plan-sha256 "$PREVIOUS_PLAN_SHA"
+
+The command validates both complete plans and reports aggregate counts only:
+shared, new and retired distinct content keys, occurrence delta and identity
+change, accepted-set change, added/removed/changed/unchanged shard pins and
+reassigned shared keys. No source-text fetch, encoder, Qdrant request, Neon
+writer claim, or write occurs.
+
+- UNCHANGED_PLAN means exact plan equality (not merely equal content keys).
+  Skip scheduling a new generation only when independent metadata and serving
+  readback establish that this exact plan is already READY and active. This
+  preflight is not a live health or matrix audit and must not hide a missing
+  or degraded existing generation.
+- REFRESH_REQUIRED means a different qualified generation. Shared keys are
+  prospective reuse candidates, not verified present matrices. Pass the
+  previous accepted READY generation to the existing staging operator, which
+  retains exact matrix verification, membership and checkpoint contracts.
+  Even occurrence-only changes may require new membership and source pins.
+  Retired keys are excluded from the new generation, not automatically deleted.
+- CLOUD_DELTA_GENERATION_CONFLICT rejects a changed plan binding with the
+  same generation identity. Do not overwrite immutable plan/checkpoint names
+  or infer that a changed shard assignment is safe.
+
+The comparison is metadata-only; it does not qualify source bundles, establish
+READY, automatically dispatch a Job, or eliminate full-vector transfer during
+new-generation membership verification. It requires no new service or role.
+
 ### Provider-neutral source boundary (#540)
 
 The metadata plan can cover multiple providers. Its ordered distinct roster
