@@ -115,6 +115,21 @@ for marker in (
         raise SystemExit(f"SESSION_SEARCH_APP_OVERLAY_FAIL gateway marker: {marker}")
 
 
+# Both semantic coverage states are valid; old pilot-only instructions must
+# not reject a fully qualified live projection or silently equate it with
+# complete upstream conversation history.
+for label, document in (("overlay README", readme), ("search skill", skill), ("gateway", gateway)):
+    for marker in ("COMPLETE_PROJECTION", "PARTIAL_PROJECTION", "TRUNCATED",
+                   "UNKNOWN_WITHOUT_SOURCE_WATERMARK"):
+        if marker not in document:
+            raise SystemExit(f"SESSION_SEARCH_APP_OVERLAY_FAIL {label} semantic coverage marker: {marker}")
+    for stale in ("explicit `coverage=PARTIAL_PROJECTION`",
+                  "reports `coverage=PARTIAL_PROJECTION`",
+                  "feedback_required=true, PARTIAL_PROJECTION,",
+                  "explicit `PARTIAL_PROJECTION` / source_shards"):
+        if stale in document:
+            raise SystemExit(f"SESSION_SEARCH_APP_OVERLAY_FAIL {label} pilot-only acceptance: {stale}")
+
 for marker in (
     "TheseusSessionSearch.session_browse",
     "next_cursor",
