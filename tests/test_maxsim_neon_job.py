@@ -97,6 +97,42 @@ class NeonJobTest(unittest.TestCase):
         self.assertEqual(len(self.fixture.transport.calls), before)
         self.assertIsNone(self.ledger.writer)
 
+    def test_dispatch_with_complete_unpublished_manifest_never_restages(self):
+        from unittest.mock import Mock
+
+        self.run_stage(Encoder(), batches=4)
+        factory = Mock(side_effect=AssertionError("unexpected backend"))
+        with patch.object(self.ledger, "claim") as claim:
+            result = run_job(self.ledger, self.gen, self.fixture.doc["plan_sha256"],
+                             factory, factory, factory, max_batches=1,
+                             skip_ready=True, skip_staged=True)
+        self.assertEqual(result["status"], "ENCODED_RECEIPT_PRESENT")
+        self.assertEqual(result["verification_level"], "plan_metadata_only")
+        claim.assert_not_called()
+        factory.assert_not_called()
+        self.assertIsNone(self.ledger.writer)
+
+    def test_completed_manifest_arriving_before_claim_does_not_restages(self):
+        from unittest.mock import Mock
+
+        self.run_stage(Encoder(), batches=4)
+        name = f"maxsim-encoded-{self.gen}.json"
+        encoded = self.ledger.records.pop(name)
+        original_claim = self.ledger.claim
+
+        def claim(generation, token):
+            self.ledger.records[name] = encoded
+            return original_claim(generation, token)
+
+        factory = Mock(side_effect=AssertionError("unexpected index or encoder"))
+        with patch.object(self.ledger, "claim", side_effect=claim):
+            result = run_job(self.ledger, self.gen, self.fixture.doc["plan_sha256"],
+                             lambda _: self.fixture.readers, factory, factory,
+                             max_batches=1, skip_ready=True, skip_staged=True)
+        self.assertEqual(result["status"], "ENCODED_RECEIPT_PRESENT")
+        factory.assert_not_called()
+        self.assertIsNone(self.ledger.writer)
+
     def test_ready_replay_requires_matching_complete_manifest(self):
         encoded_name, ready_name = self._finished_ready()
         encoded = self.ledger.records.pop(encoded_name)
