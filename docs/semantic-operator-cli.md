@@ -903,6 +903,50 @@ Neon lookup in any selected shard (256 occurrences, conservative serialized
 group budget). This avoids discovering an unrepairable plan midway through
 staging. It uses no new shard function or wider privileges.
 
+### Reproducible owner-side plan preparation (#540)
+
+For the next accepted all-provider snapshot, compose canonical source
+qualification and delta preflight in one owner-side invocation:
+
+    python -m session_search.maxsim_cli --corpus "$ACCEPTED_CORPUS" cloud-plan-prepare \
+      --ready-catalog "$PRIVATE_CATALOG" --catalog-sha256 "$TRUSTED_CATALOG_SHA" \
+      --bundle "chatgpt-0001=$BUNDLE_ONE" \
+      --bundle "deepseek-0001=$BUNDLE_TWO" \
+      --previous-plan "$PREVIOUS_PRIVATE_PLAN" --previous-plan-sha256 "$PREVIOUS_PLAN_SHA" \
+      --output-dir "$PRIVATE_PLAN_DIR"
+
+The bundle arguments above are examples: provide exactly one for every
+shard in the complete independently observed READY catalog, not just
+the changed shards. The private catalog is a JSON object with the sole
+key `shards`, a list of pin objects containing `provider`, `shard_id`,
+`generation_id`, `source_manifest_sha256` and `state` (READY).
+Its trusted digest is SHA-256 of canonical UTF-8 JSON (sorted keys,
+compact separators, no ASCII escaping). The caller must establish the
+actual READY observations and immutable bundle custody independently;
+a digest alone is not evidence that a catalog is live.
+
+The corpus argument is explicit. Under the existing cooperative source
+lock, preparation qualifies the accepted projection against every
+supplied bundle, including projection-equivalent unchanged historical
+bundles. Then it validates the previous plan and computes the aggregate
+delta. It publishes only a private immutable
+`maxsim-plan-<generation>.json` in the output directory outside the
+corpus, with exact readback. The same record is idempotent; a conflicting
+existing file fails closed. Stdout carries only aggregate counts, plan
+identity and whether the file was created, not the private content-key
+roster. No index, model, Neon writer or cloud scheduler is contacted.
+The result is a candidate plan and a decision input, not a READY receipt,
+a live source freshness claim or authority to dispatch a worker.
+Recheck accepted-source and live catalog bindings before deployment.
+
+On 2026-12-13 this command rederived the already accepted full plan
+(113708 distinct texts, six shards) from the actual local corpus and
+all six verified bundles in 44.26 seconds; exact plan equality,
+UNCHANGED_PLAN, zero new/retired keys, and private output readback passed.
+Live App coverage and independent Neon metadata matched the accepted
+pins before the run. This is a dated no-op measurement, not an
+incremental refresh latency guarantee.
+
 ### Metadata-only incremental preflight (#540)
 
 Before scheduling an indexing Job, compare the newly qualified plan against
