@@ -1,3 +1,4 @@
+import gzip
 import io
 import json
 import threading
@@ -78,6 +79,85 @@ class SemanticTransportTest(unittest.TestCase):
         self.assertEqual(second.headers['Api-key'], 'secret-qdrant-key')
         self.assertEqual(json.loads(second.data), {'points': []})
         self.assertTrue(all(0 < call[1] <= 7 for call in opener.calls))
+
+    def test_qdrant_gzip_response_preserves_exact_result(self):
+        payload = {"status": "ok", "result": [{"vector": vector()}]}
+        response = FakeResponse(gzip.compress(json.dumps(payload).encode()))
+        response.headers = {"Content-Encoding": "gzip"}
+        opener = FakeOpener([response])
+        transport = QdrantHTTPTransport("https://qdrant.example/collections/demo", opener=opener)
+        self.assertEqual(transport("POST", "/points", {"ids": []}), payload["result"])
+        self.assertEqual(opener.calls[0][0].get_header("Accept-encoding"), "gzip")
+
+    def test_qdrant_gzip_streaming_response(self):
+        payload = {"status": "ok", "result": {"value": "a" * 10000}}
+        class Stream(io.BytesIO):
+            headers = {"Content-Encoding": "gzip"}
+            def read1(self, size=-1):
+                return self.read(min(17, size))
+        response = Stream(gzip.compress(json.dumps(payload).encode()))
+        transport = QdrantHTTPTransport("https://qdrant.example/collections/demo",
+                                       opener=FakeOpener([response]))
+        self.assertEqual(transport("GET", "", None), payload["result"])
+
+    def test_qdrant_rejects_oversized_decoded_response(self):
+        from session_search.semantic_transport import MAX_HTTP_RESPONSE
+        response = FakeResponse(gzip.compress(b"x" * (MAX_HTTP_RESPONSE + 1)))
+        response.headers = {"Content-Encoding": "gzip"}
+        transport = QdrantHTTPTransport("https://qdrant.example/collections/demo",
+                                       opener=FakeOpener([response]))
+        with self.assertRaisesRegex(RuntimeError, "^QDRANT_HTTP_RESPONSE_LIMIT$"):
+            transport("GET", "", None)
+
+    def test_qdrant_accepts_case_insensitive_content_coding(self):
+        for coding in ("GZip", "IDENTITY"):
+            with self.subTest(coding=coding):
+                raw = b'{"status":"ok","result":1}'
+                response = FakeResponse(gzip.compress(raw) if coding == "GZip" else raw)
+                response.headers = {"Content-Encoding": coding}
+                transport = QdrantHTTPTransport("https://qdrant.example/collections/demo",
+                                               opener=FakeOpener([response]))
+                self.assertEqual(transport("GET", "", None), 1)
+
+    def test_qdrant_wire_limit_is_retained_with_compression(self):
+        from session_search.semantic_transport import MAX_HTTP_RESPONSE
+        response = FakeResponse(b"x" * (MAX_HTTP_RESPONSE + 1))
+        response.headers = {"Content-Encoding": "gzip"}
+        transport = QdrantHTTPTransport("https://qdrant.example/collections/demo",
+                                       opener=FakeOpener([response]))
+        with self.assertRaisesRegex(RuntimeError, "^QDRANT_HTTP_RESPONSE_LIMIT$"):
+            transport("GET", "", None)
+
+    def test_qdrant_rejects_invalid_gzip_members(self):
+        valid = gzip.compress(b'{"status":"ok","result":1}')
+        corrupt = valid[:-5] + bytes([valid[-5] ^ 1]) + valid[-4:]
+        for raw in (b"not gzip", valid[:-1], corrupt, valid + b"trailing", valid + valid):
+            with self.subTest(length=len(raw)):
+                response = FakeResponse(raw)
+                response.headers = {"Content-Encoding": "gzip"}
+                transport = QdrantHTTPTransport("https://qdrant.example/collections/demo",
+                                               opener=FakeOpener([response]))
+                with self.assertRaisesRegex(RuntimeError, "^QDRANT_HTTP_RESPONSE_ENCODING$"):
+                    transport("GET", "", None)
+
+    def test_qdrant_rejects_unsupported_encoding(self):
+        response = FakeResponse({"status": "ok", "result": 1})
+        response.headers = {"Content-Encoding": "br"}
+        transport = QdrantHTTPTransport("https://qdrant.example/collections/demo",
+                                       opener=FakeOpener([response]))
+        with self.assertRaisesRegex(RuntimeError, "^QDRANT_HTTP_RESPONSE_ENCODING$"):
+            transport("GET", "", None)
+
+    def test_embedding_does_not_negotiate_qdrant_compression(self):
+        response = FakeResponse(gzip.compress(json.dumps(
+            {"recipe": RECIPE, "vectors": [vector()]}).encode()))
+        response.headers = {"Content-Encoding": "gzip"}
+        opener = FakeOpener([response])
+        client = EmbeddingHTTPClient("https://embed.example/v1/embeddings",
+                                     "a" * 40, opener=opener)
+        with self.assertRaisesRegex(RuntimeError, "^EMBEDDING_HTTP_RESPONSE_ENCODING$"):
+            client.execute({"recipe": RECIPE, "kind": "query", "texts": ["test"]})
+        self.assertIsNone(opener.calls[0][0].get_header("Accept-encoding"))
 
     def test_qdrant_transport_rejects_unscoped_or_unsafe_endpoint_and_path(self):
         bad = [
