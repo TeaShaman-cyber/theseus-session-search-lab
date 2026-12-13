@@ -92,7 +92,13 @@ The existing App/Gateway identity was preserved while production `ssrouter2` adv
 
 A real App-backed semantic request returned `FOUND` with a real request_ref, `feedback_required=true`, `coverage=PARTIAL_PROJECTION`, `indexed_distinct=108`, and source_shards pinned to the qualified chatgpt-0002/chatgpt-0003 pilot generations. The returned matches were honestly low relevance, so the agent recorded `semantic_pilot_assessment/v1` feedback with `failure_class=low_relevance`, `outcome=unknown`, `usefulness: unhelpful`; exact `session_feedback_get` readback returned the same baseline request_ref. This verifies the bounded pilot path and the mandatory per-request feedback round trip, not complete historical semantic coverage.
 
-The semantic pilot remains opt-in. Current bounds are query up to 512 JS code units, limit 1–20, and no provider/scope/session/time filters. Its projection receipt is distinct from lexical queried_shards/unavailable_shards receipts. Skill/source overlay and installed plugin remain separate states, so a guarded existing-plugin release plus independent installed-skill readback is still required whenever this guidance changes.
+Semantic search remains opt-in. Current bounds are query up to 512 JS code units, limit 1–20, and no provider/scope/session/time filters. Its projection receipt is distinct from lexical queried_shards/unavailable_shards receipts. Skill/source overlay and installed plugin remain separate states, so a guarded existing-plugin release plus independent installed-skill readback is still required whenever this guidance changes.
+
+## Verified full semantic serving — 2026-12-13 / issue #540
+
+The existing production router reached deployment #40 with the verified full eligible projection: 113708 distinct documents / 216819 occurrences across the six current READY shards (ChatGPT, DeepSeek, Gemini and xAI). Actual App-backed semantic search returned FOUND with COMPLETE_PROJECTION, exact six source pins, three result groups and no output truncation. Mandatory assessment and exact feedback readback passed. Both broad strict controls also passed with zero unavailable shards. See the [terminal serving receipt](https://github.com/TeaShaman-cyber/theseus-session-search-lab/issues/540#issuecomment-7671581470).
+
+PARTIAL_PROJECTION remains valid for a qualified subset; COMPLETE_PROJECTION qualifies the selected accepted eligible projection, not all upstream history. Currentness remains UNKNOWN_WITHOUT_SOURCE_WATERMARK for mixed-source semantic results. Counts are dated evidence, not hard-coded acceptance constants. Keep the prior pilot available for rollback. Delivery latency remains a separate open issue (#539); periodic refresh is not implied by this rollout. Source changes and installed plugin release remain separate states.
 
 ## Historical public-source / installed-App checkpoint — 2026-11-19
 
@@ -183,8 +189,8 @@ The accepted host surface must:
 3. execute a bounded read-only query;
 4. receive a contract-valid terminal status with explicit `queried_shards` and `unavailable_shards`;
 5. preserve shard/generation provenance where returned;
-6. when issue #500 semantic pilot is enabled, discover `strict|recall|auto|semantic` on the same stable search tool, execute a bounded semantic request with explicit `PARTIAL_PROJECTION` / source_shards receipt, then record and read back the mandatory `semantic_pilot_assessment/v1` feedback.
+6. when semantic search is enabled, discover `strict|recall|auto|semantic` on the same stable search tool, execute a bounded semantic request with explicit `PARTIAL_PROJECTION` or `COMPLETE_PROJECTION` / source_shards receipt matching the intended qualified scope, then record and read back the mandatory `semantic_pilot_assessment/v1` feedback.
 
-`FOUND` and `NO_SIGNAL` are healthy lexical terminal query outcomes when all selected shards responded. `PARTIAL` proves the lexical host path executed but means serving is degraded and must not be reported as fully healthy. A semantic `FOUND` proves only the qualified semantic projection returned candidates; it is not a completeness claim.
+`FOUND` and `NO_SIGNAL` are healthy lexical terminal query outcomes when all selected shards responded. `PARTIAL` proves the lexical host path executed but means serving is degraded and must not be reported as fully healthy. A semantic `FOUND` proves only the qualified semantic projection returned result groups; it is not a relevance or upstream completeness claim. `TRUNCATED` and `output_truncated=true` must remain visible.
 
 The historical #64 synthetic `chatgpt-0001 + hermes-0001` smoke remains point-in-time evidence only. Current acceptance uses the live shard catalog and current deployment evidence.
