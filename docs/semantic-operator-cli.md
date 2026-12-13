@@ -1040,3 +1040,33 @@ authorized recovery must reconcile ownership and resume the canonical
 checkpoint protocol. The existing per-request JSON size/response guards
 remain in force. This reduces round trips, not the underlying vector
 byte volume. No recipe, source authority, or serving promotion change.
+
+### Lossless Qdrant response compression (#540)
+
+The Python Qdrant HTTP transport negotiates gzip responses with
+`Accept-Encoding: gzip`. An uncompressed response remains valid.
+Compressed wire bytes and decoded JSON are each limited to the original
+4,000,000-byte response ceiling. The decoder accepts one complete gzip
+member, rejects truncated/corrupt streams, trailing data and unsupported
+encodings, and retains the existing total HTTP deadline and strict JSON
+parser. Request bodies are unchanged; the Neon and embedding clients do
+not opt into this compression. Full vector/digest and membership
+verification are unchanged.
+
+Read-only measurements on the accepted production collection on
+2026-12-13: 16 matrices, 117,148 uncompressed versus 51,081 compressed
+response-body bytes. A separate 64-matrix / 85-window sample using the
+changed transport and independently saved prior READY matrix identities
+returned 435,389 versus 188,108 bytes (56.8% reduction). All 64 matrices
+passed the canonical expected-identity and current target membership
+checks in both arms; decoded rows were exactly equal. No vector or
+membership writes were performed. These are bounded response-body
+measurements, not whole-job traffic, provider billing, or latency
+guarantees. The production serving runtime was not changed by this test.
+
+The improvement reduces the bytes needed for repeated full matrix reads,
+not their count or the cost of new-generation membership verification.
+It neither relaxes checkpoint validation nor substitutes metadata-only
+checks for full readback. The existing pinned worker image must be
+updated and independently qualified before a recurring cloud job can
+benefit from the change.

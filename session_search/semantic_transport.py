@@ -7,6 +7,7 @@ import struct
 import time
 import signal
 import threading
+import zlib
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -39,7 +40,7 @@ def _set_response_timeout(response, timeout):
     return False
 
 
-def _read_json(response, code, timeout):
+def _read_json(response, code, timeout, *, allow_gzip=False):
     deadline = time.monotonic() + timeout
     read1 = getattr(response, "read1", None)
     if callable(read1):
@@ -73,6 +74,21 @@ def _read_json(response, code, timeout):
             raise TimeoutError(code + "_DEADLINE")
         if len(raw) > MAX_HTTP_RESPONSE:
             raise RuntimeError(code + "_RESPONSE_LIMIT")
+    encoding = getattr(response, "headers", {}).get("Content-Encoding", "identity").strip().lower()
+    if encoding == "gzip" and allow_gzip:
+        # Keep the existing limit on both wire bytes and decoded bytes.
+        # A single complete gzip member is the negotiated Qdrant response.
+        try:
+            decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+            raw = decoder.decompress(raw, MAX_HTTP_RESPONSE + 1)
+        except zlib.error:
+            raise RuntimeError(code + "_RESPONSE_ENCODING") from None
+        if len(raw) > MAX_HTTP_RESPONSE:
+            raise RuntimeError(code + "_RESPONSE_LIMIT")
+        if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
+            raise RuntimeError(code + "_RESPONSE_ENCODING")
+    elif encoding != "identity":
+        raise RuntimeError(code + "_RESPONSE_ENCODING")
     try:
         text = raw.decode("utf-8")
         return loads_strict(text)
@@ -104,7 +120,10 @@ def _request_json(opener, request, timeout, code):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError(code + "_DEADLINE")
-            return _read_json(response, code, remaining)
+            return _read_json(
+                response, code, remaining,
+                allow_gzip=request.get_header("Accept-encoding") == "gzip",
+            )
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, previous_handler)
@@ -201,7 +220,7 @@ class QdrantHTTPTransport:
         if method in ("POST", "PUT") and not isinstance(body, dict):
             raise ValueError("QDRANT_BODY")
         raw = None if body is None else _wire_json(body, "QDRANT_BODY", MAX_QDRANT_BODY)
-        headers = {}
+        headers = {"Accept-Encoding": "gzip"}
         if raw is not None:
             headers["Content-Type"] = "application/json"
         if self._api_key is not None:
